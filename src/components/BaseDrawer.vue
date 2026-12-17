@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-import { X } from 'lucide-vue-next'
+import { X } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; title: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -43,11 +43,11 @@ function onKey(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-.scrim { position: fixed; inset: 0; z-index: 50; background: rgb(36 63 59 / 40%); display: flex; justify-content: flex-end; }
-.drawer { width: min(400px, 100%); height: 100%; background: var(--surface-warm); padding: var(--space-5); overflow-y: auto; box-shadow: var(--shadow); }
+.scrim { position: fixed; inset: 0; z-index: 50; background: rgb(39 38 51 / 40%); display: flex; justify-content: flex-end; }
+.drawer { width: min(400px, 100%); height: 100%; background: var(--surface); padding: var(--space-5); overflow-y: auto; box-shadow: var(--shadow); }
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
 .close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
-.close:hover { background: var(--mint); }
+.close:hover { background: var(--lavender); }
 @media (max-width: 767px) {
   .scrim { align-items: flex-end; }
   .drawer { height: auto; max-height: 85dvh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); }

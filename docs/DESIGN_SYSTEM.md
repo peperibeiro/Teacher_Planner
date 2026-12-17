@@ -1,28 +1,34 @@
 # Sistema de design
 
 ## Direção
-Um caderno de planejamento calmo: **desktop** guiado pelo painel verde (sidebar escura, fundo claro, cartões brancos, título serifado); **calendário e tarefas** com a leveza azul do Wordly (linhas finas, eventos e tarefas lado a lado); **celular** guiado pelo app lavanda (cartões pastel, cantos amplos, barra inferior).
-O elemento de identidade é a **cor do aluno**, que atravessa calendário, planner, tarefas e perfil. O restante fica discreto.
+Um caderno de planejamento claro, delicado e organizado, em **cores pastel**. A referência de paleta é a imagem "Referencia app 3" (`references/ui/`): fundo quase branco, cartões em lavanda, azul, menta e rosa, e roxo/lilás como cor de ação. Substitui a direção anterior em verde-petróleo (decisão de 2026-12-17).
+- **Desktop:** sidebar clara (superfície branca, item ativo em lavanda), cartões com sombra suave e cantos amplos.
+- **Celular:** cartões pastel, cantos de 24 px e barra inferior carvão em pílula, item ativo em roxo.
+- O elemento de identidade é a **cor do aluno**, que atravessa calendário mensal, planner, lista de aulas e perfil. O restante fica discreto; a interface nunca vira uma cor única.
 
-Não copiar logos, personagens (inclusive Snoopy/Peanuts), ilustrações ou textos das referências. Ilustrações, se houver: livro, lápis, caderno e balão de fala originais, só em estados vazios e na saudação.
+Não copiar logos, personagens, ilustrações ou textos das referências. Ilustrações, se houver: livro, lápis, caderno e balão de fala originais, só em estados vazios.
 
 ## Cores
+Todas vivem em `src/styles/tokens.css`; componentes usam apenas tokens.
+
 | Token | Valor | Uso |
 |---|---|---|
-| `--bg` | #F5F8F6 | fundo |
-| `--surface` | #FFFFFF | cartões |
-| `--sidebar` | #28665E | navegação desktop (texto branco, 6,7:1) |
-| `--primary` | #33756A | botões (texto branco, 5,4:1) |
-| `--accent` | #438F82 | bordas ativas e gráficos; não usar com texto pequeno branco |
-| `--mint` | #D9EFE8 | seleção e etiquetas |
-| `--text` | #243F3B | texto (10,6:1) |
-| `--text-muted` | #5A6B66 | texto secundário (5,3:1) |
-| `--border` | #E1E9E5 | divisórias decorativas |
-| `--lavender` / `--sky` / `--rose` | #E9E3FA / #DFEDF6 / #F8E1E9 | cartões secundários |
+| `--bg` | #F6F7FB | fundo |
+| `--surface` | #FFFFFF | cartões, sidebar |
+| `--surface-muted` | #F0F0F8 | células, faixas e listas dentro de cartões |
+| `--primary` | #6B5BD2 | botões e seleção com texto branco (5,2:1) |
+| `--primary-strong` | #5B4BC4 | hover; texto lilás sobre lavanda (5,1:1) |
+| `--primary-soft` | #8B7BE7 | indicadores, anéis, hoje; **sem texto** (3,5:1 com branco) |
+| `--lavender` / `--sky` / `--mint` / `--rose` | #E9E2F6 / #C9D8EF / #D8ECE8 / #F6DDE8 | cartões, etiquetas, seleção |
+| `--text` | #272633 | texto (13,9:1 no fundo) |
+| `--text-muted` | #57546C | texto secundário (≥ 5,0:1 em todos os pastéis) |
+| `--nav-dark` | #2B2A36 | barra inferior do celular |
+| `--border` | #E8E7F1 | divisórias decorativas |
+| `--field-border` | #7C789A | contorno de campos (4,2:1 sobre branco) |
 
-O #71827D sugerido antes foi escurecido porque não alcança 4,5:1 no fundo claro. Contornos de campos usam `--accent` (3:1 ou mais sobre branco).
+O roxo da referência (#8B7BE7) não atinge 4,5:1 com texto branco; por isso botões usam `--primary` e o tom original fica em elementos sem texto.
 
-**Cores de aluno:** paleta controlada de 8 chaves (teal, azul, violeta, rosa, coral, âmbar, oliva, ardósia), cada uma com tom forte (faixa, ponto) e tom suave (fundo). Sempre junto do nome ou iniciais.
+**Cores de aluno:** oito chaves (violet, blue, teal, rose, coral, amber, olive, slate), cada uma com `--student-<chave>-strong` (faixa, ponto, anel) e `--student-<chave>-soft` (fundo). Tons pastel, mas distinguíveis. **Preparação inicial:** a distinção entre as oito, inclusive para daltonismo, será validada na Etapa 3 com alunos reais. Cor nunca aparece sozinha: sempre junto do nome ou das iniciais.
 
 **Estados:** ícone + texto, nunca só cor. Reposição: ícone de retorno e rótulo. Cancelada: borda tracejada e nome riscado.
 
@@ -33,18 +39,19 @@ O #71827D sugerido antes foi escurecido porque não alcança 4,5:1 no fundo clar
 
 ## Espaço e forma
 - Base 4 px: 4, 8, 12, 16, 24, 32, 48.
-- Raios: 8 (campos), 16 (cartões), 24 (cartões mobile), pílula (filtros e barra inferior).
-- Sombra só em elementos flutuantes; cartões usam borda.
+- Raios: 10 (campos e células), 18 (cartões), 24 (cartões mobile), pílula (botões, filtros e barra inferior).
+- Cartões usam sombra suave (`--shadow`) e quase nenhuma borda; bordas só como divisórias finas e em campos.
 
 ## Componentes
-Sidebar recolhível, barra inferior, cabeçalho, cartão-resumo, calendário mensal, grade semanal, agenda diária, bloco de aula, item de tarefa, etiqueta de estado, seletor de cor, campo, diálogo (painel inferior no celular), abas, tabela (cartões no celular), gráfico, aviso temporário, estado vazio, esqueleto de carregamento.
+Sidebar recolhível, barra inferior, cabeçalho, cartão-resumo, calendário mensal (`MonthCalendar`), planner semanal (`WeekPlanner`, com a seção "Aulas de hoje" integrada), agenda diária, bloco de aula, gaveta de detalhes da aula, item de tarefa, etiqueta de estado, seletor de cor, campo, diálogo (painel inferior no celular), abas, tabela (cartões no celular), gráfico, aviso temporário, estado vazio, esqueleto de carregamento.
 
 ## Responsividade
 | Largura | Layout |
 |---|---|
-| < 768 px | 1 coluna, barra inferior, agenda diária, calendário com pontos e lista do dia |
-| 768–1199 px | sidebar recolhida, cartões em 2 colunas |
-| ≥ 1200 px | sidebar fixa, calendário e painel de tarefas lado a lado |
+| < 768 px | 1 coluna, barra inferior; calendário com pontos coloridos; planner com faixa dos 7 dias e agenda vertical do dia selecionado |
+| 768–1023 px | sidebar recolhida; calendário com pontos; planner como no celular |
+| ≥ 1024 px | calendário com etiquetas de aula; planner com 7 colunas, cabeçalho fixo e rolagem vertical própria |
+| ≥ 1200 px | sidebar fixa |
 
 Respeitar áreas seguras do aparelho.
 

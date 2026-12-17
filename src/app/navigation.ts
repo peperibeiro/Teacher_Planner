@@ -1,4 +1,4 @@
-import { CalendarDays, Home, ListChecks, Settings, Users, Wallet } from 'lucide-vue-next'
+import { CalendarDays, Home, ListChecks, Settings, Users, Wallet } from '@lucide/vue'
 import type { Component } from 'vue'
 
 export interface NavItem { name: string; path: string; label: string; icon: Component; primary: boolean }

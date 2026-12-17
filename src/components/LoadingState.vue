@@ -11,6 +11,6 @@ withDefaults(defineProps<{ lines?: number }>(), { lines: 3 })
 
 <style scoped>
 .loading { display: grid; gap: var(--space-3); }
-.bar { height: 16px; border-radius: 8px; background: linear-gradient(90deg, var(--border), var(--mint), var(--border)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.bar { height: 16px; border-radius: 8px; background: linear-gradient(90deg, var(--surface-muted), var(--lavender), var(--surface-muted)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 </style>

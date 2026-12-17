@@ -21,7 +21,7 @@ p { margin: 0; }
 }
 .skip-link {
   position: absolute; left: var(--space-3); top: -60px; z-index: 100;
-  background: var(--green-dark); color: #fff; padding: var(--space-2) var(--space-4);
+  background: var(--primary-strong); color: #fff; padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm); text-decoration: none;
 }
 .skip-link:focus { top: var(--space-3); }

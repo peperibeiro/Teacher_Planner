@@ -19,6 +19,6 @@ export function longDate(date: Date): string {
   return format(date, "EEEE, d 'de' MMMM", { locale: ptBR })
 }
 
-export function brl(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+export function brl(value: number, cents = true): string {
+  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })
 }

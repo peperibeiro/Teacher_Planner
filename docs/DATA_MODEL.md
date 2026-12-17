@@ -17,9 +17,9 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 | absence_window | all_time, monthly, since_last_communication |
 
 ## Entidades
-**teacher_settings:** teacher_name, timezone (padrão America/Sao_Paulo), google_meet_url, absence_threshold?, absence_window?, default_template_id?, show_weekly_summary (sufixo "(4x45min)").
+**teacher_settings:** teacher_name, timezone (padrão America/Sao_Paulo), absence_threshold?, absence_window?, default_template_id?, show_weekly_summary (exibir o resumo semanal no horário do plano; o texto é calculado da recorrência cadastrada, por exemplo "4 encontros por semana, 120 min", sem valor fixo).
 
-**students:** name, level, age?, objective, notes, color_key, drive_url?, price_per_lesson numeric(10,2), policy_student_absence, policy_student_cancel, policy_teacher, policy_lost (billing_policy), active_from, active_until?.
+**students:** name, level, age?, objective, notes, color_key, drive_url?, price_per_lesson numeric(10,2), meet_url? (https, individual), policy_student_absence, policy_student_cancel, policy_teacher, policy_lost (billing_policy), active_from, active_until?.
 
 **schedule_rules:** student_id, weekday (ISO 1=segunda…7=domingo), start_time (hora local), duration_minutes, valid_from, valid_until?.
 
@@ -43,7 +43,7 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 - lesson original 1—N reposições (no máximo uma ativa)
 
 ## Integridade
-1. `duration_minutes >= 30 AND duration_minutes % 30 = 0` (depende da dúvida dos 45 min).
+1. `duration_minutes >= 30` e, se confirmado, `% 30 = 0` (depende da dúvida sobre durações aceitas; não há duração fixa).
 2. `ends_at > starts_at`.
 3. Sem sobreposição entre aulas não canceladas da mesma professora (constraint de exclusão).
 4. Único (schedule_rule_id, occurrence_date): regenerar não duplica.
@@ -55,6 +55,9 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 10. Relatório só para aula concluída.
 11. Aulas, relatórios e pagamentos não são apagados em cascata; aluno é inativado.
 12. FKs compostas com teacher_id impedem ligar dados de donos diferentes.
+
+## Links
+`students.meet_url` e `students.drive_url` são opcionais, individuais e validados como `https` (no app em `src/domain/links.ts`; no banco, por constraint `CHECK (url ~ '^https://')`). Não há link global em `teacher_settings`.
 
 ## Segurança
 - RLS em todas as tabelas: `teacher_id = auth.uid()` em leitura e escrita.

@@ -19,7 +19,7 @@ const id = useId()
 label { font-weight: 600; font-size: 14px; }
 input {
   width: 100%; min-height: 44px; padding: 0 var(--space-3); font: 16px var(--font-ui);
-  color: var(--text); background: var(--surface); border: 1px solid var(--green-accent); border-radius: var(--radius-sm);
+  color: var(--text); background: var(--surface); border: 1px solid var(--field-border); border-radius: var(--radius-sm);
 }
 input:focus-visible { box-shadow: var(--focus); }
 </style>

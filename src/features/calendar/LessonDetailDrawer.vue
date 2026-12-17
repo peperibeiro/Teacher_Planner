@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { FolderOpen, Video } from '@lucide/vue'
+import { format } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { computed } from 'vue'
+import BaseAvatar from '@/components/BaseAvatar.vue'
+import BaseBadge from '@/components/BaseBadge.vue'
+import BaseButton from '@/components/BaseButton.vue'
+import BaseDrawer from '@/components/BaseDrawer.vue'
+import { safeLink } from '@/domain/links'
+import type { Lesson, Student } from '@/domain/types'
+import { colorOf } from '@/services/demoService'
+import { durationLabel, kindLabel, statusInfo, timeRange } from './labels'
+
+const props = defineProps<{ lesson: Lesson | null; student: Student | undefined }>()
+const emit = defineEmits<{ close: [] }>()
+
+const color = computed(() => colorOf(props.student?.colorKey ?? ''))
+// Links individuais do aluno. Sem link válido, o botão dá lugar a um aviso (cadastro na Etapa 3).
+const meet = computed(() => safeLink(props.student?.meetUrl))
+const drive = computed(() => safeLink(props.student?.driveUrl))
+const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR }) : ''))
+</script>
+
+<template>
+  <BaseDrawer :open="lesson !== null" title="Detalhes da aula" @close="emit('close')">
+    <div v-if="lesson && student" class="detail">
+      <div class="who">
+        <BaseAvatar :name="student.name" :strong="color.strong" :soft="color.soft" />
+        <div><strong>{{ student.name }}</strong><p class="muted small">{{ student.level }}</p></div>
+      </div>
+      <dl class="facts">
+        <div><dt>Data</dt><dd class="cap">{{ when }}</dd></div>
+        <div><dt>Horário</dt><dd class="tabular">{{ timeRange(lesson) }} · {{ durationLabel(lesson.durationMinutes) }}</dd></div>
+        <div>
+          <dt>Natureza e situação</dt>
+          <dd class="tags">
+            <BaseBadge :tone="lesson.kind === 'makeup' ? 'lavender' : 'mint'">{{ kindLabel(lesson.kind) }}</BaseBadge>
+            <BaseBadge tone="neutral"><component :is="statusInfo[lesson.status].icon" :size="14" aria-hidden="true" />{{ statusInfo[lesson.status].label }}</BaseBadge>
+          </dd>
+        </div>
+      </dl>
+
+      <div class="actions">
+        <BaseButton v-if="meet" :href="meet"><Video :size="18" aria-hidden="true" />Acessar aula (Google Meet)</BaseButton>
+        <p v-else class="muted small">Link do Google Meet não cadastrado para este aluno.</p>
+        <BaseButton v-if="drive" variant="secondary" :href="drive"><FolderOpen :size="18" aria-hidden="true" />Abrir materiais (Google Drive)</BaseButton>
+        <p v-else class="muted small">Pasta do Google Drive não cadastrada para este aluno.</p>
+      </div>
+      <p class="muted small">Plano de aula e avaliação serão acessados aqui nas próximas etapas.</p>
+    </div>
+  </BaseDrawer>
+</template>
+
+<style scoped>
+.detail { display: grid; gap: var(--space-5); }
+.who { display: flex; align-items: center; gap: var(--space-3); }
+.facts { display: grid; gap: var(--space-3); margin: 0; }
+.facts dt { font-size: 13px; color: var(--text-muted); }
+.facts dd { margin: 0; font-weight: 600; }
+.cap::first-letter { text-transform: uppercase; }
+.tags { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-1) !important; }
+.actions { display: grid; gap: var(--space-3); justify-items: start; }
+</style>
