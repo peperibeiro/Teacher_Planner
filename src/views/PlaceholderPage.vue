@@ -23,7 +23,7 @@ defineProps<{ title: string; intro: string; tone: 'mint' | 'lavender' | 'sky' | 
 <style scoped>
 .page { display: grid; gap: var(--space-5); }
 .head { display: flex; align-items: center; gap: var(--space-4); }
-.chip { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius); color: var(--green-dark); }
+.chip { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius); color: var(--primary-strong); }
 .chip--mint { background: var(--mint); } .chip--lavender { background: var(--lavender); }
 .chip--sky { background: var(--sky); } .chip--rose { background: var(--rose); }
 .stage { text-align: center; }

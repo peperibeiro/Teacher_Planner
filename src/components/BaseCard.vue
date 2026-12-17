@@ -11,11 +11,11 @@ withDefaults(defineProps<{ tone?: 'white' | 'mint' | 'lavender' | 'sky' | 'rose'
 <style scoped>
 .card {
   min-width: 0; padding: var(--space-5); border-radius: var(--radius); box-shadow: var(--shadow);
-  background: var(--surface-warm); border: 1px solid var(--border);
+  background: var(--surface); border: 0;
 }
-.card--mint { background: var(--mint); border-color: transparent; }
-.card--lavender { background: var(--lavender); border-color: transparent; }
-.card--sky { background: var(--sky); border-color: transparent; }
-.card--rose { background: var(--rose); border-color: transparent; }
+.card--mint { background: var(--mint); }
+.card--lavender { background: var(--lavender); }
+.card--sky { background: var(--sky); }
+.card--rose { background: var(--rose); }
 @media (max-width: 767px) { .card { border-radius: var(--radius-lg); padding: var(--space-4); } }
 </style>

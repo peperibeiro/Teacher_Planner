@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ellipsis } from 'lucide-vue-next'
+import { Ellipsis } from '@lucide/vue'
 import { navItems } from '@/app/navigation'
 import { useUiStore } from '@/stores/ui'
 
@@ -23,14 +23,14 @@ const primary = navItems.filter((n) => n.primary)
 .bottom {
   position: fixed; z-index: 20; left: var(--space-3); right: var(--space-3);
   bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); display: flex; justify-content: space-between;
-  gap: var(--space-1); padding: var(--space-2); background: var(--green-dark); border-radius: 999px; box-shadow: var(--shadow);
+  gap: var(--space-1); padding: var(--space-2); background: var(--nav-dark); border-radius: 999px; box-shadow: var(--shadow);
 }
 a, button {
   flex: 1; min-width: 0; min-height: 52px; display: grid; place-items: center; align-content: center; gap: 2px;
   border: 0; border-radius: 999px; background: transparent; color: #fff; font: 500 11px var(--font-ui); text-decoration: none; cursor: pointer;
 }
 span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-a.router-link-exact-active { background: var(--mint); color: var(--green-dark); font-weight: 700; }
-a:focus-visible, button:focus-visible { box-shadow: 0 0 0 3px var(--green-dark), 0 0 0 5px #fff; }
+a.router-link-exact-active { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+a:focus-visible, button:focus-visible { box-shadow: 0 0 0 3px var(--nav-dark), 0 0 0 5px var(--lavender); }
 @media (min-width: 768px) { .bottom { display: none; } }
 </style>

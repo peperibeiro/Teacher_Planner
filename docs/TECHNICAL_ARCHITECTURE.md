@@ -1,7 +1,7 @@
 # Arquitetura técnica
 
 ## Stack
-Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, lucide-vue-next, date-fns com @date-fns/tz, Supabase (Postgres, Auth, Storage, Edge Functions, Cron), Vercel, Docxtemplater + PizZip, Chart.js com vue-chartjs (Etapa 5), Vitest e Playwright.
+Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, @lucide/vue (ícones), date-fns com @date-fns/tz, Supabase (Postgres, Auth, Storage, Edge Functions, Cron), Vercel, Docxtemplater + PizZip, Chart.js com vue-chartjs (Etapa 5), Vitest e Playwright.
 Não há troca de tecnologia recomendada. Acréscimos: @date-fns/tz para o fuso e Supabase Cron para rotinas.
 
 ## Estrutura
@@ -42,7 +42,7 @@ Banco em UTC; recorrência guarda hora local e é convertida com o fuso configur
 | NÍVEL DO ALUNO | Intermediate (English Conversation - Book 2) | `{nivel}` | students.level |
 | PROFESSOR | Thales | `{professora}` | teacher_settings.teacher_name |
 | DATA | 26/02/2025 | `{data}` (dd/MM/aaaa) | lessons.starts_at |
-| HORÁRIO | 10:00 - 10h45 (4x45min) | `{horario}` | início, fim e sufixo opcional |
+| HORÁRIO | 10:00 - 10h45 (4x45min) | `{horario}` | início, fim e resumo semanal opcional (calculado da recorrência) |
 | CONTEÚDOS | Simple Past…, Auxiliary DID | `{conteudos}` | lessons.contents, sugerido pelo modelo |
 
 **Elementos fixos:** aviso "Criar uma cópia", título, rótulos, Objetivos, Metodologia (Warm up 10, Acting out 25, Wrap up 10), Recursos didáticos, Recursos extras (links), Assignments, marca Aliança e rodapé. Os links em azul não são campos.
@@ -62,12 +62,12 @@ Banco em UTC; recorrência guarda hora local e é convertida com o fuso configur
 - Gatilho: botão "Gerar plano" na aula [P]. Geração automática em lote só depois de definir os modelos, para não anexar conteúdos errados.
 - A compatibilidade das bibliotecas com o runtime Deno das Edge Functions deve ser provada num teste no início da Etapa 7. Alternativa: função Node na Vercel.
 
-**Configurável:** modelo por aula, sufixo semanal, nome da professora.
+**Configurável:** modelo por aula, exibição do resumo semanal (dinâmico, vindo da recorrência), nome da professora.
 
 ## Deploy
 Vercel com preview por branch. SPA exige rewrite para `index.html` em `vercel.json` (https://vercel.com/docs/frameworks/frontend/vite). Variáveis: URL e chave pública do Supabase. Conferir os limites dos planos antes de publicar.
 
-## Estrutura criada na Etapa 1
+## Estrutura atual (Etapa 1 revisada)
 ```
 index.html, vite.config.ts, tsconfig.json, eslint.config.js, vercel.json
 src/
@@ -76,10 +76,12 @@ src/
   layout/     AppShell, SideNav, BottomNav, TopBar
   components/ BaseButton, BaseBadge, BaseCard, BaseField, BaseDrawer, BaseAvatar, EmptyState, LoadingState
   views/      HomeView, CalendarView, StudentsView, TasksView, FinanceView, SettingsView, PlaceholderPage
-  mocks/      demo.ts (dados de exemplo e paleta de 8 cores de aluno)
-  services/   demoService.ts (fronteira que a Etapa 6 troca pelo Supabase)
+  domain/     types.ts, calendar.ts (mês, semana, 48 intervalos, posição dos blocos), links.ts (+ testes)
+  features/calendar/  MonthCalendar, WeekPlanner, TodayLessons, LessonDetailDrawer, labels.ts
+  mocks/      demo.ts (alunos, aulas geradas em torno da data atual, chaves das 8 cores de aluno)
+  services/   demoService.ts (fronteira que a Etapa 6 troca pelo Supabase; `colorOf` devolve tokens CSS)
   stores/     ui.ts (painéis de notificações e "Mais")
-  styles/     tokens.css, base.css
+  styles/     tokens.css (única fonte das cores), base.css
   utils/      format.ts (+ format.test.ts)
 ```
 Comandos: `npm run dev`, `lint`, `typecheck`, `test`, `build`.

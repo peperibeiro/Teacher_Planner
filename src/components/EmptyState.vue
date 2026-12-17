@@ -20,6 +20,6 @@ defineProps<{ title: string; text: string }>()
 <style scoped>
 .empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); text-align: center; }
 .empty p { max-width: 42ch; }
-.orn { color: var(--green-accent); margin-bottom: var(--space-2); }
+.orn { color: var(--primary-soft); margin-bottom: var(--space-2); }
 .empty :slotted(.btn) { margin-top: var(--space-3); }
 </style>

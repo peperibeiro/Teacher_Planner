@@ -9,8 +9,8 @@ Antes de qualquer etapa, ler `docs/`. Projeto: gestão de aulas de inglês EAD p
 - Itens [P] da especificação são propostas; [?] são dúvidas. Não tratar como decididos.
 
 ## Visual
-- Preservar o visual aprovado; mudanças visuais só quando pedidas.
-- Seguir os tokens de `DESIGN_SYSTEM.md`. Não usar personagens, logos ou artes das referências.
+- Preservar o visual aprovado (identidade pastel roxo/lilás, revisão de 2026-12-17); mudanças visuais só quando pedidas.
+- Seguir os tokens de `DESIGN_SYSTEM.md` (definidos em `src/styles/tokens.css`; sem cores fixas nos componentes). Links de Meet e Drive são individuais por aluno; nunca globais. Não usar personagens, logos ou artes das referências.
 
 ## Código
 - Composition API com `<script setup>`, TypeScript estrito.

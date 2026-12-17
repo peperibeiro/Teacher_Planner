@@ -15,27 +15,30 @@ Navegação: Início, Calendário, Alunos, Tarefas, Financeiro, Configurações.
 | Tela | Conteúdo |
 |---|---|
 | Entrar | E-mail e senha (Etapa 6) [P] |
-| Início | Saudação e data; resumo (aulas de hoje, tarefas urgentes, previsão do mês); calendário mensal grande; planner semanal; painel de tarefas e notificações |
+| Início | Saudação e data; resumo (aulas de hoje, tarefas urgentes, previsão do mês); **calendário mensal em destaque**; **planner semanal com a seção "Aulas de hoje" integrada**; painel de tarefas e notificações (Etapa 2) |
 | Calendário | Mês, semana e dia; filtro por aluno |
-| Detalhe da aula | Dados, natureza, estado, Meet, Drive, plano DOCX, relatório, sugestões da aula anterior, ações |
+| Detalhe da aula | Dados, natureza, estado, Meet e Drive **do aluno**, plano DOCX, relatório, sugestões da aula anterior, ações |
 | Alunos | Lista, busca, ativos e inativos |
 | Cadastro/edição | Campos da seção 3.1 |
 | Perfil do aluno | Visão geral, Calendário, Análise, Relatórios, Faltas, Financeiro |
 | Tarefas | Atrasadas, pendentes, concluídas |
 | Financeiro | Mês geral e por aluno, comparação, projeção, recebimentos |
-| Configurações | Nome da professora, Meet, fuso, limite de faltas, modelos DOCX |
+| Configurações | Nome da professora, fuso, limite de faltas, modelos DOCX. **Sem links de aula: Meet e Drive são individuais por aluno** |
 
 ### Planner
 - 48 blocos de 30 min, de 00:00 a 23:30, sete dias. [R]
 - Desktop: cabeçalho fixo, rolagem vertical, posição inicial às 07:00. [P]
 - Celular: seletor de dia e agenda vertical; nunca sete colunas. [R]
 - Semana começa na segunda. [P]
-- Clicar num dia do calendário mensal muda a semana do planner.
+- Clicar num dia do calendário mensal muda a semana do planner e a data selecionada; ao abrir o Início, a data selecionada é hoje.
+- Blocos respeitam a duração de cada aula (30 min = 1 intervalo, 60 min = 2; outras durações ocupam a quantidade proporcional). A altura é proporcional aos minutos; o horário final é sempre calculado a partir da duração cadastrada. **Não existe duração fixa** (os 45 min do DOCX são só um exemplo).
+- **Aulas de hoje:** seção dentro do cartão do planner que lista as aulas da data selecionada (horário, aluno, duração, normal ou reposição, situação e acesso aos detalhes). Troca de título para o dia ("Aulas de sáb., 21 nov.") quando a data não é hoje.
+- Cada bloco e cada aula usam a cor do aluno; aulas canceladas ficam tracejadas e riscadas.
 
 ## 3. Requisitos funcionais
 
 ### 3.1 Aluno
-Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, link do Drive, valor por aula, dias da semana, horário e duração. Duração mínima de 30 min, em múltiplos de 30. [R] Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
+Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **link individual do Google Meet**, **link individual da pasta do Google Drive**, valor por aula, dias da semana, horário e duração. Os dois links são opcionais, editáveis depois e só aceitam URL `https`. Duração mínima de 30 min. [R] 30 e 60 min são configurações previstas; a granularidade definitiva (múltiplos de 30 min ou qualquer minuto) **depende de aprovação**. [?] Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
 - Cada dia pode ter horário e duração próprios.
 - A tela mostra o resumo, por exemplo "4 encontros por semana, 120 min".
 - Pacotes de créditos ou minutos não entram na v1; recorrência não é pacote. [P]
@@ -110,7 +113,7 @@ Regras:
 Usa só relatórios salvos. Bom/Mediano/Insuficiente = 3/2/1, com os rótulos visíveis. "Não avaliado" não vira zero. Cada gráfico informa a quantidade de aulas avaliadas e tem tabela equivalente. Inclui evolução por critério, conteúdo concluído, aulas com evolução e linha do tempo.
 
 ### 3.10 Links
-Drive por aluno e Meet padrão nas configurações, em nova aba. Só URLs `https`. Sem link, o botão dá lugar a "Cadastrar link".
+Meet e Drive **são individuais por aluno** (não existe link global). No perfil do aluno e no detalhe da aula aparecem como ações rápidas — "Acessar aula (Google Meet)" e "Abrir materiais (Google Drive)" — usando o endereço daquele aluno, em nova aba. Só URLs `https`. Sem link, o botão dá lugar a "Cadastrar link". [Decisão de 2026-12-17]
 
 ### 3.11 Plano DOCX
 Cada aula tem sua cópia, anexada e disponível para download. Preenche aluno, nível, professora, data, horário e conteúdos. Objetivos, metodologia, recursos e assignments não são alterados. Detalhes em `TECHNICAL_ARCHITECTURE.md`.
@@ -125,7 +128,7 @@ Cada aula tem sua cópia, anexada e disponível para download. Preenche aluno, n
 
 ## 5. Dúvidas em aberto
 **Bloqueiam alguma etapa**
-1. **Duração de 45 min:** o modelo DOCX mostra "10:00 - 10h45 (4x45min)", mas a regra exige múltiplos de 30. Existem aulas de 45 min? (antes da Etapa 3)
+1. **Granularidade das durações:** a plataforma não fixa 45 min. O mínimo é 30 min e 30 e 60 min são configurações previstas. Falta aprovar se o cadastro aceita só múltiplos de 30 min ou qualquer minuto. O planner já funciona nos dois casos. (antes da Etapa 3)
 2. **Modelos de plano:** as seções fixas do AALI tratam de Simple Past. Haverá um modelo por conteúdo/nível, enviado por você? Só preencher o cabeçalho deixaria objetivos de Simple Past em qualquer aula. (antes da Etapa 7)
 
 **Têm padrão proposto e não bloqueiam**

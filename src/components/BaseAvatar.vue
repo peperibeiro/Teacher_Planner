@@ -7,7 +7,7 @@ const text = computed(() => initials(props.name))
 </script>
 
 <template>
-  <span class="avatar" :style="{ background: soft ?? 'var(--mint)', boxShadow: `inset 0 0 0 2px ${strong ?? 'var(--green-accent)'}` }" role="img" :aria-label="name">
+  <span class="avatar" :style="{ background: soft ?? 'var(--mint)', boxShadow: `inset 0 0 0 2px ${strong ?? 'var(--primary-soft)'}` }" role="img" :aria-label="name">
     {{ text }}
   </span>
 </template>

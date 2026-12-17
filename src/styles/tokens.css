@@ -1,26 +1,59 @@
+/* Tokens do sistema de design. Identidade pastel: roxo/lilás + lavanda, azul, menta e rosa. */
 :root {
-  --bg: #f5f8f6;
+  /* Superfícies */
+  --bg: #f6f7fb;
   --surface: #ffffff;
-  --surface-warm: #fffdf9;
-  --text: #243f3b;
-  --text-muted: #5a6b66;
-  --green-dark: #28665e;
-  --green: #33756a;
-  --green-accent: #438f82;
-  --mint: #d9efe8;
-  --lavender: #e9e3fa;
-  --sky: #dfedf6;
-  --rose: #f8e1e9;
-  --border: #e1e9e5;
-  --shadow: 0 1px 2px rgb(36 63 59 / 6%), 0 8px 24px rgb(36 63 59 / 7%);
-  --radius-sm: 8px;
-  --radius: 16px;
+  --surface-muted: #f0f0f8;
+
+  /* Texto (contrastes medidos sobre --bg e superfícies pastel) */
+  --text: #272633;
+  --text-muted: #57546c;
+  --on-primary: #ffffff;
+
+  /* Primária */
+  --primary: #6b5bd2;          /* botões com texto branco: 5,2:1 */
+  --primary-strong: #5b4bc4;   /* hover, texto lilás sobre lavanda (≥ 4,5:1) */
+  --primary-soft: #8b7be7;     /* indicadores, seleção e preenchimentos sem texto */
+
+  /* Pastéis */
+  --lavender: #e9e2f6;
+  --sky: #c9d8ef;
+  --mint: #d8ece8;
+  --rose: #f6dde8;
+
+  /* Navegação escura (barra inferior do celular) */
+  --nav-dark: #2b2a36;
+
+  /* Linhas */
+  --border: #e8e7f1;           /* divisórias decorativas */
+  --field-border: #7c789a;     /* contorno de campos: 4,2:1 sobre branco */
+
+  /* Cores de aluno: tom forte (faixa, ponto, anel) e tom suave (fundo). Preparação inicial; validar na Etapa 3. */
+  --student-violet-strong: #8b7be7; --student-violet-soft: #e3dcf7;
+  --student-blue-strong: #6e9bd8;   --student-blue-soft: #d6e3f5;
+  --student-teal-strong: #5fb5a0;   --student-teal-soft: #d3ede6;
+  --student-rose-strong: #e58cae;   --student-rose-soft: #f8dce7;
+  --student-coral-strong: #ee9a7c;  --student-coral-soft: #fbe0d6;
+  --student-amber-strong: #d9a93e;  --student-amber-soft: #f8ebc8;
+  --student-olive-strong: #9db45a;  --student-olive-soft: #e4edcb;
+  --student-slate-strong: #7d8ba8;  --student-slate-soft: #e0e4ee;
+
+  /* Sombras discretas */
+  --shadow: 0 1px 2px rgb(60 50 120 / 5%), 0 8px 24px rgb(60 50 120 / 7%);
+  --shadow-sm: 0 1px 2px rgb(60 50 120 / 6%);
+
+  /* Forma e espaço */
+  --radius-sm: 10px;
+  --radius: 18px;
   --radius-lg: 24px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
   --space-5: 24px; --space-6: 32px; --space-7: 48px;
+
+  /* Tipografia */
   --font-display: 'DM Serif Display', Georgia, serif;
   --font-ui: 'Inter Variable', system-ui, sans-serif;
+
   --sidebar-w: 260px;
-  --focus: 0 0 0 3px #fff, 0 0 0 5px var(--green);
+  --focus: 0 0 0 3px #fff, 0 0 0 5px var(--primary);
 }
 @media (min-width: 768px) and (max-width: 1199px) { :root { --sidebar-w: 84px; } }

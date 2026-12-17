@@ -17,15 +17,14 @@ import { navItems } from '@/app/navigation'
 </template>
 
 <style scoped>
-.side { background: var(--green-dark); color: #fff; padding: var(--space-5) var(--space-3); position: sticky; top: 0; height: 100dvh; }
+.side { background: var(--surface); color: var(--text); box-shadow: var(--shadow); padding: var(--space-5) var(--space-3); position: sticky; top: 0; height: 100dvh; }
 .logo { display: grid; padding: var(--space-3) var(--space-3) var(--space-5); line-height: 1.1; }
-.logo-mark { font: 28px var(--font-display); }
-.logo-sub { font-size: 13px; opacity: 0.85; }
+.logo-mark { font: 28px var(--font-display); color: var(--primary-strong); }
+.logo-sub { font-size: 13px; color: var(--text-muted); }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-a { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: #fff; text-decoration: none; font-weight: 500; }
-a:hover { background: rgb(255 255 255 / 12%); }
-a.router-link-exact-active { background: var(--surface); color: var(--green-dark); font-weight: 600; }
-a:focus-visible { box-shadow: 0 0 0 3px var(--green-dark), 0 0 0 5px #fff; }
+a { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--text-muted); text-decoration: none; font-weight: 500; }
+a:hover { background: var(--surface-muted); }
+a.router-link-exact-active { background: var(--lavender); color: var(--primary-strong); font-weight: 600; }
 @media (max-width: 1199px) {
   .logo-sub, .label { display: none; }
   .logo { justify-items: center; padding-inline: 0; }
