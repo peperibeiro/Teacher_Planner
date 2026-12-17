@@ -1,0 +1,18 @@
+# Roteiro
+
+Uma etapa por vez. Toda etapa de código termina com typecheck, testes e build sem erros, e aprovação antes da próxima.
+
+| Etapa | Entrega | Depende de | Aceite | Não fazer |
+|---|---|---|---|---|
+| 0 | Documentação | — | Documentos revisados | Código |
+| 1 | Projeto Vue, tokens, layouts, navegação (**implementada**) | 0 | Funciona em 360, 768 e 1440 px; teclado e foco | Banco |
+| 2 | Início: mês, planner, tarefas (mock) | 1 | 48 blocos; agenda vertical no celular; estados vazio/erro/carregando; visual aprovado | Backend |
+| 3 | Alunos, perfil, recorrência (mock) | 2; dúvida dos 45 min | 4×30 e 2×60 corretos; editar não altera histórico; conflito bloqueado | DOCX |
+| 4 | Estados, reposição, faltas, tarefas (mock) | 3 | Testes: sem duplicar tarefa; uma reposição ativa; motivo obrigatório | Push |
+| 5 | Relatório, análise, financeiro (mock) | 4 | Sugestões na próxima aula; sem nota para não avaliado; reposição não cobra; três valores separados | Dados reais |
+| 6 | Auth, banco, RLS, persistência | 5 | Outro usuário não lê nada; constraints testadas | Mudar visual sem motivo |
+| 7 | DOCX e Storage | 6; dúvida dos modelos | Diff só nos seis campos; abre no Word; download autenticado | Alterar conteúdo fixo |
+| 8 | Cron, PWA, notificações | 6 | Rodar duas vezes não duplica | Depender de timers do navegador |
+| 9 | Testes E2E, acessibilidade, segurança, deploy | 1–8 | Fluxos da especificação passam; checklist e backup verificados | Declarar pronto sem testar |
+
+Notificações da Etapa 8: canal (no app ou push) a definir nela; e-mail não foi pedido.

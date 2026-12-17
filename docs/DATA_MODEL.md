@@ -1,0 +1,66 @@
+# Modelo de dados
+
+PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `auth.users`), `created_at`, `updated_at`. Exceção: em `teacher_settings`, `teacher_id` é a chave.
+
+## Enums
+| Enum | Valores |
+|---|---|
+| lesson_type | normal, makeup |
+| lesson_status | scheduled, completed, cancelled, student_absence, teacher_absence |
+| cancel_actor | student, teacher |
+| resolution | pending, makeup_scheduled, lost |
+| billing_status | pending, billable, not_billable |
+| billing_policy | charge, do_not_charge, decide |
+| rating | good, average, insufficient (nulo = não avaliado) |
+| task_type | prepare_plan, review_lesson, resolve_cancellation, absence_alert |
+| task_status | pending, done, cancelled |
+| absence_window | all_time, monthly, since_last_communication |
+
+## Entidades
+**teacher_settings:** teacher_name, timezone (padrão America/Sao_Paulo), google_meet_url, absence_threshold?, absence_window?, default_template_id?, show_weekly_summary (sufixo "(4x45min)").
+
+**students:** name, level, age?, objective, notes, color_key, drive_url?, price_per_lesson numeric(10,2), policy_student_absence, policy_student_cancel, policy_teacher, policy_lost (billing_policy), active_from, active_until?.
+
+**schedule_rules:** student_id, weekday (ISO 1=segunda…7=domingo), start_time (hora local), duration_minutes, valid_from, valid_until?.
+
+**lessons:** student_id, schedule_rule_id?, occurrence_date? (data de origem na regra), starts_at e ends_at (timestamptz), lesson_type, status, cancel_reason?, cancelled_at?, cancelled_by?, resolution?, makeup_for_id?, price_snapshot, billing_status, contents?, template_id?.
+
+**lesson_reports:** lesson_id (único), participation, comprehension, reading, writing, pronunciation, engagement (rating), content_completed, showed_progress, progress_notes, observations, next_suggestions.
+
+**tasks:** type, student_id, lesson_id?, dedupe_key, title, due_at, status, completed_at?.
+
+**plan_templates:** name, storage_path, version, default_contents?, active.
+
+**plan_documents:** lesson_id, template_id, template_version, version, storage_path, file_name, values jsonb (valores usados), generated_at.
+
+**absence_communications:** student_id, period_start?, period_end, absence_count, lesson_ids, communicated_at, notes.
+
+**payments:** student_id, amount, paid_at, reference_month, notes.
+
+## Relações
+- student 1—N schedule_rules, lessons, payments, absence_communications
+- lesson 1—0..1 report; 1—N plan_documents e tasks
+- lesson original 1—N reposições (no máximo uma ativa)
+
+## Integridade
+1. `duration_minutes >= 30 AND duration_minutes % 30 = 0` (depende da dúvida dos 45 min).
+2. `ends_at > starts_at`.
+3. Sem sobreposição entre aulas não canceladas da mesma professora (constraint de exclusão).
+4. Único (schedule_rule_id, occurrence_date): regenerar não duplica.
+5. `cancelled` exige motivo, data, autor e resolução.
+6. `makeup` exige `makeup_for_id` apontando para uma aula **normal**, do mesmo aluno e professora.
+7. Índice único parcial em `makeup_for_id` para reposições não canceladas.
+8. Reposição tem `billing_status = not_billable`.
+9. Único (teacher_id, dedupe_key) em tasks: `tipo:lesson_id`; alerta de faltas usa `absence:student_id:ciclo`.
+10. Relatório só para aula concluída.
+11. Aulas, relatórios e pagamentos não são apagados em cascata; aluno é inativado.
+12. FKs compostas com teacher_id impedem ligar dados de donos diferentes.
+
+## Segurança
+- RLS em todas as tabelas: `teacher_id = auth.uid()` em leitura e escrita.
+- Buckets privados `plan-templates` e `plan-documents`, caminho iniciado pelo teacher_id, com políticas equivalentes.
+- Cadastro público desativado; a conta é criada no painel.
+- Migrations SQL versionadas.
+
+## Valores derivados (não armazenar)
+Previsto, faturável, recebido, contagem de faltas e médias dos gráficos.

@@ -1,0 +1,25 @@
+
+# Dependências
+node_modules/
+
+# Builds
+dist/
+coverage/
+.vite/
+.vercel/
+
+# Variáveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Arquivos compactados
+*.zip
