@@ -1,5 +1,6 @@
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { toSP } from '@/domain/time'
 
 export function greeting(hour: number): string {
   if (hour < 12) return 'Bom dia'
@@ -16,7 +17,13 @@ export function initials(name: string): string {
 }
 
 export function longDate(date: Date): string {
-  return format(date, "EEEE, d 'de' MMMM", { locale: ptBR })
+  return format(toSP(date), "EEEE, d 'de' MMMM", { locale: ptBR })
+}
+
+/** Ex.: "sex., 25 dez, 09:30" (relógio de São Paulo). */
+export function shortDateTime(date: Date): string {
+  const d = toSP(date)
+  return `${format(d, 'EEEE', { locale: ptBR }).replace('-feira', '').slice(0, 3)}., ${format(d, 'd MMM', { locale: ptBR }).replace('.', '')}, ${format(d, 'HH:mm')}`
 }
 
 export function brl(value: number, cents = true): string {

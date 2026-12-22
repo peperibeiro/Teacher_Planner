@@ -2,10 +2,10 @@
 
 Aplicação web responsiva para uma professora de inglês particular (EAD) gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. Interface em português do Brasil; fuso padrão `America/Sao_Paulo`.
 
-> **Estado atual:** Etapa 1 (base visual e navegação), revisada. A Home já traz calendário mensal, planner semanal de 48 intervalos de 30 minutos e a seção "Aulas de hoje", com **dados de exemplo**. Alunos, tarefas, financeiro e persistência chegam nas próximas etapas (ver `docs/BUILD_ROADMAP.md`).
+> **Estado atual:** Etapa 2 implementada (aguardando aprovação). A Home traz calendário mensal, planner semanal de 48 intervalos de 30 minutos, "Aulas de hoje", painel de tarefas, resumo e notificações; a página Calendário tem visões mensal, semanal e diária com filtro por aluno. Tudo com **dados de exemplo**. Alunos, financeiro funcional e persistência chegam nas próximas etapas (ver `docs/BUILD_ROADMAP.md`). Orçamento do projeto: **US$ 0 por mês** (ver `CLAUDE.md`).
 
 ## Tecnologias
-Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, date-fns e `@lucide/vue` (ícones). Testes com Vitest. Backend previsto: Supabase (Etapa 6 em diante).
+Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, date-fns, `@date-fns/tz` (fuso America/Sao_Paulo) e `@lucide/vue` (ícones). Testes com Vitest. Backend previsto: Supabase (Etapa 6 em diante).
 
 ## Instalação
 Requisitos: Node.js 22.13 ou superior (exigência do Vitest 5 e do ESLint 10) e npm.
@@ -31,11 +31,12 @@ O servidor local abre em `http://localhost:5173`.
 
 ## Estrutura
 ```
-src/domain/     regras puras (calendário, links) com testes
-src/features/   telas compostas (calendário e planner)
+src/domain/     regras puras (fuso, calendário, tarefas, notificações, resumo, links) com testes
+src/features/   telas compostas (calendário e planner, tarefas, notificações)
 src/components/ componentes genéricos
 src/mocks/      dados de exemplo (substituídos pelo Supabase depois)
 src/services/   fronteira de dados
+src/stores/     estado Pinia (dados, agenda, interface)
 src/styles/     tokens.css (cores e medidas) e base.css
 docs/           especificação, modelo de dados, design, arquitetura, decisões e roteiro
 ```
@@ -44,4 +45,4 @@ docs/           especificação, modelo de dados, design, arquitetura, decisões
 Leia `CLAUDE.md` e a pasta `docs/` antes de qualquer alteração: `PRODUCT_SPEC.md`, `DATA_MODEL.md`, `DESIGN_SYSTEM.md`, `TECHNICAL_ARCHITECTURE.md`, `BUILD_ROADMAP.md` e `DECISIONS.md`.
 
 ## Deploy
-Pensado para a Vercel (`vercel.json` já reescreve as rotas para `index.html`).
+Hoje usa a Vercel (`vercel.json` reescreve as rotas para `index.html`). Atenção: o plano gratuito da Vercel é restrito a uso não comercial; ver `docs/TECHNICAL_ARCHITECTURE.md` antes de publicar com dados reais.

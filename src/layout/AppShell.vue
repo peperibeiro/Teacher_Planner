@@ -1,20 +1,26 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { navItems } from '@/app/navigation'
-import BaseCard from '@/components/BaseCard.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
-import LoadingState from '@/components/LoadingState.vue'
-import { getNotifications } from '@/services/demoService'
+import DataState from '@/components/DataState.vue'
+import LessonDetailDrawer from '@/features/calendar/LessonDetailDrawer.vue'
+import NotificationsPanel from '@/features/notifications/NotificationsPanel.vue'
+import TaskDetailDrawer from '@/features/tasks/TaskDetailDrawer.vue'
+import { useDataStore } from '@/stores/data'
 import { useUiStore } from '@/stores/ui'
-import type { DemoNotification } from '@/mocks/demo'
 import BottomNav from './BottomNav.vue'
 import SideNav from './SideNav.vue'
 import TopBar from './TopBar.vue'
 
 const ui = useUiStore()
-const notifications = ref<DemoNotification[] | null>(null)
+const data = useDataStore()
 const more = navItems.filter((n) => !n.primary)
-onMounted(async () => { notifications.value = await getNotifications() })
+onMounted(() => { if (data.status === 'idle') data.load() })
+
+const openTask = computed(() => (ui.openTaskId ? data.tasksById[ui.openTaskId] ?? null : null))
+const openTaskLesson = computed(() => data.lessons.find((l) => l.id === openTask.value?.lessonId))
+const openLesson = computed(() => data.lessons.find((l) => l.id === ui.openLessonId) ?? null)
+const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[openLesson.value.studentId] : undefined))
 </script>
 
 <template>
@@ -26,13 +32,10 @@ onMounted(async () => { notifications.value = await getNotifications() })
     </div>
     <BottomNav />
     <BaseDrawer :open="ui.notificationsOpen" title="Notificações" @close="ui.notificationsOpen = false">
-      <LoadingState v-if="!notifications" />
-      <div v-else class="list">
-        <BaseCard v-for="n in notifications" :key="n.id" tone="sky" as="article">
-          <h3>{{ n.title }}</h3><p class="muted small">{{ n.text }}</p>
-        </BaseCard>
-      </div>
+      <DataState :status="data.status" :error="data.error" @retry="data.load()"><NotificationsPanel /></DataState>
     </BaseDrawer>
+    <TaskDetailDrawer :task="openTask" :student="openTask ? data.studentsById[openTask.studentId] : undefined" :lesson="openTaskLesson" :now="data.now" @close="ui.openTaskId = null" @complete="data.complete" />
+    <LessonDetailDrawer :lesson="openLesson" :student="openLessonStudent" @close="ui.openLessonId = null" />
     <BaseDrawer :open="ui.moreOpen" title="Mais" @close="ui.moreOpen = false">
       <ul class="more">
         <li v-for="item in more" :key="item.name">

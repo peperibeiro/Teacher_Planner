@@ -1,42 +1,58 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
-import { addDays, addMonths, format, isSameDay, isSameMonth, startOfMonth } from 'date-fns'
+import { addDays, addMonths, format, isSameMonth, startOfMonth } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { computed, nextTick, ref, watch } from 'vue'
-import { clock, lessonsOnDay, monthGrid, weekDays } from '@/domain/calendar'
+import { clock, dayKey, monthGrid, weekDays, type LessonIndex } from '@/domain/calendar'
+import { nowSP } from '@/domain/time'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 
-const props = defineProps<{ selected: Date; today: Date; lessons: Lesson[]; studentsById: Record<string, Student> }>()
+const props = defineProps<{ selected: Date; today: Date; lessonsByDay: LessonIndex; studentsById: Record<string, Student> }>()
 const emit = defineEmits<{ select: [date: Date] }>()
 
 const viewMonth = ref(startOfMonth(props.selected))
 watch(() => props.selected, (d) => { if (!isSameMonth(d, viewMonth.value)) viewMonth.value = startOfMonth(d) })
 
-const weeks = computed(() => monthGrid(viewMonth.value))
 const title = computed(() => format(viewMonth.value, "MMMM 'de' yyyy", { locale: ptBR }))
-const weekdayNames = weekDays(new Date()).map((d) => format(d, 'EEEE', { locale: ptBR }).replace('-feira', ''))
+const weekdayNames = weekDays(nowSP()).map((d) => format(d, 'EEEE', { locale: ptBR }).replace('-feira', ''))
 const grid = ref<HTMLElement | null>(null)
 const MAX_DOTS = 4
 const MAX_CHIPS = 2
+const selectedKey = computed(() => dayKey(props.selected))
+const todayKey = computed(() => dayKey(props.today))
 
-function dayLessons(day: Date) { return lessonsOnDay(props.lessons, day) }
-function dotColor(l: Lesson) { return colorOf(props.studentsById[l.studentId]?.colorKey ?? '').strong }
-function chipStyle(l: Lesson) {
-  const c = colorOf(props.studentsById[l.studentId]?.colorKey ?? '')
-  return { background: c.soft, borderLeftColor: c.strong }
+interface Cell {
+  key: string; day: Date; num: number; out: boolean; label: string
+  dots: { id: string; color: string; cancelled: boolean }[]; extraDots: number
+  chips: { id: string; cancelled: boolean; style: Record<string, string>; time: string; name: string }[]; extraChips: number
 }
-function firstName(l: Lesson) { return (props.studentsById[l.studentId]?.name ?? '').split(' ')[0] }
 
-function label(day: Date) {
-  const n = dayLessons(day).filter((l) => l.status !== 'cancelled').length
-  const aulas = n === 0 ? 'sem aulas' : n === 1 ? '1 aula' : `${n} aulas`
-  return `${format(day, "EEEE, d 'de' MMMM", { locale: ptBR })}, ${aulas}`
-}
+// Modelo das 35–42 células: calculado uma vez por mês, aulas ou alunos. Selecionar um dia não o recalcula.
+const weeks = computed<Cell[][]>(() => {
+  const month = viewMonth.value.getMonth()
+  return monthGrid(viewMonth.value).map((week) => week.map((day): Cell => {
+    const key = dayKey(day)
+    const lessons: Lesson[] = props.lessonsByDay.get(key) ?? []
+    const active = lessons.reduce((n, l) => n + (l.status === 'cancelled' ? 0 : 1), 0)
+    const aulas = active === 0 ? 'sem aulas' : active === 1 ? '1 aula' : `${active} aulas`
+    const colorKey = (l: Lesson) => props.studentsById[l.studentId]?.colorKey ?? ''
+    return {
+      key, day, num: day.getDate(), out: day.getMonth() !== month,
+      label: `${format(day, "EEEE, d 'de' MMMM", { locale: ptBR })}, ${aulas}`,
+      dots: lessons.slice(0, MAX_DOTS).map((l) => ({ id: l.id, color: colorOf(colorKey(l)).strong, cancelled: l.status === 'cancelled' })),
+      extraDots: Math.max(0, lessons.length - MAX_DOTS),
+      chips: lessons.slice(0, MAX_CHIPS).map((l) => {
+        const c = colorOf(colorKey(l))
+        return { id: l.id, cancelled: l.status === 'cancelled', style: { background: c.soft, borderLeftColor: c.strong }, time: clock(l.start), name: (props.studentsById[l.studentId]?.name ?? '').split(' ')[0] ?? '' }
+      }),
+      extraChips: Math.max(0, lessons.length - MAX_CHIPS),
+    }
+  }))
+})
 
 function goMonth(delta: number) { viewMonth.value = addMonths(viewMonth.value, delta) }
 function goToday() { emit('select', props.today); viewMonth.value = startOfMonth(props.today) }
-
 async function onKey(e: KeyboardEvent, day: Date) {
   const step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number>)[e.key]
   if (step === undefined) return
@@ -45,7 +61,7 @@ async function onKey(e: KeyboardEvent, day: Date) {
   emit('select', next)
   viewMonth.value = startOfMonth(next)
   await nextTick()
-  grid.value?.querySelector<HTMLElement>(`[data-day="${format(next, 'yyyy-MM-dd')}"]`)?.focus()
+  grid.value?.querySelector<HTMLElement>(`[data-day="${dayKey(next)}"]`)?.focus()
 }
 </script>
 
@@ -59,29 +75,28 @@ async function onKey(e: KeyboardEvent, day: Date) {
         <button type="button" class="icon" aria-label="Próximo mês" @click="goMonth(1)"><ChevronRight :size="20" aria-hidden="true" /></button>
       </div>
     </header>
-
     <div ref="grid" class="grid" role="grid" :aria-label="`Calendário de ${title}`">
       <div class="row names" role="row">
         <span v-for="n in weekdayNames" :key="n" class="wd" role="columnheader"><span class="abbr" aria-hidden="true">{{ n.slice(0, 3) }}</span><span class="full">{{ n }}</span></span>
       </div>
       <div v-for="(week, wi) in weeks" :key="wi" class="row" role="row">
-        <div v-for="day in week" :key="day.toISOString()" role="gridcell" class="cell-wrap" :aria-selected="isSameDay(day, selected)">
+        <div v-for="cell in week" :key="cell.key" role="gridcell" class="cell-wrap" :aria-selected="cell.key === selectedKey">
           <button
             type="button" class="cell"
-            :class="{ out: !isSameMonth(day, viewMonth), sel: isSameDay(day, selected), now: isSameDay(day, today) }"
-            :data-day="format(day, 'yyyy-MM-dd')" :tabindex="isSameDay(day, selected) ? 0 : -1"
-            :aria-label="label(day)" :aria-current="isSameDay(day, today) ? 'date' : undefined"
-            @click="emit('select', day)" @keydown="onKey($event, day)">
-            <span class="num tabular">{{ format(day, 'd') }}</span>
+            :class="{ out: cell.out, sel: cell.key === selectedKey, now: cell.key === todayKey }"
+            :data-day="cell.key" :tabindex="cell.key === selectedKey ? 0 : -1"
+            :aria-label="cell.label" :aria-current="cell.key === todayKey ? 'date' : undefined"
+            @click="emit('select', cell.day)" @keydown="onKey($event, cell.day)">
+            <span class="num tabular">{{ cell.num }}</span>
             <span class="dots" aria-hidden="true">
-              <span v-for="l in dayLessons(day).slice(0, MAX_DOTS)" :key="l.id" class="dot" :class="{ cancelled: l.status === 'cancelled' }" :style="{ '--c': dotColor(l) }" />
-              <span v-if="dayLessons(day).length > MAX_DOTS" class="more tabular">+{{ dayLessons(day).length - MAX_DOTS }}</span>
+              <span v-for="d in cell.dots" :key="d.id" class="dot" :class="{ cancelled: d.cancelled }" :style="{ '--c': d.color }" />
+              <span v-if="cell.extraDots > 0" class="more tabular">+{{ cell.extraDots }}</span>
             </span>
             <span class="chips" aria-hidden="true">
-              <span v-for="l in dayLessons(day).slice(0, MAX_CHIPS)" :key="l.id" class="chip" :class="{ cancelled: l.status === 'cancelled' }" :style="chipStyle(l)">
-                <span class="tabular">{{ clock(l.start) }}</span> {{ firstName(l) }}
+              <span v-for="c in cell.chips" :key="c.id" class="chip" :class="{ cancelled: c.cancelled }" :style="c.style">
+                <span class="tabular">{{ c.time }}</span> {{ c.name }}
               </span>
-              <span v-if="dayLessons(day).length > MAX_CHIPS" class="more tabular">+{{ dayLessons(day).length - MAX_CHIPS }}</span>
+              <span v-if="cell.extraChips > 0" class="more tabular">+{{ cell.extraChips }}</span>
             </span>
           </button>
         </div>

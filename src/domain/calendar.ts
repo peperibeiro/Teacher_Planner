@@ -1,6 +1,7 @@
 import {
-  addDays, addMinutes, differenceInCalendarDays, endOfMonth, endOfWeek, isSameDay, startOfDay, startOfMonth, startOfWeek,
+  addDays, addMinutes, differenceInCalendarDays, endOfMonth, endOfWeek, startOfDay as dfStartOfDay, startOfMonth, startOfWeek,
 } from 'date-fns'
+import { dayKey, toSP } from './time'
 import type { Lesson } from './types'
 
 export const SLOT_MINUTES = 30
@@ -9,14 +10,14 @@ export const SLOTS_PER_DAY = 48
 const WEEK = { weekStartsOn: 1 } as const
 
 export function weekDays(date: Date): Date[] {
-  const first = startOfWeek(date, WEEK)
+  const first = startOfWeek(toSP(date), WEEK)
   return Array.from({ length: 7 }, (_, i) => addDays(first, i))
 }
 
 /** Dias exibidos no calendário mensal, em semanas completas (segunda a domingo). */
 export function monthGrid(month: Date): Date[][] {
-  const first = startOfWeek(startOfMonth(month), WEEK)
-  const last = endOfWeek(endOfMonth(month), WEEK)
+  const first = startOfWeek(startOfMonth(toSP(month)), WEEK)
+  const last = endOfWeek(endOfMonth(toSP(month)), WEEK)
   const total = differenceInCalendarDays(last, first) + 1
   const days = Array.from({ length: total }, (_, i) => addDays(first, i))
   const weeks: Date[][] = []
@@ -25,12 +26,41 @@ export function monthGrid(month: Date): Date[][] {
 }
 
 export function lessonEnd(lesson: Pick<Lesson, 'start' | 'durationMinutes'>): Date {
-  return addMinutes(lesson.start, lesson.durationMinutes)
+  return addMinutes(toSP(lesson.start), lesson.durationMinutes)
 }
 
+/**
+ * Filtro direto, O(n) sobre a lista inteira. Serve a testes e a usos pontuais fora de renderização.
+ * Em componentes use `indexLessonsByDay` + `lessonsForDay` (um teste proíbe `lessonsOnDay` em `.vue`).
+ */
 export function lessonsOnDay(lessons: Lesson[], day: Date): Lesson[] {
-  return lessons.filter((l) => isSameDay(l.start, day)).sort((a, b) => a.start.getTime() - b.start.getTime())
+  const key = dayKey(day)
+  return lessons.filter((l) => dayKey(l.start) === key).sort((a, b) => a.start.getTime() - b.start.getTime())
 }
+
+/** Aulas agrupadas por dia (chave AAAA-MM-DD de São Paulo), cada grupo em ordem de horário. */
+export type LessonIndex = Map<string, Lesson[]>
+const NO_LESSONS: Lesson[] = []
+
+/** Constrói o índice em uma passada: custo proporcional ao número de aulas, não ao de células. */
+export function indexLessonsByDay(lessons: readonly Lesson[]): LessonIndex {
+  const index: LessonIndex = new Map()
+  for (const l of lessons) {
+    const key = dayKey(l.start)
+    const list = index.get(key)
+    if (list) list.push(l)
+    else index.set(key, [l])
+  }
+  for (const list of index.values()) list.sort((a, b) => a.start.getTime() - b.start.getTime())
+  return index
+}
+
+/** Consulta direta ao índice; devolve sempre a mesma lista vazia quando não há aulas. */
+export function lessonsForDay(index: LessonIndex, day: Date): Lesson[] {
+  return index.get(dayKey(day)) ?? NO_LESSONS
+}
+
+export { dayKey }
 
 /** Rótulo de cada um dos 48 intervalos: 0 → "00:00", 1 → "00:30", 47 → "23:30". */
 export function slotLabel(index: number): string {
@@ -46,7 +76,7 @@ export interface Placement {
 }
 
 export function placement(lesson: Pick<Lesson, 'start' | 'durationMinutes'>): Placement {
-  const minutes = lesson.start.getHours() * 60 + lesson.start.getMinutes()
+  const minutes = minutesSinceMidnight(lesson.start)
   const startSlot = minutes / SLOT_MINUTES
   const spanSlots = Math.min(lesson.durationMinutes / SLOT_MINUTES, SLOTS_PER_DAY - startSlot)
   return { startSlot, spanSlots }
@@ -54,11 +84,21 @@ export function placement(lesson: Pick<Lesson, 'start' | 'durationMinutes'>): Pl
 
 /** Hora local como "HH:mm". */
 export function clock(date: Date): string {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  const d = toSP(date)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
 export function minutesSinceMidnight(date: Date): number {
-  return date.getHours() * 60 + date.getMinutes()
+  const d = toSP(date)
+  return d.getHours() * 60 + d.getMinutes()
 }
 
-export { isSameDay, startOfDay }
+/** Mesmo dia no calendário de São Paulo. */
+export const isSameDay = (a: Date, b: Date): boolean => dayKey(a) === dayKey(b)
+/** Início do dia (00:00) em São Paulo. */
+export const startOfDay = (date: Date): Date => dfStartOfDay(toSP(date))
+
+/** Filtro por aluno: `null` mostra todos. */
+export function filterByStudent(lessons: Lesson[], studentId: string | null): Lesson[] {
+  return studentId ? lessons.filter((l) => l.studentId === studentId) : lessons
+}

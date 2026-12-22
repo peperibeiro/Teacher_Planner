@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { spDate } from './time'
 import { clock, lessonEnd, lessonsOnDay, monthGrid, placement, slotLabel, weekDays } from './calendar'
 import type { Lesson } from './types'
 
@@ -8,7 +9,7 @@ const lesson = (id: string, start: Date, durationMinutes: number): Lesson => ({
 
 describe('calendário', () => {
   it('a semana começa na segunda e tem sete dias', () => {
-    const days = weekDays(new Date(2026, 11, 17)) // quinta-feira
+    const days = weekDays(spDate(2026, 11, 17)) // quinta-feira
     expect(days).toHaveLength(7)
     expect(days[0]!.getDate()).toBe(14)
     expect(days[0]!.getDay()).toBe(1)
@@ -16,7 +17,7 @@ describe('calendário', () => {
   })
 
   it('monta o mês em semanas completas de segunda a domingo', () => {
-    const weeks = monthGrid(new Date(2026, 11, 1)) // dezembro de 2026
+    const weeks = monthGrid(spDate(2026, 11, 1)) // dezembro de 2026
     expect(weeks.every((w) => w.length === 7)).toBe(true)
     expect(weeks[0]![0]!.getDay()).toBe(1)
     expect(weeks.flat().some((d) => d.getMonth() === 11 && d.getDate() === 31)).toBe(true)
@@ -24,7 +25,7 @@ describe('calendário', () => {
   })
 
   it('calcula o horário final pela duração cadastrada', () => {
-    const start = new Date(2026, 11, 17, 9, 0)
+    const start = spDate(2026, 11, 17, 9, 0)
     expect(clock(lessonEnd({ start, durationMinutes: 30 }))).toBe('09:30')
     expect(clock(lessonEnd({ start, durationMinutes: 60 }))).toBe('10:00')
     expect(clock(lessonEnd({ start, durationMinutes: 90 }))).toBe('10:30')
@@ -32,7 +33,7 @@ describe('calendário', () => {
   })
 
   it('traduz a duração em intervalos de 30 minutos', () => {
-    const at = (h: number, m: number) => new Date(2026, 11, 17, h, m)
+    const at = (h: number, m: number) => spDate(2026, 11, 17, h, m)
     expect(placement({ start: at(7, 0), durationMinutes: 30 })).toEqual({ startSlot: 14, spanSlots: 1 })
     expect(placement({ start: at(9, 0), durationMinutes: 60 })).toEqual({ startSlot: 18, spanSlots: 2 })
     expect(placement({ start: at(14, 30), durationMinutes: 90 })).toEqual({ startSlot: 29, spanSlots: 3 })
@@ -40,7 +41,7 @@ describe('calendário', () => {
   })
 
   it('limita o bloco ao fim do dia', () => {
-    expect(placement({ start: new Date(2026, 11, 17, 23, 30), durationMinutes: 60 })).toEqual({ startSlot: 47, spanSlots: 1 })
+    expect(placement({ start: spDate(2026, 11, 17, 23, 30), durationMinutes: 60 })).toEqual({ startSlot: 47, spanSlots: 1 })
   })
 
   it('rotula os 48 intervalos de 00:00 a 23:30', () => {
@@ -52,10 +53,10 @@ describe('calendário', () => {
 
   it('filtra as aulas do dia em ordem de horário', () => {
     const lessons = [
-      lesson('b', new Date(2026, 11, 17, 14, 30), 30),
-      lesson('a', new Date(2026, 11, 17, 9, 0), 60),
-      lesson('c', new Date(2026, 11, 18, 9, 0), 60),
+      lesson('b', spDate(2026, 11, 17, 14, 30), 30),
+      lesson('a', spDate(2026, 11, 17, 9, 0), 60),
+      lesson('c', spDate(2026, 11, 18, 9, 0), 60),
     ]
-    expect(lessonsOnDay(lessons, new Date(2026, 11, 17)).map((l) => l.id)).toEqual(['a', 'b'])
+    expect(lessonsOnDay(lessons, spDate(2026, 11, 17)).map((l) => l.id)).toEqual(['a', 'b'])
   })
 })

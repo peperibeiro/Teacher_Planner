@@ -1,11 +1,12 @@
-import { buildDemoLessons, demoNotifications, demoStudents, demoSummary, demoTeacher, studentColors } from '@/mocks/demo'
+import { demoStudents, demoTeacher, buildDemoLessons, studentColors } from '@/mocks/demo'
+import { buildDemoNotifications, buildDemoTasks } from '@/mocks/tasks'
+import { nowSP } from '@/domain/time'
 
 // Fronteira de dados: na Etapa 6 estas funções passam a consultar o Supabase.
-export async function getHomeDemo(today: Date = new Date()) {
-  return { teacher: demoTeacher, summary: demoSummary, students: demoStudents, lessons: buildDemoLessons(today) }
-}
-export async function getNotifications() {
-  return demoNotifications
+export async function loadAppData(now: Date = nowSP()) {
+  const lessons = buildDemoLessons(now)
+  const tasks = buildDemoTasks(lessons, demoStudents, now)
+  return { teacher: demoTeacher, students: demoStudents, lessons, tasks, notifications: buildDemoNotifications(tasks, now) }
 }
 
 /** Cores do aluno como referências aos tokens CSS (`--student-<chave>-strong|soft`). */

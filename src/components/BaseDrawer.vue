@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { X } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; title: string }>()
@@ -7,15 +7,20 @@ const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
 let opener: HTMLElement | null = null
 
+// O teclado é tratado no documento: Esc continua fechando mesmo se o foco se perder
+// (por exemplo, quando o botão focado some da lista depois de uma ação).
 watch(() => props.open, async (isOpen) => {
   if (isOpen) {
     opener = document.activeElement as HTMLElement | null
+    document.addEventListener('keydown', onKey)
     await nextTick()
     panel.value?.focus()
   } else {
+    document.removeEventListener('keydown', onKey)
     opener?.focus()
   }
 })
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') return emit('close')
@@ -23,6 +28,7 @@ function onKey(e: KeyboardEvent) {
   const items = panel.value.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,[tabindex]:not([tabindex="-1"])')
   if (items.length === 0) return
   const first = items[0]!, last = items[items.length - 1]!
+  if (!panel.value.contains(document.activeElement)) { e.preventDefault(); first.focus(); return }
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
 }
@@ -30,7 +36,7 @@ function onKey(e: KeyboardEvent) {
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="scrim" @click.self="emit('close')" @keydown="onKey">
+    <div v-if="open" class="scrim" @click.self="emit('close')">
       <aside ref="panel" class="drawer" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
         <header>
           <h2>{{ title }}</h2>
