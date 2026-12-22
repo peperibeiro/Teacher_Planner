@@ -1,7 +1,11 @@
-// Dados de exemplo apenas para demonstrar a interface (Etapa 1 revisada). Substituídos pelo Supabase na Etapa 6.
-import { addDays, setHours, setMinutes, startOfDay } from 'date-fns'
-import { toSP } from '@/domain/time'
-import type { Lesson, LessonStatus, Student } from '@/domain/types'
+// Dados de exemplo apenas para demonstrar a interface. Substituídos pelo Supabase na Etapa 6.
+// Os alunos têm programação semanal real; as aulas são geradas por `generateOccurrences` (mesma função do cadastro).
+import { dayKey } from '@/domain/calendar'
+import { addDaysKey } from '@/domain/dateKey'
+import { HORIZON_DAYS } from '@/domain/reconcile'
+import { spDate } from '@/domain/time'
+import { generateOccurrences } from '@/domain/schedule'
+import type { Lesson, Student, ScheduleSlot } from '@/domain/types'
 
 /** Chaves de cor de aluno. Os valores vivem em tokens.css (`--student-<chave>-strong|soft`). */
 export interface StudentColor { key: string; label: string }
@@ -18,54 +22,40 @@ export const studentColors: StudentColor[] = [
 
 export const demoTeacher = { name: 'Ana' }
 
-// Sem links de Meet/Drive: eles são cadastrados por aluno (Etapa 3) e não há links fictícios.
-export const demoStudents: Student[] = [
-  { id: 'maria', name: 'Maria Clara', level: 'Intermediário', objective: 'Conversação', notes: '', colorKey: 'violet', pricePerLesson: 80 },
-  { id: 'pedro', name: 'Pedro Henrique', level: 'Básico', age: 14, objective: 'Reforço escolar', notes: '', colorKey: 'coral', pricePerLesson: 50 },
-  { id: 'joana', name: 'Joana Lima', level: 'Avançado', objective: 'Entrevistas de emprego', notes: '', colorKey: 'teal', pricePerLesson: 90 },
-  { id: 'lucas', name: 'Lucas Andrade', level: 'Intermediário', objective: 'Viagem', notes: '', colorKey: 'blue', pricePerLesson: 120 },
-  { id: 'beatriz', name: 'Beatriz Nunes', level: 'Básico', age: 11, objective: 'Vocabulário', notes: '', colorKey: 'rose', pricePerLesson: 45 },
-]
+type Slot = [weekday: number, time: string, minutes: number]
+const slots = (list: Slot[]): ScheduleSlot[] => list.map(([weekday, startTime, durationMinutes], i) => ({ id: `slot-${i + 1}`, weekday, startTime, durationMinutes }))
 
-interface Rule { studentId: string; weekday: number; time: [number, number]; duration: number }
-// weekday: ISO (1 = segunda … 7 = domingo). Durações variadas de propósito: 30, 60 e 90 min.
-const rules: Rule[] = [
-  { studentId: 'maria', weekday: 1, time: [9, 0], duration: 60 },
-  { studentId: 'maria', weekday: 4, time: [9, 0], duration: 60 },
-  { studentId: 'pedro', weekday: 2, time: [14, 30], duration: 30 },
-  { studentId: 'joana', weekday: 1, time: [19, 0], duration: 60 },
-  { studentId: 'joana', weekday: 4, time: [19, 0], duration: 60 },
-  { studentId: 'lucas', weekday: 3, time: [10, 0], duration: 90 },
-  { studentId: 'lucas', weekday: 6, time: [10, 0], duration: 60 },
-  { studentId: 'beatriz', weekday: 2, time: [16, 0], duration: 30 },
-  { studentId: 'beatriz', weekday: 5, time: [8, 30], duration: 30 },
-]
+/** Sem links de Meet/Drive: são cadastrados por aluno e não há links fictícios. `today` define o início da agenda (60 dias atrás). */
+export function buildDemoStudents(today: Date): Student[] {
+  const todayKey = dayKey(today)
+  const startDate = addDaysKey(todayKey, -60)
+  const base = { notes: '', absencePolicy: 'unset' as const, pauses: [] as Student['pauses'], status: 'active' as const }
+  const mk = (id: string, name: string, level: string, objective: string, colorKey: string, price: number, list: Slot[], age?: number): Student =>
+    ({ ...base, id, name, level, objective, age, colorKey, priceCents: price * 100, schedule: { startDate, slots: slots(list) } })
+  return [
+    mk('maria', 'Maria Clara', 'Intermediate', 'Conversação', 'violet', 80, [[1, '09:00', 60], [4, '09:00', 60]]),
+    mk('pedro', 'Pedro Henrique', 'Beginner', 'Reforço escolar', 'coral', 50, [[2, '14:30', 30]], 14),
+    mk('joana', 'Joana Lima', 'Advanced', 'Entrevistas de emprego', 'teal', 90, [[1, '19:00', 60], [4, '19:00', 60]]),
+    mk('lucas', 'Lucas Andrade', 'Intermediate', 'Viagem', 'blue', 120, [[3, '10:00', 90], [6, '10:00', 60]]),
+    mk('beatriz', 'Beatriz Nunes', 'Beginner', 'Vocabulário', 'rose', 45, [[2, '16:00', 30], [5, '08:30', 30]], 11),
+    { ...mk('rafael', 'Rafael Torres', 'Elementary', 'Prova de proficiência', 'amber', 70, [[3, '14:00', 30], [5, '14:00', 30]]), status: 'paused', pauses: [{ from: addDaysKey(todayKey, -20) }] },
+  ]
+}
 
-const isoWeekday = (d: Date) => (d.getDay() === 0 ? 7 : d.getDay())
-const at = (day: Date, [h, m]: [number, number]) => setMinutes(setHours(startOfDay(day), h), m)
-
-/** Gera aulas de exemplo de 60 dias antes a 60 dias depois de `today`. */
-export function buildDemoLessons(today: Date): Lesson[] {
-  const base = startOfDay(toSP(today))
-  const lessons: Lesson[] = []
-  for (let offset = -60; offset <= 60; offset++) {
-    const day = addDays(base, offset)
-    for (const rule of rules) {
-      if (isoWeekday(day) !== rule.weekday) continue
-      const status: LessonStatus = offset < 0 ? 'completed' : 'scheduled'
-      lessons.push({
-        id: `${rule.studentId}-${offset}`, studentId: rule.studentId, start: at(day, rule.time),
-        durationMinutes: rule.duration, kind: 'normal', status,
-      })
-    }
+/** Aulas de 60 dias antes a 90 dias depois de `today`, geradas pelas programações. Datas passadas aparecem como concluídas. */
+export function buildDemoLessons(today: Date, students: Student[]): Lesson[] {
+  const todayKey = dayKey(today)
+  const window = { from: addDaysKey(todayKey, -60), to: addDaysKey(todayKey, HORIZON_DAYS) }
+  const lessons = students.flatMap((s) => generateOccurrences(s.id, s.schedule, window, s.pauses))
+    .map((l): Lesson => (dayKey(l.start) < todayKey ? { ...l, status: 'completed' } : l))
+  const lastPast = (studentId: string) => lessons.filter((l) => l.studentId === studentId && l.status === 'completed').at(-1)
+  const cancelled = lastPast('pedro')
+  const absent = lastPast('beatriz')
+  const out = lessons.map((l) => (l === cancelled ? { ...l, status: 'cancelled' as const } : l === absent ? { ...l, status: 'student_absence' as const } : l))
+  if (cancelled) {
+    // Reposição de hoje, às 13:00 (horário livre), apontando para a aula cancelada.
+    const [y, m, d] = todayKey.split('-').map(Number)
+    out.push({ id: 'pedro-makeup', studentId: 'pedro', start: spDate(y!, m! - 1, d!, 13, 0), durationMinutes: 30, kind: 'makeup', status: 'scheduled', makeupForId: cancelled.id })
   }
-  // Uma reposição hoje, no lugar da aula normal cancelada do Pedro na terça anterior.
-  const makeupStart = at(base, [14, 30])
-  const cancelled = lessons.filter((l) => l.studentId === 'pedro' && l.start < base).at(-1)
-  if (cancelled) cancelled.status = 'cancelled'
-  const lastBeatriz = lessons.filter((l) => l.studentId === 'beatriz' && l.start < base).at(-1)
-  if (lastBeatriz) lastBeatriz.status = 'student_absence'
-  const free = lessons.filter((l) => l.start.getTime() !== makeupStart.getTime())
-  free.push({ id: 'pedro-makeup', studentId: 'pedro', start: makeupStart, durationMinutes: 30, kind: 'makeup', status: 'scheduled' })
-  return free.sort((a, b) => a.start.getTime() - b.start.getTime())
+  return out.sort((a, b) => a.start.getTime() - b.start.getTime())
 }

@@ -1,0 +1,32 @@
+import { dayKey } from './calendar'
+import { toSP } from './time'
+import type { Lesson, Student } from './types'
+
+/** Contagens do histórico de aulas do aluno (dados existentes, sem avaliação pedagógica). */
+export function lessonStats(lessons: readonly Lesson[]) {
+  const c = { completed: 0, cancelled: 0, studentAbsences: 0, teacherAbsences: 0, makeups: 0, scheduled: 0 }
+  for (const l of lessons) {
+    if (l.status === 'completed') c.completed++
+    else if (l.status === 'cancelled') c.cancelled++
+    else if (l.status === 'student_absence') c.studentAbsences++
+    else if (l.status === 'teacher_absence') c.teacherAbsences++
+    else if (l.status === 'scheduled') c.scheduled++
+    if (l.kind === 'makeup') c.makeups++
+  }
+  return c
+}
+
+/** Resumo financeiro individual: tudo aqui é ESTIMATIVA (nada foi recebido ou cobrado). */
+export function studentFinance(student: Student, lessons: readonly Lesson[], now: Date) {
+  const nowSp = toSP(now)
+  const future = lessons.filter((l) => l.studentId === student.id && l.kind === 'normal' && l.status === 'scheduled' && l.start.getTime() > now.getTime())
+  const month = future.filter((l) => { const d = toSP(l.start); return d.getFullYear() === nowSp.getFullYear() && d.getMonth() === nowSp.getMonth() })
+  return {
+    priceCents: student.priceCents,
+    futureLessons: future.length,
+    futureEstimateCents: future.length * student.priceCents,
+    monthLessons: month.length,
+    monthEstimateCents: month.length * student.priceCents,
+    firstFuture: future[0] ? dayKey(future[0].start) : undefined,
+  }
+}

@@ -5,10 +5,8 @@ import { spDate } from './time'
 import type { Lesson, Student, Task } from './types'
 
 const now = spDate(2026, 11, 21, 10, 0)
-const students: Student[] = [
-  { id: 'a', name: 'A', level: '', objective: '', notes: '', colorKey: 'violet', pricePerLesson: 100 },
-  { id: 'b', name: 'B', level: '', objective: '', notes: '', colorKey: 'blue', pricePerLesson: 50 },
-]
+const mk = (id: string, priceCents: number): Student => ({ id, name: id.toUpperCase(), level: '', objective: '', notes: '', colorKey: 'violet', priceCents, status: 'active', schedule: { startDate: '2026-01-01', slots: [] }, pauses: [], absencePolicy: 'unset' })
+const students: Student[] = [mk('a', 10000), mk('b', 5000)]
 const lesson = (id: string, studentId: string, start: Date, kind: Lesson['kind'] = 'normal', status: Lesson['status'] = 'scheduled'): Lesson =>
   ({ id, studentId, start, durationMinutes: 60, kind, status })
 

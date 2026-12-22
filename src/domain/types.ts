@@ -2,6 +2,32 @@
 export type LessonKind = 'normal' | 'makeup'
 export type LessonStatus = 'scheduled' | 'completed' | 'cancelled' | 'student_absence' | 'teacher_absence'
 
+export type StudentStatus = 'active' | 'paused'
+/** Preferência de cobrança de falta: apenas um cadastro, sem efeito financeiro nesta etapa. */
+export type AbsencePolicy = 'unset' | 'charge' | 'no_charge'
+
+/** Um horário semanal. Datas são chaves AAAA-MM-DD do calendário de São Paulo. */
+export interface ScheduleSlot {
+  id: string
+  /** ISO: 1 = segunda … 7 = domingo. */
+  weekday: number
+  /** Hora local de São Paulo, "HH:mm". */
+  startTime: string
+  /** Múltiplo de 30, mínimo 30. */
+  durationMinutes: number
+  /** Vigência do horário. Ao alterar a agenda, o horário antigo é encerrado (validUntil) e o novo começa (validFrom). */
+  validFrom?: string
+  validUntil?: string
+}
+
+export interface Schedule {
+  startDate: string
+  endDate?: string
+  slots: ScheduleSlot[]
+}
+
+export interface PauseInterval { from: string; to?: string }
+
 export interface Student {
   id: string
   name: string
@@ -11,7 +37,13 @@ export interface Student {
   notes: string
   /** Chave da cor de identificação do aluno (ver tokens `--student-*` em tokens.css). */
   colorKey: string
-  pricePerLesson: number
+  /** Valor por aula em centavos (inteiro), para não acumular erro de ponto flutuante. */
+  priceCents: number
+  status: StudentStatus
+  schedule: Schedule
+  /** Períodos de pausa; nenhuma aula é gerada dentro deles. */
+  pauses: PauseInterval[]
+  absencePolicy: AbsencePolicy
   /** Link individual do Google Meet (https). Cadastrado por aluno, nunca global. */
   meetUrl?: string
   /** Link individual da pasta do Google Drive (https). */
@@ -26,6 +58,12 @@ export interface Lesson {
   durationMinutes: number
   kind: LessonKind
   status: LessonStatus
+  /** Horário recorrente (ScheduleSlot.id) que originou a aula; ausente em aulas avulsas e reposições. */
+  ruleId?: string
+  /** Já tem relatório (Etapa 5): a aula fica protegida contra alterações da agenda. */
+  hasReport?: boolean
+  /** Reposição: id da aula original cancelada. */
+  makeupForId?: string
 }
 
 export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'

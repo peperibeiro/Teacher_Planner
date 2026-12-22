@@ -14,7 +14,7 @@ export interface HomeSummary {
 
 export function summarize(input: { lessons: Lesson[]; tasks: Task[]; students: Student[]; now: Date }): HomeSummary {
   const { lessons, tasks, students, now } = input
-  const price = new Map(students.map((s) => [s.id, s.pricePerLesson]))
+  const price = new Map(students.map((s) => [s.id, s.priceCents]))
   const nowSp = toSP(now)
   const inMonth = lessons.filter((l) => {
     const d = toSP(l.start)
@@ -25,7 +25,7 @@ export function summarize(input: { lessons: Lesson[]; tasks: Task[]; students: S
     lessonsToday: lessons.filter((l) => isSameDay(l.start, now) && l.status !== 'cancelled').length,
     pendingTasks: pending.length,
     urgentTasks: pending.filter((t) => isUrgent(t, now)).length,
-    forecast: inMonth.reduce((sum, l) => sum + (price.get(l.studentId) ?? 0), 0),
+    forecast: inMonth.reduce((sum, l) => sum + (price.get(l.studentId) ?? 0), 0) / 100,
     forecastLessons: inMonth.length,
   }
 }
