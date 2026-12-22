@@ -2,8 +2,9 @@
 export function parseMoneyToCents(input: string): number | null {
   let t = input.trim().replace(/^R\$\s*/i, '').replace(/\s/g, '')
   if (t === '' || /[^0-9.,]/.test(t)) return null
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')   // 1.200,50 -> 1200.50
-  else if ((t.match(/\./g) ?? []).length > 1) t = t.replace(/\./g, '') // 1.200 -> 1200
+  // Ponto só é separador de milhar em grupos de três (1.200 ou 1.200,50); fora disso é decimal (80.50).
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,|$)/.test(t)) t = t.replace(/\./g, '')
+  t = t.replace(',', '.')
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null
   const [int, frac = ''] = t.split('.')
   const cents = Number(int) * 100 + Number(frac.padEnd(2, '0'))
