@@ -21,12 +21,14 @@ export function studentFinance(student: Student, lessons: readonly Lesson[], now
   const nowSp = toSP(now)
   const future = lessons.filter((l) => l.studentId === student.id && l.kind === 'normal' && l.status === 'scheduled' && l.start.getTime() > now.getTime())
   const month = future.filter((l) => { const d = toSP(l.start); return d.getFullYear() === nowSp.getFullYear() && d.getMonth() === nowSp.getMonth() })
+  // A lista pode chegar em qualquer ordem.
+  const first = future.reduce<Lesson | undefined>((min, l) => (!min || l.start.getTime() < min.start.getTime() ? l : min), undefined)
   return {
     priceCents: student.priceCents,
     futureLessons: future.length,
     futureEstimateCents: future.length * student.priceCents,
     monthLessons: month.length,
     monthEstimateCents: month.length * student.priceCents,
-    firstFuture: future[0] ? dayKey(future[0].start) : undefined,
+    firstFuture: first ? dayKey(first.start) : undefined,
   }
 }
