@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import { Bell } from '@lucide/vue'
 import { computed } from 'vue'
-import { demoTeacher } from '@/mocks/demo'
+import { toSP } from '@/domain/time'
+import { useDataStore } from '@/stores/data'
 import { useUiStore } from '@/stores/ui'
 import { greeting, longDate } from '@/utils/format'
 
 const ui = useUiStore()
-const now = new Date()
-const hello = computed(() => `${greeting(now.getHours())}, ${demoTeacher.name}`)
+const data = useDataStore()
+const hello = computed(() => `${greeting(toSP(data.now).getHours())}${data.teacherName ? `, ${data.teacherName}` : ''}`)
+const label = computed(() => (data.unread > 0 ? `Notificações, ${data.unread} novas` : 'Notificações'))
 </script>
 
 <template>
   <header class="top">
     <div>
       <p class="hello">{{ hello }}</p>
-      <p class="muted small date">{{ longDate(now) }}</p>
+      <p class="muted small date">{{ longDate(data.now) }}</p>
     </div>
-    <button type="button" class="bell" aria-label="Notificações" @click="ui.notificationsOpen = true">
-      <Bell :size="22" aria-hidden="true" /><span class="dot" aria-hidden="true" />
+    <button type="button" class="bell" data-testid="bell" :aria-label="label" @click="ui.notificationsOpen = true">
+      <Bell :size="22" aria-hidden="true" /><span v-if="data.unread > 0" class="dot" aria-hidden="true" />
     </button>
   </header>
 </template>

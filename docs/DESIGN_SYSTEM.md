@@ -72,3 +72,10 @@ Respeitar áreas seguras do aparelho.
 | Falha ao carregar | o que falhou + "Tentar novamente" |
 | Falha ao salvar | manter o que foi digitado |
 | Carregando | esqueletos no formato do conteúdo |
+
+## Acréscimos da Etapa 2
+- **Etiquetas de tarefa:** Pendente (azul), Urgente (rosa, com faixa lateral rosa no item), Concluída (menta) e Cancelada (neutra, título riscado). Sempre texto, nunca só cor.
+- **Notificações:** itens novos têm fundo branco e faixa lilás; os visualizados ficam em tom suave.
+- **Estados:** `ErrorState` (alerta, botão "Tentar novamente"), `EmptyState` e `LoadingState` são reunidos em `DataState`.
+- **Drawers:** Esc fecha mesmo que o foco se perca; Tab fica preso no painel; o foco volta ao elemento que abriu.
+- **Calendário:** alternador Mensal, Semanal e Diária; o planner no modo dia usa uma única coluna em qualquer largura.

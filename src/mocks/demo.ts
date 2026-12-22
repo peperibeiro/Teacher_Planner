@@ -1,5 +1,6 @@
 // Dados de exemplo apenas para demonstrar a interface (Etapa 1 revisada). Substituídos pelo Supabase na Etapa 6.
 import { addDays, setHours, setMinutes, startOfDay } from 'date-fns'
+import { toSP } from '@/domain/time'
 import type { Lesson, LessonStatus, Student } from '@/domain/types'
 
 /** Chaves de cor de aluno. Os valores vivem em tokens.css (`--student-<chave>-strong|soft`). */
@@ -15,10 +16,7 @@ export const studentColors: StudentColor[] = [
   { key: 'slate', label: 'Ardósia' },
 ]
 
-export interface DemoNotification { id: number; title: string; text: string }
-
 export const demoTeacher = { name: 'Ana' }
-export const demoSummary = { pendingTasks: 4, forecast: 3240 }
 
 // Sem links de Meet/Drive: eles são cadastrados por aluno (Etapa 3) e não há links fictícios.
 export const demoStudents: Student[] = [
@@ -48,7 +46,7 @@ const at = (day: Date, [h, m]: [number, number]) => setMinutes(setHours(startOfD
 
 /** Gera aulas de exemplo de 60 dias antes a 60 dias depois de `today`. */
 export function buildDemoLessons(today: Date): Lesson[] {
-  const base = startOfDay(today)
+  const base = startOfDay(toSP(today))
   const lessons: Lesson[] = []
   for (let offset = -60; offset <= 60; offset++) {
     const day = addDays(base, offset)
@@ -71,8 +69,3 @@ export function buildDemoLessons(today: Date): Lesson[] {
   free.push({ id: 'pedro-makeup', studentId: 'pedro', start: makeupStart, durationMinutes: 30, kind: 'makeup', status: 'scheduled' })
   return free.sort((a, b) => a.start.getTime() - b.start.getTime())
 }
-
-export const demoNotifications: DemoNotification[] = [
-  { id: 1, title: 'Preparar plano de aula', text: 'Exemplo: aula de Maria Clara em 3 dias.' },
-  { id: 2, title: 'Avaliar aula', text: 'Exemplo: aula de Joana Lima terminou há 30 min.' },
-]

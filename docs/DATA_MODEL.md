@@ -67,3 +67,7 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 
 ## Valores derivados (não armazenar)
 Previsto, faturável, recebido, contagem de faltas e médias dos gráficos.
+
+## Notas da Etapa 2
+- `tasks.status` continua `pending`, `done` ou `cancelled`. A urgência é derivada de `due_at` e nunca é gravada.
+- **notifications [P, a confirmar na Etapa 8]:** `task_id`, `created_at`, `read_at?`. Título e resumo vêm da tarefa; no banco há uma notificação por tarefa e a mesma chave de deduplicação.

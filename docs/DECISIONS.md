@@ -23,3 +23,20 @@
 | 2026-12-17 | Migração de `lucide-vue-next` para `@lucide/vue` ^1.94.0, sem atualizar outras dependências | O pacote antigo foi descontinuado; peer `vue >= 3.0.1` |
 | 2026-12-17 | `README.md` adicionado | Apresentação e instruções de instalação |
 | 2026-12-17 | Durações: mínimo de 30 min; 30 e 60 min são configurações previstas; granularidade definitiva (múltiplos de 30 ou qualquer minuto) aguarda aprovação. O resumo semanal do plano é dinâmico (da recorrência), sem sufixo fixo "(4x45min)"; a Etapa 3 depende dessa definição | Evitar decidir a regra pela professora e remover o 45 min fixo do modelo de dados |
+| 2026-12-21 | Fuso `America/Sao_Paulo` centralizado em `domain/time.ts` com `@date-fns/tz` 1.5 (TZDate); todas as funções de calendário convertem a entrada | O navegador pode estar em outro fuso; a alternativa nativa (`Intl`) não cobre soma de dias, semanas e comparação de dias |
+| 2026-12-21 | Urgência é derivada do prazo (vencido ou em até 24 h), não é estado; estados continuam pendente, concluída, cancelada | Decisão da professora; janela de 24 h é proposta [P] |
+| 2026-12-21 | Concluir qualquer tarefa é só simulação da Etapa 2; regras reais por tipo ficam para as Etapas 4 e 5 | Decisão da professora; registrada em PRODUCT_SPEC 6 |
+| 2026-12-21 | Indicadores da Home derivados dos dados (`domain/summary.ts`); removidos `pendingTasks: 4` e `forecast: 3240` | Evitar números independentes dos dados |
+| 2026-12-21 | Removido o arquivo `e etapa 1 home and planner` da raiz (saída de `git diff --stat` colada por engano) | Artefato acidental sem conteúdo do projeto |
+| 2026-12-21 | Dados, tarefas e notificações num store Pinia (`stores/data.ts`) e seleção/filtro em `stores/agenda.ts`; drawers de aula e tarefa no `AppShell` | Home e Calendário compartilham dados e drawers sem duplicar estado |
+| 2026-12-21 | Criado `ErrorState` e `DataState` | O estado de erro era necessário para a futura integração com banco; sem atrasos ou erros artificiais |
+| 2026-12-21 | `BaseDrawer` passou a ouvir o teclado no documento | Esc não fechava o painel quando o botão focado saía da lista (achado no teste em navegador) |
+| 2026-12-21 | Restrição permanente de custo: orçamento mensal de US$ 0, Supabase Free, sem planos, APIs ou dependências pagas sem aprovação expressa; alertas de 70%, 85% e 95% previstos | Regra do projeto; ver CLAUDE.md e TECHNICAL_ARCHITECTURE |
+| 2026-12-21 | Vercel Hobby é restrito a uso pessoal e não comercial segundo a documentação oficial; alternativas gratuitas a avaliar (Cloudflare Pages, Netlify Free). Hospedagem inalterada | Uso profissional previsto; migração só com autorização |
+| 2026-12-22 | Índice de aulas por dia (`Map<AAAA-MM-DD, Lesson[]>`) e `dayKey` via `Intl.DateTimeFormat` com `America/Sao_Paulo`; modelos de células e blocos pré-calculados | `lessonsOnDay` criava ~700 mil `Date` por clique; ver `docs/PERFORMANCE.md` |
+| 2026-12-22 | Sem `KeepAlive` e sem cache de componentes | O profiling não mostrou montagem como gargalo |
+| 2026-12-22 | Listas da store em `shallowRef` | Evita proxies por aula e tarefa; as listas já são substituídas por inteiro |
+| 2026-12-22 | Corrigida a metodologia de medição: tempos sem instrumentação, contagem de `Date` em execução separada; navegação confirmada por URL e elemento exclusivo da rota; explicação do `requestAnimationFrame` refeita | O contador (`Proxy` em `Date`) inflava os tempos de "antes"; a confirmação anterior usava um seletor presente nas duas páginas |
+| 2026-12-22 | Removido o teste com limite absoluto de 250 ms; medições absolutas ficam só em `tools/perf/`; adicionados testes funcionais, uma guarda contra `lessonsOnDay` em `.vue` e o teste do contrato do `shallowRef` | Testes dependentes de tempo são frágeis em máquinas e CI diferentes |
+| 2026-12-22 | `shallowRef` exige substituição imutável das listas; documentado em CLAUDE.md e TECHNICAL_ARCHITECTURE | Mutação interna não atualiza a interface |
+

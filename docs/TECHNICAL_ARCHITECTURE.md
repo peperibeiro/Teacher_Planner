@@ -85,3 +85,30 @@ src/
   utils/      format.ts (+ format.test.ts)
 ```
 Comandos: `npm run dev`, `lint`, `typecheck`, `test`, `build`.
+
+## Estrutura atual (Etapa 2)
+Acréscimos sobre a Etapa 1: `domain/time.ts` (fuso), `domain/tasks.ts`, `domain/notifications.ts`, `domain/summary.ts`; `features/tasks/` (TaskPanel, TaskList, TaskItem, TaskDetailDrawer, labels), `features/notifications/NotificationsPanel.vue`, `features/calendar/StudentFilter.vue`; `components/ErrorState.vue` e `DataState.vue` (carregando, erro e conteúdo); `mocks/tasks.ts`; `stores/data.ts` (dados e ações simuladas) e `stores/agenda.ts` (data selecionada, visão e filtro por aluno). `WeekPlanner` aceita `mode="week" | "day"`. Os drawers de aula e tarefa ficam no `AppShell`, abertos por `stores/ui.ts`.
+
+## Fuso horário
+- Fuso oficial: `America/Sao_Paulo`, definido em `domain/time.ts` com `@date-fns/tz` 1.5 (`TZDate`), compatível com date-fns 4 e sem outras dependências. A alternativa nativa (`Intl.DateTimeFormat` com `timeZone`) só resolve a formatação; somar dias, achar início de semana ou comparar dias continuaria dependendo do fuso do navegador.
+- Toda função de `domain/calendar.ts` converte a entrada com `toSP` antes de calcular. Os testes rodam iguais com `TZ=UTC`, `Asia/Tokyo` e `America/Los_Angeles`.
+- O Brasil não tem horário de verão desde 2019; a biblioteca usa o banco de fusos, então datas antigas continuam corretas.
+
+## Restrições de custos e infraestrutura
+Orçamento mensal pretendido: **US$ 0** (ver `CLAUDE.md`).
+- **Supabase Free:** respeitar as cotas vigentes de banco, Storage, Auth, transferência, Edge Functions e execuções agendadas (https://supabase.com/pricing), conferindo os números na Etapa 6. O plano gratuito pode pausar projetos inativos e não inclui backups automáticos.
+- **Backup sem custo [P]:** exportação periódica feita pela própria professora (JSON/CSV pela aplicação) e `pg_dump` agendado fora do Supabase, guardados em um disco ou Drive dela; testar a restauração antes da Etapa 9. O arquivo de backup contém dados de alunos e deve ficar privado.
+- **Pausa por inatividade [P]:** abrir o app ao menos uma vez por semana ou agendar uma consulta leve gratuita; avaliar na Etapa 6.
+- **Alertas de consumo [P, não implementados]:** avisar em 70%, 85% e 95% de cada cota (banco, Storage, transferência, execuções).
+- **Sem redundância:** não guardar o mesmo arquivo duas vezes (um DOCX por versão de aula) e limpar versões antigas só com autorização.
+
+### Vercel e uso profissional
+Nos documentos da Vercel (fair use e plano Hobby), o plano Hobby é restrito a **uso pessoal e não comercial**; uso comercial exige Pro ou Enterprise, que são pagos. Como a professora usará o app em sua atividade profissional remunerada, **o plano gratuito provavelmente não é permitido** (a interpretação final é da Vercel; vale perguntar ao suporte antes de publicar com dados reais). Nada foi alterado na hospedagem.
+Alternativas gratuitas a avaliar, sem migrar sem autorização: **Cloudflare Pages** (o site oficial informa sites, assentos, requisições e banda ilimitados; confirmar nos termos que o uso comercial é permitido) e **Netlify Free** (fontes de terceiros indicam uso comercial permitido, com 100 GB de banda e cota de créditos; confirmar nos termos). O app é uma SPA estática, então a mudança seria apenas de hospedagem; o `vercel.json` precisaria de equivalente.
+
+## Desempenho do calendário
+O índice `Map<AAAA-MM-DD, Lesson[]>` é construído em `stores/agenda.ts` (uma vez por mudança de aulas ou filtro) e compartilhado por Home e Calendário. `dayKey` (em `domain/time.ts`) usa um `Intl.DateTimeFormat` com `America/Sao_Paulo` e coincide com a data de `toSP` (coberto por teste). Medições e método: `docs/PERFORMANCE.md`.
+
+### `shallowRef` e imutabilidade
+As listas da store de dados são `shallowRef` para evitar um proxy por aula e por tarefa. A reatividade só enxerga a **troca da lista inteira**: sempre produzir uma lista nova (`map`, `filter`, `[...lista, item]`) e atribuí-la. Alterar um elemento diretamente (`lessons.value[0].status = ...`) ou chamar `push` não atualiza a interface, o índice por dia nem os indicadores. As ações atuais (`completeTask`, `markRead`, `markAllRead`) já seguem esse padrão, e `lessonIndex.test.ts` documenta o contrato.
+

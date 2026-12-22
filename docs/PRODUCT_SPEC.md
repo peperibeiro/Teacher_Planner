@@ -136,3 +136,12 @@ Cada aula tem sua cópia, anexada e disponível para download. Preenche aluno, n
 4. Janela do limite de faltas.
 5. Uma falta (do aluno ou da professora) pode ter reposição?
 6. Manter o rótulo "PROFESSOR:" e o aviso "Criar uma cópia" no DOCX? (padrão: manter)
+
+## 6. Etapa 2: tarefas, notificações e Calendário (mock)
+- **Urgência não é estado.** Estados: pendente, concluída, cancelada. Uma tarefa pendente é *urgente* quando o prazo venceu ou vence em até 24 h [P]. A interface usa quatro etiquetas: Pendente, Urgente, Concluída e Cancelada.
+- **Simulação:** na Etapa 2 qualquer tarefa pode ser concluída para testar a interface. As regras reais continuam as da seção 3.5: *Preparar plano* conclui quando o planejamento foi feito; *Avaliar aula* só depois de salvar o relatório; *Resolver cancelamento* só depois de registrar reposição ou marcar a aula como perdida; *Verificar faltas* depende do registro e da comunicação exigida.
+- **Painel de tarefas (Início):** até cinco pendentes, urgentes primeiro, com concluir, detalhes e link para a página Tarefas (pendentes, concluídas, canceladas).
+- **Notificações:** painel do sino com Novas e Visualizadas, categoria, aluno, data e hora, resumo, "Ver tarefa" e marcar como visualizada (uma ou todas). Cada notificação nasce de uma tarefa. Sem push, e-mail ou WhatsApp.
+- **Indicadores da Home:** aulas de hoje, tarefas pendentes e previsto do mês são calculados dos dados; o previsto é simulado (aulas normais do mês × valor por aula; reposição não conta).
+- **Calendário:** visões mensal, semanal e diária, filtro por aluno (compartilhado com a Home) e o mesmo drawer de detalhes da aula.
+- Fora da Etapa 2: cadastro, recorrência, criação, cancelamento, falta e reposição funcionais, relatórios, financeiro funcional, banco, autenticação, DOCX e automações.

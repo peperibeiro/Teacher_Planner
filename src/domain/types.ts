@@ -27,3 +27,28 @@ export interface Lesson {
   kind: LessonKind
   status: LessonStatus
 }
+
+export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'
+/** Estado da tarefa. Urgência NÃO é estado: é calculada a partir do prazo (domain/tasks.ts). */
+export type TaskStatus = 'pending' | 'done' | 'cancelled'
+
+export interface Task {
+  id: string
+  type: TaskType
+  studentId: string
+  lessonId?: string
+  title: string
+  description: string
+  createdAt: Date
+  dueAt: Date
+  status: TaskStatus
+  completedAt?: Date
+}
+
+/** Notificação ligada a uma tarefa; título e resumo vêm da própria tarefa. */
+export interface AppNotification {
+  id: string
+  taskId: string
+  createdAt: Date
+  read: boolean
+}

@@ -4,5 +4,7 @@ import { ref } from 'vue'
 export const useUiStore = defineStore('ui', () => {
   const notificationsOpen = ref(false)
   const moreOpen = ref(false)
-  return { notificationsOpen, moreOpen }
+  const openLessonId = ref<string | null>(null)
+  const openTaskId = ref<string | null>(null)
+  return { notificationsOpen, moreOpen, openLessonId, openTaskId }
 })

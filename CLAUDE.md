@@ -25,3 +25,26 @@ Cancelada permanece no histórico; reposição não cobra de novo; tarefas não 
 1. Rodar typecheck, testes e build; relatar o resultado real, inclusive falhas.
 2. Listar arquivos alterados e pendências.
 3. Registrar decisões em `docs/DECISIONS.md` (data, decisão, motivo) e atualizar a especificação afetada.
+
+## Restrições permanentes de custo e infraestrutura
+**Orçamento mensal pretendido: US$ 0.** Vale para todas as etapas.
+- Nenhuma IA ou pessoa contrata serviço, plano, API ou dependência paga, faz upgrade de plano ou migração paga sem **aprovação expressa** da responsável pelo projeto.
+- Respeitar as cotas e os termos de uso dos planos gratuitos; não ultrapassar cotas nem criar processamento ou armazenamento redundantes.
+- Preservar dados e históricos: nada de remoção em massa, e toda mudança de estrutura com migration reversível.
+- Supabase Free é o backend planejado (Etapa 6). Não criar nem conectar o projeto antes da etapa.
+- A hospedagem atual (Vercel) e qualquer alternativa só mudam com autorização.
+- Alertas de consumo em 70%, 85% e 95% das cotas estão previstos para o futuro (não implementados).
+
+## Fuso, tarefas e entrega
+- Datas e horas sempre em `America/Sao_Paulo` pelas funções de `src/domain/time.ts` (`toSP`, `nowSP`, `spDate`); nunca `new Date()` solto nem `getHours()` do navegador em regra de negócio.
+- Estado de tarefa: `pending`, `done`, `cancelled`. **Urgência é calculada pelo prazo** (`domain/tasks.ts`), nunca armazenada como estado.
+- Concluir qualquer tarefa na interface é simulação da Etapa 2; as regras reais por tipo estão em `docs/PRODUCT_SPEC.md` (3.5) e valem nas Etapas 4 e 5.
+- Alterações vão em branch própria e pull request; não commitar direto na `main`.
+
+## Desempenho
+- Consulta de aulas por dia **sempre** pelo índice (`indexLessonsByDay` / `lessonsForDay`, chave `dayKey` AAAA-MM-DD de São Paulo). Nunca filtrar a lista inteira por célula ou por dia dentro de templates.
+- Não criar `TZDate` (nem chamar `toSP`) em laços de renderização; para comparar dias use `dayKey`. Dados derivados que não dependem da seleção ficam em `computed` próprios.
+- Só usar `KeepAlive` ou cache se o profiling mostrar ganho (ver `docs/PERFORMANCE.md` e `tools/perf/`).
+- As listas de `stores/data.ts` (`students`, `lessons`, `tasks`, `notifications`) são `shallowRef`: **atualizar sempre substituindo a lista inteira** (`tasks.value = tasks.value.map(...)`). Mudar um elemento por dentro ou usar `push` não atualiza a interface nem o índice por dia.
+- `lessonsOnDay` é O(n) e não pode aparecer em `.vue` (há um teste que falha se aparecer).
+

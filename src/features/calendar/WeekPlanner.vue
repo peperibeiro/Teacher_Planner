@@ -3,92 +3,117 @@ import { ChevronLeft, ChevronRight, RotateCcw } from '@lucide/vue'
 import { addDays, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { computed, onMounted, ref } from 'vue'
-import { isSameDay, lessonsOnDay, minutesSinceMidnight, placement, SLOT_MINUTES, SLOTS_PER_DAY, slotLabel, weekDays } from '@/domain/calendar'
+import { dayKey, lessonsForDay, minutesSinceMidnight, placement, SLOT_MINUTES, SLOTS_PER_DAY, slotLabel, weekDays, type LessonIndex } from '@/domain/calendar'
+import { spDate, toSP } from '@/domain/time'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { kindLabel, statusInfo, timeRange } from './labels'
 import TodayLessons from './TodayLessons.vue'
 
-const props = defineProps<{ selected: Date; today: Date; lessons: Lesson[]; studentsById: Record<string, Student> }>()
+const props = withDefaults(defineProps<{ selected: Date; today: Date; lessonsByDay: LessonIndex; studentsById: Record<string, Student>; mode?: 'week' | 'day' }>(), { mode: 'week' })
 const emit = defineEmits<{ select: [date: Date]; open: [lessonId: string] }>()
 
-const days = computed(() => weekDays(props.selected))
+const selectedKey = computed(() => dayKey(props.selected))
+const todayKey = computed(() => dayKey(props.today))
+// A semana só é recalculada quando a segunda-feira muda; selecionar outro dia da mesma semana não refaz nada abaixo.
+const weekKey = computed(() => dayKey(weekDays(props.selected)[0]!))
+const days = computed(() => {
+  const [y, m, d] = weekKey.value.split('-').map(Number)
+  return weekDays(spDate(y!, m! - 1, d!))
+})
+const step = computed(() => (props.mode === 'day' ? 1 : 7))
 const range = computed(() => {
+  if (props.mode === 'day') return format(props.selected, "EEEE, d 'de' MMMM", { locale: ptBR })
   const first = days.value[0]!, last = days.value[6]!
-  const f = (d: Date, y: boolean) => format(d, y ? "d MMM yyyy" : 'd MMM', { locale: ptBR }).replace(/\./g, '')
+  const f = (d: Date, y: boolean) => format(d, y ? 'd MMM yyyy' : 'd MMM', { locale: ptBR }).replace(/\./g, '')
   return `${f(first, false)} – ${f(last, true)}`
 })
-const selectedLessons = computed(() => lessonsOnDay(props.lessons, props.selected))
+const selectedLessons = computed(() => lessonsForDay(props.lessonsByDay, props.selected))
 const slots = Array.from({ length: SLOTS_PER_DAY }, (_, i) => i)
 const scroller = ref<HTMLElement | null>(null)
 
+function blockModel(l: Lesson) {
+  const p = placement(l)
+  const c = colorOf(props.studentsById[l.studentId]?.colorKey ?? '')
+  const name = props.studentsById[l.studentId]?.name ?? ''
+  const hours = timeRange(l)
+  const status = statusInfo[l.status].label
+  return {
+    id: l.id, startSlot: p.startSlot, name, hours, status: l.status, makeup: l.kind === 'makeup',
+    compact: l.durationMinutes < SLOT_MINUTES * 1.5, cancelled: l.status === 'cancelled',
+    style: { top: `calc(var(--slot-h) * ${p.startSlot})`, height: `calc(var(--slot-h) * ${p.spanSlots} - 2px)`, background: c.soft, borderLeftColor: c.strong },
+    label: `${name}, ${format(toSP(l.start), "EEEE, d 'de' MMMM", { locale: ptBR })}, ${hours}, ${l.durationMinutes} minutos, ${kindLabel(l.kind)}, ${status}`,
+    title: `${name} · ${hours} · ${status}`,
+  }
+}
+
+// Colunas e blocos pré-calculados: dependem da semana, das aulas e dos alunos, não do dia selecionado.
+const dayCols = computed(() => days.value.map((day) => {
+  const key = dayKey(day)
+  return {
+    day, key, num: day.getDate(),
+    wd: format(day, 'EEEE', { locale: ptBR }).replace('-feira', ''),
+    aria: format(day, "EEEE, d 'de' MMMM", { locale: ptBR }),
+    blocks: (props.lessonsByDay.get(key) ?? []).map(blockModel),
+  }
+}))
+
 onMounted(() => {
   // Posição inicial às 07:00 (ou um intervalo antes da primeira aula da semana, se for mais cedo).
-  const starts = days.value.flatMap((d) => lessonsOnDay(props.lessons, d)).map((l) => placement(l).startSlot)
+  const starts = dayCols.value.flatMap((c) => c.blocks.map((b) => b.startSlot))
   const first = Math.min(14, starts.length ? Math.min(...starts) - 1 : 14)
   const slotH = parseFloat(getComputedStyle(scroller.value!).getPropertyValue('--slot-h')) || 28
   scroller.value!.scrollTop = Math.max(0, first) * slotH
 })
 
-const wd = (d: Date) => format(d, 'EEEE', { locale: ptBR }).replace('-feira', '')
-const student = (l: Lesson) => props.studentsById[l.studentId]
-const colorFor = (l: Lesson) => colorOf(student(l)?.colorKey ?? '')
-function blockStyle(l: Lesson) {
-  const p = placement(l)
-  const c = colorFor(l)
-  return { top: `calc(var(--slot-h) * ${p.startSlot})`, height: `calc(var(--slot-h) * ${p.spanSlots} - 2px)`, background: c.soft, borderLeftColor: c.strong }
-}
-const isCompact = (l: Lesson) => l.durationMinutes < SLOT_MINUTES * 1.5
-function blockLabel(l: Lesson) {
-  return `${student(l)?.name}, ${format(l.start, "EEEE, d 'de' MMMM", { locale: ptBR })}, ${timeRange(l)}, ${l.durationMinutes} minutos, ${kindLabel(l.kind)}, ${statusInfo[l.status].label}`
-}
 const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props.today) / SLOT_MINUTES})`)
 </script>
 
 <template>
-  <div class="planner">
+  <div class="planner" :class="{ day: mode === 'day' }">
     <header class="head">
-      <h3>Planner semanal</h3>
+      <h3>{{ mode === 'day' ? 'Agenda do dia' : 'Planner semanal' }}</h3>
       <div class="nav">
-        <button type="button" class="icon" aria-label="Semana anterior" @click="emit('select', addDays(selected, -7))"><ChevronLeft :size="20" aria-hidden="true" /></button>
+        <button type="button" class="icon" :aria-label="mode === 'day' ? 'Dia anterior' : 'Semana anterior'" @click="emit('select', addDays(selected, -step))"><ChevronLeft :size="20" aria-hidden="true" /></button>
         <span class="range tabular" aria-live="polite">{{ range }}</span>
-        <button type="button" class="icon" aria-label="Próxima semana" @click="emit('select', addDays(selected, 7))"><ChevronRight :size="20" aria-hidden="true" /></button>
+        <button type="button" class="today-btn" @click="emit('select', today)">Hoje</button>
+        <button type="button" class="icon" :aria-label="mode === 'day' ? 'Próximo dia' : 'Próxima semana'" @click="emit('select', addDays(selected, step))"><ChevronRight :size="20" aria-hidden="true" /></button>
       </div>
     </header>
 
-    <div class="strip" role="group" aria-label="Dias da semana">
+    <div v-if="mode === 'week'" class="strip" role="group" aria-label="Dias da semana">
       <button
-        v-for="d in days" :key="d.toISOString()" type="button" class="strip-day"
-        :class="{ sel: isSameDay(d, selected), now: isSameDay(d, today) }" :aria-pressed="isSameDay(d, selected)"
-        :aria-label="format(d, 'EEEE, d \'de\' MMMM', { locale: ptBR })" @click="emit('select', d)">
-        <span class="small">{{ wd(d).slice(0, 3) }}</span><strong class="tabular">{{ format(d, 'd') }}</strong>
+        v-for="c in dayCols" :key="c.key" type="button" class="strip-day"
+        :class="{ sel: c.key === selectedKey, now: c.key === todayKey }" :aria-pressed="c.key === selectedKey"
+        :aria-label="c.aria" @click="emit('select', c.day)">
+        <span class="small">{{ c.wd.slice(0, 3) }}</span><strong class="tabular">{{ c.num }}</strong>
       </button>
     </div>
 
     <TodayLessons :date="selected" :today="today" :lessons="selectedLessons" :students-by-id="studentsById" @open="emit('open', $event)" />
 
-    <div ref="scroller" class="scroll" tabindex="0" role="group" aria-label="Grade horária da semana, de 00:00 a 23:30, em intervalos de 30 minutos">
+    <div ref="scroller" class="scroll" tabindex="0" role="group" :aria-label="`Grade horária ${mode === 'day' ? 'do dia' : 'da semana'}, de 00:00 a 23:30, em intervalos de 30 minutos`">
       <div class="grid">
         <div class="corner" aria-hidden="true" />
         <button
-          v-for="d in days" :key="`h-${d.toISOString()}`" type="button" class="dayhead"
-          :class="{ sel: isSameDay(d, selected), now: isSameDay(d, today), 'hide-small': !isSameDay(d, selected) }"
-          :aria-pressed="isSameDay(d, selected)" :aria-label="format(d, 'EEEE, d \'de\' MMMM', { locale: ptBR })" @click="emit('select', d)">
-          <span class="small">{{ wd(d) }}</span><strong class="tabular">{{ format(d, 'd') }}</strong>
+          v-for="c in dayCols" :key="`h-${c.key}`" type="button" class="dayhead"
+          :class="{ sel: c.key === selectedKey, now: c.key === todayKey, 'hide-small': c.key !== selectedKey }"
+          :aria-pressed="c.key === selectedKey" :aria-label="c.aria" @click="emit('select', c.day)">
+          <span class="small">{{ c.wd }}</span><strong class="tabular">{{ c.num }}</strong>
         </button>
 
         <div class="times" aria-hidden="true">
           <span v-for="i in slots" :key="i" class="time tabular" :class="{ half: i % 2 === 1 }">{{ slotLabel(i) }}</span>
         </div>
-        <div v-for="d in days" :key="`c-${d.toISOString()}`" class="col" :class="{ sel: isSameDay(d, selected), 'hide-small': !isSameDay(d, selected) }">
-          <span v-if="isSameDay(d, today)" class="nowline" :style="{ top: nowTop }" aria-hidden="true" />
+        <div v-for="c in dayCols" :key="`c-${c.key}`" class="col" :class="{ sel: c.key === selectedKey, 'hide-small': c.key !== selectedKey }">
+          <span v-if="c.key === todayKey" class="nowline" :style="{ top: nowTop }" aria-hidden="true" />
           <button
-            v-for="l in lessonsOnDay(lessons, d)" :key="l.id" type="button" class="block"
-            :class="{ compact: isCompact(l), cancelled: l.status === 'cancelled' }" :style="blockStyle(l)"
-            :aria-label="blockLabel(l)" :title="`${student(l)?.name} · ${timeRange(l)} · ${statusInfo[l.status].label}`" @click="emit('open', l.id)">
-            <span class="b-name"><RotateCcw v-if="l.kind === 'makeup'" :size="13" aria-hidden="true" class="mk" />{{ student(l)?.name }}</span>
-            <span class="b-time tabular">{{ timeRange(l) }}</span>
-            <component :is="statusInfo[l.status].icon" v-if="l.status !== 'scheduled'" :size="13" aria-hidden="true" class="st" />
+            v-for="b in c.blocks" :key="b.id" type="button" class="block"
+            :class="{ compact: b.compact, cancelled: b.cancelled }" :style="b.style"
+            :aria-label="b.label" :title="b.title" @click="emit('open', b.id)">
+            <span class="b-name"><RotateCcw v-if="b.makeup" :size="13" aria-hidden="true" class="mk" />{{ b.name }}</span>
+            <span class="b-time tabular">{{ b.hours }}</span>
+            <component :is="statusInfo[b.status].icon" v-if="b.status !== 'scheduled'" :size="13" aria-hidden="true" class="st" />
           </button>
         </div>
       </div>
@@ -100,7 +125,8 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
 .planner { --slot-h: 28px; display: grid; gap: var(--space-4); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .nav { display: flex; align-items: center; gap: var(--space-2); }
-.range { font-weight: 600; font-size: 14px; min-width: 150px; text-align: center; }
+.range { font-weight: 600; font-size: 14px; min-width: 150px; text-align: center; text-transform: capitalize; }
+.today-btn { min-width: 44px; height: 44px; padding: 0 var(--space-4); border: 0; border-radius: 999px; background: var(--lavender); color: var(--primary-strong); font: 600 14px var(--font-ui); cursor: pointer; }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--surface-muted); color: var(--text); cursor: pointer; }
 .icon:hover { background: var(--lavender); }
 
@@ -159,4 +185,7 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
   .times { grid-row: 2; }
   .b-name { font-size: 12px; }
 }
+/* Modo "dia": uma única coluna em qualquer largura. */
+.planner.day .grid { grid-template-columns: 56px minmax(0, 1fr); }
+.planner.day .hide-small { display: none; }
 </style>
