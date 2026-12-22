@@ -16,9 +16,12 @@ export function safeLink(value?: string): string | undefined {
 }
 
 function parseHttps(value: string): URL | null {
+  // Conferido no texto: o `URL` aceita `https:host` sem as barras e descarta a porta `:443`.
+  const authority = /^https:\/\/([^/\\?#]+)/i.exec(value.trim())?.[1]
+  if (!authority || /:\d*$/.test(authority)) return null
   try {
     const url = new URL(value.trim())
-    // Só https, sem usuário/senha embutidos e sem porta personalizada.
+    // Só https, sem usuário/senha embutidos e sem porta.
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
     return url
   } catch {
