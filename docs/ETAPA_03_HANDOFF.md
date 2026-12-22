@@ -1,0 +1,105 @@
+# Etapa 3 — documento de transferência (savepoint)
+
+Escrito para que outra IA continue a Etapa 3 sem o histórico da conversa. Complementa `CLAUDE.md`, `docs/` e `README.md`; não os substitui. Em conflito, valem `CLAUDE.md` e o prompt da Etapa 3 (resumido na seção 9).
+
+## 1. Projeto e tecnologias
+**Teacher Planner** (pasta/pacote `caderno-de-aulas`): aplicação web para **uma professora** de inglês EAD gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. Interface em pt-BR, fuso fixo `America/Sao_Paulo`, orçamento **US$ 0/mês**.
+Repositório: https://github.com/peperibeiro/Teacher_Planner (trabalho sempre em branch; **nunca na `main`**; sem merge automático).
+
+Stack (versões do `package.json`): Vue 3.5 (Composition API, `<script setup>`), TypeScript 6 estrito, Vite 8, Vue Router 5, Pinia 4, date-fns 4 + **@date-fns/tz 1.5**, **@lucide/vue** (não `lucide-vue-next`), fontes Inter e Outfit/DM Serif via @fontsource, Vitest 5, ESLint 10, vue-tsc. Deploy atual: Vercel (`vercel.json` com rewrite). Backend previsto: Supabase Free (Etapa 6; **não criar nem conectar agora**).
+Scripts: `npm run dev | lint | typecheck | test | build`. Ferramenta de medição: `tools/perf/` (Python + Playwright; ver `docs/PERFORMANCE.md`).
+
+## 2. Estado das etapas
+| Etapa | Estado |
+|---|---|
+| 1 Base visual, navegação, calendário mensal e planner semanal na Home | concluída e na `main` |
+| 2 Tarefas, notificações, página Calendário (mês/semana/dia), filtro por aluno, fuso `America/Sao_Paulo`, otimização do calendário (índice de aulas por dia) | concluída e na `main` (PRs #1 e #2) |
+| 3 Alunos, perfil e agenda recorrente | **em andamento**: camada de domínio, store e mocks prontos e commitados; **nenhuma tela, rota, componente novo ou documentação** |
+| 4 em diante | não iniciadas. **Não começar a Etapa 4.** |
+
+## 3. Branch e commits
+- Branch de trabalho: `etapa-03-alunos`, criada de `main` (`b2d9c18`, merge do PR #2).
+- `bb8bec0` — *feat(etapa-3): camada de domínio de alunos e agenda recorrente* (19 arquivos, +1.050 −63). Contém a correção da duplicação de aulas e os testes de regressão.
+- O commit seguinte (este documento) contém apenas `docs/ETAPA_03_HANDOFF.md`.
+- **Publicação:** o `git push -u origin etapa-03-alunos` falhou por falta de credenciais no ambiente (sem usuário/token/SSH). Confirme com `git ls-remote origin etapa-03-alunos`. Se a branch não estiver no GitHub, o trabalho foi entregue como `git bundle` e patches (ver relatório da sessão); restaure com `git clone etapa-03-alunos.bundle -b etapa-03-alunos` e publique com `git push -u origin etapa-03-alunos` (sem force).
+
+## 4. O que já existe na Etapa 3 (camada de domínio)
+Tudo é lógica pura, testada, sem interface.
+- **Recorrência** (`domain/schedule.ts`): `generateOccurrences(studentId, schedule, {from,to}, pauses)` gera aulas por horário semanal, respeitando data inicial/final, vigência de cada horário e pausas. Sem relógio e sem fuso do navegador (aritmética de datas em `domain/dateKey.ts`; cada hora local vira instante com `spDate`). Id estável da aula: `aluno:slot:AAAA-MM-DD:HHmm`.
+- **Mudança de agenda com vigência** (`applyScheduleChange`): horários idênticos continuam; os alterados são encerrados na véspera (`validUntil`) e substituídos por horários novos com outro id (`validFrom`). Assim cada aula aponta o horário que a originou (`Lesson.ruleId`).
+- **Reconciliação** (`domain/reconcile.ts`): `planReconcile` devolve `{toCreate, toRemove, preserved}`. Só é **editável** uma aula futura, `scheduled`, `kind: 'normal'`, com `ruleId`, sem `hasReport` e sem reposição apontando para ela. Janela de 90 dias (`HORIZON_DAYS`). Idempotente. Ocorrência nova **não** é criada em instante já ocupado por aula do aluno que permanece (correção do `bb8bec0`).
+- **Conflitos** (`domain/conflicts.ts`): `detectConflicts(candidatas, índiceDeAulasAtivas, idsIgnorados)`; sobreposição de intervalos reais (encostar não conflita), vale entre alunos e dentro do mesmo aluno, inclusive aulas que cruzam a meia-noite. Aulas **canceladas não bloqueiam**. `describeConflict` devolve aluno, data, horário e duração.
+- **Planos** (`domain/studentPlan.ts`): `planSaveStudent` (cadastro/edição, com `apply: from_now | from_date`), `planPause`, `planResume`, `applyStudentPlan`, `activeIndexOf`, `nextStudentId` (`student-N`). Todos puros: servem à **prévia** e ao salvamento. `StudentPlan` traz `ok`, `conflicts`, `toCreate`, `toRemove`, `preserved`, `student`, `isNew`, `scheduleChanged`, `effectiveFrom`.
+- **Validação** (`domain/studentValidation.ts`): `validateStudentForm(input, colorKeys)` → `{errors, draft}`; `domain/money.ts` (reais ⇄ centavos); `domain/links.ts` (`isValidMeetUrl`, `isValidDriveUrl`; só https, sem credenciais/porta, host exato).
+- **Resumos** (`domain/studentStats.ts`): `lessonStats`, `studentFinance` (tudo é **estimativa**). **Escritos mas ainda sem testes.**
+- **Store** (`stores/data.ts`): `previewStudent`, `saveStudent` (só aplica se `plan.ok`), `previewPause/previewResume`, `pauseStudent`, `resumeStudent`, `extendHorizon` (chamado no `load`), `activeIndex`. Listas em `shallowRef`, substituídas de forma imutável. O índice `lessonsByDay` da agenda é reconstruído automaticamente quando `lessons` muda.
+- **Mocks** (`mocks/demo.ts`, `services/demoService.ts`): 6 alunos com agendas reais (`maria`, `pedro`, `joana`, `lucas`, `beatriz`, `rafael`); `rafael` está **pausado** desde 20 dias atrás. Aulas de 60 dias antes a 90 depois de hoje, geradas pela mesma função do cadastro; passado = concluída; um cancelamento (Pedro), uma falta (Beatriz) e a reposição `pedro-makeup` hoje às 13:00. Níveis em inglês. Sem links de Meet/Drive (não há links fictícios).
+
+## 5. Arquivos
+**Criados:** `src/domain/{money,dateKey,schedule,conflicts,reconcile,studentValidation,studentPlan,studentStats}.ts`; testes `src/domain/{recurrence,conflicts,studentPlan}.test.ts`; `src/test/helpers.ts` (relógio fixo `NOW` = seg 21/12/2026 10:00 SP, `draft`, `ctxOf`, `lessonAt`).
+**Modificados:** `src/domain/types.ts` (Student: `status`, `priceCents`, `schedule`, `pauses`, `absencePolicy`; Lesson: `ruleId`, `hasReport`, `makeupForId`), `domain/links.ts`, `domain/summary.ts` (+teste; valores em centavos), `mocks/demo.ts`, `services/demoService.ts`, `stores/data.ts`.
+**Intocados:** `styles/tokens.css`, rotas, views (`StudentsView.vue` ainda é placeholder), componentes, `docs/` (exceto este arquivo), `README.md`, `CLAUDE.md`.
+Já existentes e reutilizáveis: `BaseButton` (aceita `href`, abre em nova aba com `rel="noopener noreferrer"`), `BaseField`, `BaseCard`, `BaseBadge`, `BaseAvatar`, `BaseDrawer` (Esc, foco), `EmptyState`, `LoadingState`, `ErrorState`, `DataState`, `features/calendar/{MonthCalendar,WeekPlanner,TodayLessons,StudentFilter,LessonDetailDrawer}`. `MonthCalendar`/`WeekPlanner` recebem `lessonsByDay: Map` (índice) e `studentsById`; `LessonDetailDrawer` já usa os links do aluno.
+
+## 6. Regras e decisões já tomadas
+- Duração: **múltiplos de 30, mínimo 30, máximo 480**. **Não existe 45 min** (decisão do prompt da Etapa 3; o exemplo do DOCX é só exemplo). A grade continua em intervalos de 30 min.
+- Dia da semana ISO (1 = segunda … 7 = domingo). Datas de regra = chaves `AAAA-MM-DD` de São Paulo. Instantes = `Date`/`TZDate`; **nunca** `new Date()` em regra de negócio nem `getHours()` do navegador; use `domain/time.ts` (`spDate`, `toSP`, `dayKey`). Atenção: `TZDate.toISOString()` devolve com offset (`-03:00`); para UTC use `new Date(x.getTime()).toISOString()`.
+- Valor por aula em **centavos inteiros** (`priceCents`). Previsto/estimado ≠ recebido; não há pagamentos nesta etapa.
+- Pausa: `pauses: [{from, to?}]`; nada é gerado dentro de uma pausa; `status` `paused` enquanto houver intervalo aberto. Pausar remove só aulas futuras elegíveis; histórico, canceladas, reposições e aulas com relatório ficam. Reativar exige data de retorno ≥ hoje, usa a programação cadastrada, **não** recria aulas do período pausado e verifica conflitos antes.
+- Editar agenda: `from_now` (a partir de hoje) ou `from_date` (a partir de uma data ≥ hoje); o passado nunca é alterado. Salvar de novo o mesmo cadastro não cria nem remove nada.
+- Cadastro **bloqueado** se houver conflito (`plan.ok === false`); mostrar aluno, data, horário e duração. Prévia = `store.previewStudent(...)` (pura, sem efeitos).
+- Política de falta: `unset | charge | no_charge` (só preferência cadastrada).
+- Links: individuais por aluno; **nenhum link global** (nada de Meet nas Configurações). Link ausente → estado informativo, nunca link fictício. Abrir em nova aba com `noopener noreferrer`.
+- Desempenho: aulas por dia sempre pelo **índice** (`indexLessonsByDay`/`lessonsForDay`); `lessonsOnDay` é O(n) e há um teste que **falha** se aparecer em `.vue`. Não criar `TZDate` em laços de renderização. Listas da store em `shallowRef`: **substituir a lista inteira**, nunca `lista[0].x = …` nem `push`.
+- Tarefas e notificações continuam geradas só no carregamento (mocks); aulas novas **não** geram tarefas (isso é Etapa 4).
+- Os dados vivem só em memória: recarregar a página zera os cadastros (persistência é a Etapa 6).
+
+## 7. Testes e resultados conhecidos (no commit `bb8bec0`)
+- `npm test`: **104 testes, 12 arquivos, todos passando**; também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- `npm run typecheck`, `npm run lint`, `npm run build`: sem erros.
+- O teste de regressão da duplicação foi verificado: **falha** com a correção desligada (3 testes) e passa com ela.
+- Cobertos: geração (4×30, 2×60, vários horários no mesmo dia, datas inicial/final, janela de 90 dias, mês/ano, fevereiro de 28/29 dias, 23:30 cruzando a meia-noite, determinismo), vigência de horários, conflitos (mesmo horário, parcial, mesmo aluno, encostadas, cancelada, meia-noite), idempotência, preservação de histórico, edição `from_now`/`from_date`, pausa e reativação.
+- **Não cobertos ainda:** `money`, `links` novos, `studentValidation`, `studentStats`, integração da store (aula nova aparece no índice/Home/filtros/indicadores; mudar cor), paleta. Nada foi verificado no navegador desde o commit (não há UI nova); os mocks mudaram e **não** foram vistos em tela.
+
+## 8. O que falta, em tarefas pequenas
+Cada tarefa deve terminar com `typecheck`, testes pertinentes e commit próprio.
+1. **Testes de domínio faltantes:** `money`, `links` (Meet/Drive: aceita `meet.google.com/...`, `g.co/meet/...`, `drive|docs|sheets|slides.google.com/...`; rejeita `javascript:`, `data:`, `http:`, host parecido como `meet.google.com.evil.com`, credenciais, porta), `studentValidation`, `studentStats`.
+2. **Testes de integração da store:** salvar aluno novo aparece em `agenda.lessonsByDay`, filtro por aluno, `summary`; mudar cor propaga; pausar/reativar; salvar duas vezes; prévia não altera a store.
+3. **Corrigir o risco conhecido nº 1 (seção 10)** com teste.
+4. **Paleta:** escurecer **somente** os seis tons fortes (autorizado): `blue #6e9bd8→#6494d5`, `teal #5fb5a0→#4aa18c`, `rose #e58cae→#de6d98`, `coral #ee9a7c→#e76e44`, `amber #d9a93e→#b88a24`, `olive #9db45a→#859a46` (≥ 3:1 contra branco, matiz preservado). Não mexer em `violet`, `slate`, nos fundos `*-soft` nem no resto da paleta. Teste: texto `#272633` sobre cada `soft` ≥ 4,5:1; forte × branco ≥ 3:1; ΔE76 entre fortes ≥ 15 em visão normal. Limitação a documentar: em simulação de daltonismo restam pares próximos (deuteranopia: teal/rose ΔE ≈ 4,9, coral/amber ≈ 8; protanopia: rose/slate ≈ 5,6), aceitável porque o aluno nunca é identificado só pela cor (nome/iniciais sempre presentes).
+5. **Componentes de formulário:** `BaseField` com `error`/`aria-invalid`/`aria-describedby`; `BaseSelect`, `BaseTextarea`; `ColorPicker` (radiogroup com nome da cor; avisar se já usada por outro aluno).
+6. **Rotas** `/alunos/novo`, `/alunos/:id`, `/alunos/:id/editar` (carregar sob demanda), `meta.nav = 'students'` e item "Alunos" ativo também nas subpáginas (SideNav/BottomNav hoje usam `router-link-exact-active`).
+7. **Lista de alunos:** busca por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartão (avatar com cor+iniciais, nível, status, resumo de dias via `summarizeSlots`, valor), ações abrir/editar/pausar/reativar, estados vazio, sem resultado, carregando e erro (`DataState`).
+8. **Diálogos de pausa e reativação** (use `BaseDrawer`): data efetiva/retorno, informar quantas aulas serão removidas e quantas preservadas (`previewPause/previewResume`), bloquear reativação com conflito.
+9. **Formulário (parte 1):** informações pessoais (nível com sugestões Beginner…Advanced mas texto livre), cor, valor em reais, links Meet/Drive, com `validateStudentForm`; campos empilhados no celular.
+10. **Formulário (parte 2):** editor de horários (vários por dia; duração em múltiplos de 30), data inicial/final, política de falta, **prévia** (contagem, datas, dias/horários) com avisos de conflito, botão de salvar bloqueado em conflito, confirmação indicando quantas aulas serão criadas e, na edição, o modo `from_now`/`from_date`. Pré-carregar a edição só com horários **em vigor** (ver risco 1).
+11. **Perfil — cabeçalho e Visão geral:** nome, avatar, cor, nível, status, Editar; informações cadastradas; botões "Acessar aula (Meet)" e "Abrir materiais (Drive)" com os links daquele aluno e estado informativo quando ausentes.
+12. **Perfil — Calendário, Análise, Relatórios, Financeiro:** calendário individual reutilizando `MonthCalendar`/`WeekPlanner` com um índice **só do aluno** (`computed` com `indexLessonsByDay`; não alterar o filtro global); Análise com contagens reais (`lessonStats`) e espaços vazios para gráficos (Etapa 5); Relatórios vazio; Financeiro com `studentFinance` rotulado como estimativa (valor por aula, aulas futuras, estimativa, sem "recebido").
+13. **Integração e regressão:** aluno novo/editado/cor alterada refletidos em Home, planner, Calendário, filtros e indicadores; sem duplicatas; guarda `lessonsOnDay` continua passando; rodar `tools/perf/profile.py` e comparar com `docs/PERFORMANCE.md`.
+14. **Verificação em navegador** a 375, 768 e 1440 px (sem rolagem horizontal, teclado, foco, Esc nos drawers) e capturas.
+15. **Documentação** (somente edições pontuais, sem criar arquivos redundantes): `CLAUDE.md`, `README.md`, `docs/PRODUCT_SPEC.md` (resolver a pergunta aberta da linha ~131 sobre granularidade: **múltiplos de 30**), `docs/DESIGN_SYSTEM.md` (paleta nova e validação), `docs/DATA_MODEL.md` (campos de Student/Lesson/pausas/vigência), `docs/TECHNICAL_ARCHITECTURE.md`, `docs/BUILD_ROADMAP.md` (marcar Etapa 3 só ao cumprir **todos** os critérios), `docs/DECISIONS.md` (também as entradas de 2026-12-17 sobre 45 min).
+16. **Fechamento:** `lint`, `typecheck`, testes em UTC/Tóquio/Los Angeles, `build`, commit(s), `git format-patch --stdout` (conferir que **não está vazio**), `git apply --check` em clone limpo da origem, relatório final. Não fazer merge; não iniciar a Etapa 4.
+
+## 9. Critérios de aceite da Etapa 3 (resumo do prompt)
+Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programação semanal, prévia, geração sem duplicação, conflitos, histórico preservado, perfil, calendário individual sincronizado, resumos corretos de análise/financeiro, Home e Calendário recebendo as aulas automaticamente, desempenho da Etapa 2 preservado, fuso `America/Sao_Paulo`, responsividade, testes/lint/typecheck/build, nenhum serviço pago, documentação atualizada. **Fora de escopo:** relatórios pedagógicos completos, gráficos reais, avaliações, controle de faltas, reposição funcional, cobrança/pagamento, DOCX, Supabase, autenticação, notificações automáticas. Não preencher telas com dados inventados para parecer pronto.
+
+## 10. Problemas conhecidos e riscos
+1. **Risco provável, ainda sem teste (por leitura do código):** editar um aluno que já tem uma mudança de agenda **pendente** (`from_date` futura) pode encerrar o horário antigo antes da hora. `planSaveStudent` compara com `liveSlots` (que inclui o horário antigo encerrado numa data futura e o novo), considera a agenda "alterada" e `applyScheduleChange` ajusta o `validUntil` do antigo para "ontem", removendo as aulas do período de transição. Correção sugerida: usar só horários **em aberto** (`!validUntil`) para comparar e pré-carregar o formulário, e não reencerrar horários cujo `validUntil` já é futuro; escrever o teste antes.
+2. `planSaveStudent` para aluno **pausado** reconcilia com a pausa aberta (nada é gerado); editar dados de um pausado não deve reativá-lo.
+3. `now` é fixado no `load`; não há atualização na virada do dia. `agenda.today` é definido na criação da store.
+4. Ids de aluno novos são `student-N`; os mocks usam slugs (`maria`…). `nextStudentId` só considera o padrão `student-N`.
+5. `extendHorizon` ignora (sem avisar) alunos cuja extensão geraria conflito.
+6. Os mocks mudaram em relação à Etapa 2 (nível em inglês, aluno pausado, reposição às 13:00, aulas até +90 dias): capturas antigas não correspondem.
+7. `@fontsource/dm-serif-display` ainda está em `package.json` embora o tema atual use Outfit; não remover sem checar `tokens.css`/`base.css`.
+8. A paleta dos alunos ainda tem 6 tons abaixo de 3:1 (tarefa 4).
+
+## 11. Restrições e decisões visuais
+- **US$ 0/mês**: nenhum serviço, API ou dependência paga; nada de Supabase/auth/persistência agora; não presumir que a Vercel gratuita é permitida (ver `docs/DECISIONS.md`); nenhuma dependência nova sem necessidade comprovada.
+- Identidade pastel aprovada: lilás/roxo primário, lavanda, azul pastel, verde-menta, rosa pastel, branco; **botões usam `--primary` #6B5BD2** (o #8B7BE7 só em indicadores sem texto, por contraste). Sem cores fora dos tokens. Cantos arredondados, sombras discretas, poucas bordas.
+- Cor do aluno **nunca** é a única identificação: sempre nome ou iniciais.
+- Responsivo a 375/768/1440 px, sem rolagem horizontal; alvos de toque confortáveis; foco visível; Esc fecha drawers.
+- Reutilizar componentes e funções existentes; não reconstruir calendário nem índice; não alterar o visual aprovado além da paleta autorizada.
+- Entregar por **branch + patch** validado com `git apply --check` em clone limpo; relatório com arquivos, testes e pendências; aguardar aprovação antes de seguir.
+
+## 12. Próxima tarefa recomendada
+**Tarefas 1 a 3 juntas** (testes de domínio faltantes, testes de integração da store e correção do risco nº 1), ainda **sem telas**: a interface vai depender dessas regras e é mais barato achar erros agora. Depois, tarefa 4 (paleta) e só então as telas, na ordem 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12.
