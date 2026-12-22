@@ -42,33 +42,37 @@ export function generateOccurrences(studentId: string, schedule: Schedule, windo
 }
 
 /**
- * Aplica uma nova lista de horários a partir de `effectiveFrom`. Horários idênticos continuam; os demais são
- * encerrados na véspera e substituídos por horários novos com outro id, para que cada aula aponte o horário que a gerou.
+ * Aplica uma nova lista de horários a partir de `effectiveFrom`, substituindo tudo o que estava programado dali em diante
+ * (inclusive mudanças pendentes). O que valia antes continua até a véspera; um fim anterior a ela nunca é estendido.
+ * Horário que já vale na data continua com o mesmo id; um programado para depois é antecipado.
  */
 export function applyScheduleChange(schedule: Schedule, wanted: Omit<ScheduleSlot, 'id'>[], effectiveFrom: DateKey): ScheduleSlot[] {
-  const isLive = (s: ScheduleSlot) => !s.validUntil || s.validUntil >= effectiveFrom
+  const eve = addDaysKey(effectiveFrom, -1)
   let counter = schedule.slots.reduce((n, s) => Math.max(n, Number(s.id.replace('slot-', '')) || 0), 0)
-  const pending = new Map<string, number>()
-  for (const w of wanted) pending.set(slotKey(w), (pending.get(slotKey(w)) ?? 0) + 1)
-  const result: ScheduleSlot[] = []
-  for (const s of schedule.slots) {
-    if (!isLive(s)) { result.push(s); continue }
-    const left = pending.get(slotKey(s)) ?? 0
-    if (left > 0 && !s.validUntil) { pending.set(slotKey(s), left - 1); result.push(s); continue }
-    if (s.validFrom && s.validFrom >= effectiveFrom) continue // ainda não tinha gerado nada
-    result.push({ ...s, validUntil: addDaysKey(effectiveFrom, -1) })
+  const missing = [...wanted]
+  const kept = new Map<string, ScheduleSlot>()
+  const startsLater = (s: ScheduleSlot) => !!s.validFrom && s.validFrom > effectiveFrom
+  const reaches = (s: ScheduleSlot) => !s.validUntil || s.validUntil >= eve
+  // Primeiro os que já valem na data; depois os programados para mais tarde.
+  for (const s of [...schedule.slots.filter((x) => !startsLater(x) && reaches(x)), ...schedule.slots.filter(startsLater)]) {
+    const i = missing.findIndex((w) => slotKey(w) === slotKey(s))
+    if (i < 0) continue
+    missing.splice(i, 1)
+    const open = { ...s }
+    delete open.validUntil
+    kept.set(s.id, startsLater(s) ? { ...open, validFrom: effectiveFrom } : open)
   }
-  for (const w of wanted) {
-    const left = pending.get(slotKey(w)) ?? 0
-    if (left <= 0) continue
-    pending.set(slotKey(w), left - 1)
-    result.push({ ...w, id: `slot-${++counter}`, validFrom: effectiveFrom })
-  }
-  return result
+  const result = schedule.slots.flatMap((s) => {
+    const same = kept.get(s.id)
+    if (same) return [same]
+    if (s.validFrom && s.validFrom >= effectiveFrom) return [] // substituído antes de começar
+    return [!s.validUntil || s.validUntil > eve ? { ...s, validUntil: eve } : s]
+  })
+  return [...result, ...missing.map((w) => ({ ...w, id: `slot-${++counter}`, validFrom: effectiveFrom }))]
 }
 
-/** Horários vigentes hoje ou no futuro (os que o cadastro deve mostrar e editar). */
-export const liveSlots = (schedule: Schedule, todayKey: DateKey) => schedule.slots.filter((s) => !s.validUntil || s.validUntil >= todayKey)
+/** Programação final (sem data de encerramento), incluindo mudanças pendentes: é a que o cadastro mostra e edita. */
+export const openSlots = (schedule: Schedule) => schedule.slots.filter((s) => !s.validUntil)
 
 /** "Seg, Qua · 14:00 · 30 min | Ter · 16:00 · 60 min" */
 export function summarizeSlots(slots: Pick<ScheduleSlot, 'weekday' | 'startTime' | 'durationMinutes'>[]): string {

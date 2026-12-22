@@ -40,3 +40,4 @@
 | 2026-12-22 | Removido o teste com limite absoluto de 250 ms; medições absolutas ficam só em `tools/perf/`; adicionados testes funcionais, uma guarda contra `lessonsOnDay` em `.vue` e o teste do contrato do `shallowRef` | Testes dependentes de tempo são frágeis em máquinas e CI diferentes |
 | 2026-12-22 | `shallowRef` exige substituição imutável das listas; documentado em CLAUDE.md e TECHNICAL_ARCHITECTURE | Mutação interna não atualiza a interface |
 
+| 2026-12-22 | Edição de horários: salvar sem mudá-los preserva mudanças pendentes; uma mudança real substitui a programação a partir da vigência escolhida e preserva a anterior até a véspera; aulas protegidas não mudam | Regra da responsável pelo projeto; evita período sem aulas |

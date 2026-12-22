@@ -2,7 +2,7 @@ import { dayKey, indexLessonsByDay, type LessonIndex } from './calendar'
 import { detectConflicts, type Conflict } from './conflicts'
 import { addDaysKey, maxKey, type DateKey } from './dateKey'
 import { applyPlan, planReconcile, type ReconcilePlan } from './reconcile'
-import { applyScheduleChange, liveSlots, slotKey } from './schedule'
+import { applyScheduleChange, openSlots, slotKey } from './schedule'
 import type { StudentDraft } from './studentValidation'
 import type { Lesson, Student } from './types'
 
@@ -46,19 +46,23 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
   const old = opts.id ? ctx.students.find((s) => s.id === opts.id) : undefined
   const id = old?.id ?? nextStudentId(ctx.students)
   const wanted = draft.slots.map((s) => ({ ...s }))
-  const oldSlots = old ? liveSlots(old.schedule, todayKey) : []
+  const oldSlots = old ? openSlots(old.schedule) : []
   const sameSlots = !!old && oldSlots.length === wanted.length && [...oldSlots.map(slotKey)].sort().join() === [...wanted.map(slotKey)].sort().join()
-  const effectiveFrom = old && !sameSlots && opts.apply?.mode === 'from_date' ? maxKey(opts.apply.date, todayKey) : todayKey
+  const chosen = opts.apply?.mode === 'from_date' ? maxKey(opts.apply.date, todayKey) : undefined
+  // Mesmos horários só contam como mudança se a data escolhida antecipa algo que ainda ia começar ou terminar.
+  const anticipates = chosen !== undefined && !!old?.schedule.slots.some((s) => (s.validUntil ? s.validUntil >= chosen : !!s.validFrom && s.validFrom > chosen))
+  const changed = !!old && (!sameSlots || anticipates)
+  const effectiveFrom = changed ? (chosen ?? todayKey) : todayKey
   const slots = !old
     ? wanted.map((s, i) => ({ ...s, id: `slot-${i + 1}` }))
-    : sameSlots ? old.schedule.slots : applyScheduleChange(old.schedule, wanted, effectiveFrom)
+    : !changed ? old.schedule.slots : applyScheduleChange(old.schedule, wanted, effectiveFrom)
   const student: Student = {
     id, name: draft.name, level: draft.level, age: draft.age, objective: draft.objective, notes: draft.notes, colorKey: draft.colorKey,
     priceCents: draft.priceCents, meetUrl: draft.meetUrl, driveUrl: draft.driveUrl, absencePolicy: draft.absencePolicy,
     status: old?.status ?? 'active', pauses: old?.pauses ?? [], schedule: { startDate: draft.startDate, endDate: draft.endDate, slots },
   }
   const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom })
-  return withConflicts(ctx, student, plan, { isNew: !old, scheduleChanged: !!old && !sameSlots, effectiveFrom })
+  return withConflicts(ctx, student, plan, { isNew: !old, scheduleChanged: changed, effectiveFrom })
 }
 
 /** Pausa a partir de `fromKey`: remove só aulas futuras elegíveis; o restante do histórico é preservado. */
