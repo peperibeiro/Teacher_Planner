@@ -1,0 +1,74 @@
+// Regras do formulário de cadastro e edição: valores iniciais, data efetiva da mudança e envio para as regras
+// de domínio existentes. Funções puras.
+import { isValidKey, type DateKey } from './dateKey'
+import { centsToInput } from './money'
+import { isValidDuration, isValidTime, openSlots, slotKey } from './schedule'
+import type { ScheduleApply } from './studentPlan'
+import { validateStudentForm, type FormErrors, type SlotInput, type StudentFormInput } from './studentValidation'
+import type { Student } from './types'
+
+export interface StudentFormState extends StudentFormInput {
+  /** `keep`: não informa data (hoje, se os horários mudaram; senão mantém o que já estava programado). */
+  applyMode: 'keep' | 'from_date'
+  applyDate: string
+}
+
+export type StudentFormErrors = FormErrors & { applyDate?: string }
+
+export function emptyForm(today: DateKey): StudentFormState {
+  return {
+    name: '', level: '', age: '', objective: '', notes: '', colorKey: '', price: '', meetUrl: '', driveUrl: '',
+    absencePolicy: 'unset', startDate: today, endDate: '', slots: [], applyMode: 'keep', applyDate: '',
+  }
+}
+
+const toInput = ({ weekday, startTime, durationMinutes }: SlotInput): SlotInput => ({ weekday, startTime, durationMinutes })
+const byWeek = (a: SlotInput, b: SlotInput) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime)
+
+/** Carrega o cadastro. Os horários são os de `openSlots` (vigentes e pendentes); os encerrados ficam no histórico. */
+export function formFromStudent(s: Student, today: DateKey): StudentFormState {
+  return {
+    ...emptyForm(today),
+    name: s.name, level: s.level, age: s.age === undefined ? '' : String(s.age), objective: s.objective, notes: s.notes,
+    colorKey: s.colorKey, price: centsToInput(s.priceCents), meetUrl: s.meetUrl ?? '', driveUrl: s.driveUrl ?? '',
+    absencePolicy: s.absencePolicy, startDate: s.schedule.startDate, endDate: s.schedule.endDate ?? '',
+    slots: openSlots(s.schedule).map(toInput).sort(byWeek),
+  }
+}
+
+/** Os horários do formulário diferem da programação final do aluno. */
+export function slotsChanged(slots: readonly SlotInput[], student: Student): boolean {
+  const signature = (list: readonly SlotInput[]) => list.map(slotKey).sort().join()
+  return signature(slots) !== signature(openSlots(student.schedule))
+}
+
+/** Primeira data futura em que a programação cadastrada muda, se houver mudança pendente. */
+export function pendingChangeDate(student: Student, today: DateKey): DateKey | undefined {
+  return student.schedule.slots.flatMap((s) => (s.validFrom && s.validFrom > today ? [s.validFrom] : [])).sort()[0]
+}
+
+/** A data da mudança só é perguntada ao editar, quando os horários mudaram ou há mudança pendente a antecipar. */
+export function asksApplyDate(form: StudentFormState, student: Student | undefined, today: DateKey): boolean {
+  return !!student && (slotsChanged(form.slots, student) || pendingChangeDate(student, today) !== undefined)
+}
+
+export function applyOf(form: StudentFormState, student: Student | undefined, today: DateKey): ScheduleApply | undefined {
+  return asksApplyDate(form, student, today) && form.applyMode === 'from_date' ? { mode: 'from_date', date: form.applyDate } : undefined
+}
+
+export function validateForm(form: StudentFormState, colorKeys: readonly string[], student: Student | undefined, today: DateKey) {
+  const { errors, draft } = validateStudentForm(form, colorKeys)
+  const all: StudentFormErrors = { ...errors }
+  if (asksApplyDate(form, student, today) && form.applyMode === 'from_date') {
+    if (!isValidKey(form.applyDate)) all.applyDate = 'Informe a data em que a mudança passa a valer.'
+    else if (form.applyDate < today) all.applyDate = 'Escolha hoje ou uma data futura.'
+  }
+  return { errors: all, draft: all.applyDate ? null : draft }
+}
+
+/** Campo da linha de horário a que se refere o erro devolvido pela validação. */
+export function slotErrorField(s: SlotInput): 'weekday' | 'startTime' | 'durationMinutes' {
+  if (!Number.isInteger(s.weekday) || s.weekday < 1 || s.weekday > 7) return 'weekday'
+  if (!isValidTime(s.startTime)) return 'startTime'
+  return isValidDuration(s.durationMinutes) ? 'startTime' : 'durationMinutes'
+}

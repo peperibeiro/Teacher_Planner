@@ -1,16 +1,23 @@
 <script setup lang="ts">
-// Temporária: o formulário de edição substitui o conteúdo desta tela.
-import { UserPen } from '@lucide/vue'
+import StudentForm from '@/features/students/StudentForm.vue'
 import StudentRoute from '@/features/students/StudentRoute.vue'
-import PlaceholderPage from './PlaceholderPage.vue'
 
 defineProps<{ id: string }>()
 </script>
 
 <template>
   <StudentRoute :id="id" v-slot="{ student }">
-    <PlaceholderPage :title="`Editar ${student.name}`" intro="Edição do cadastro." tone="lavender" :icon="UserPen" empty-title="Tela temporária" empty-text="O formulário de edição será implementado em uma próxima tarefa." stage="Etapa 3">
-      <RouterLink class="page-link" :to="{ name: 'student-detail', params: { id: student.id } }">Voltar para o perfil</RouterLink>
-    </PlaceholderPage>
+    <div class="page">
+      <header>
+        <RouterLink class="page-link" :to="{ name: 'student-detail', params: { id: student.id } }">Voltar para o perfil</RouterLink>
+        <h1>Editar {{ student.name }}</h1>
+        <p class="muted">As aulas passadas e as que têm histórico não são alteradas.</p>
+      </header>
+      <StudentForm :key="student.id" :student="student" />
+    </div>
   </StudentRoute>
 </template>
+
+<style scoped>
+.page { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); max-width: 880px; }
+</style>

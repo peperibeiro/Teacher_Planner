@@ -26,4 +26,5 @@ withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'ghost'; type?: '
 .btn--secondary:hover { background: var(--sky); }
 .btn--ghost { background: transparent; color: var(--primary-strong); }
 .btn--ghost:hover { background: var(--lavender); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>
