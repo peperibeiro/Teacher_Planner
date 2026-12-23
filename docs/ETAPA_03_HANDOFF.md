@@ -14,7 +14,7 @@ Scripts: `npm run dev | lint | typecheck | test | build`. Ferramenta de mediçã
 |---|---|
 | 1 Base visual, navegação, calendário mensal e planner semanal na Home | concluída e na `main` |
 | 2 Tarefas, notificações, página Calendário (mês/semana/dia), filtro por aluno, fuso `America/Sao_Paulo`, otimização do calendário (índice de aulas por dia) | concluída e na `main` (PRs #1 e #2) |
-| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição completos, pausa/reativação na interface e perfil individual ainda pendentes |
+| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição implementados (seção 15). Pausa/reativação na interface e perfil individual ainda pendentes |
 | 4 em diante | não iniciadas. **Não começar a Etapa 4.** |
 
 ## 3. Branch e commits
@@ -83,8 +83,8 @@ Cada tarefa deve terminar com `typecheck`, testes pertinentes e commit próprio.
    - Endereços que não casam com nenhuma rota continuam sem página própria (já era assim).
 7. **Lista de alunos (feita na Tarefa 6, ver seção 14):** busca por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartões (avatar com cor+iniciais, nível, status, programação semanal vigente ou próxima, avisos de mudança/pausa/retorno e valor), ações abrir perfil/editar, estados vazio, sem resultado, carregando e erro (`DataState`). Não há ações de pausar/reativar nos cartões nesta entrega.
 8. **Pausa e reativação na interface:** criar ações e diálogos (usar `BaseDrawer`): data efetiva/retorno, informar quantas aulas serão removidas e quantas preservadas (`previewPause/previewResume`), bloquear reativação com conflito. A lógica de domínio e store já existe; falta a interface.
-9. **Formulário (parte 1):** informações pessoais (nível com sugestões Beginner…Advanced mas texto livre), cor, valor em reais, links Meet/Drive, com `validateStudentForm`; campos empilhados no celular.
-10. **Formulário (parte 2):** editor de horários (vários por dia; duração em múltiplos de 30), data inicial/final, política de falta, **prévia** (contagem, datas, dias/horários) com avisos de conflito, botão de salvar bloqueado em conflito, confirmação indicando quantas aulas serão criadas e, na edição, o modo `from_now`/`from_date`. Pré-carregar a edição com `openSlots` (ver item 1 da seção 10).
+9. **Feito (seção 15). Formulário (parte 1):** informações pessoais (nível com sugestões Beginner…Advanced mas texto livre), cor, valor em reais, links Meet/Drive, com `validateStudentForm`; campos empilhados no celular.
+10. **Feito (seção 15). Formulário (parte 2):** editor de horários (vários por dia; duração em múltiplos de 30), data inicial/final, política de falta, **prévia** (contagem, datas, dias/horários) com avisos de conflito, botão de salvar bloqueado em conflito, confirmação indicando quantas aulas serão criadas e, na edição, o modo `from_now`/`from_date`. Pré-carregar a edição com `openSlots` (ver item 1 da seção 10).
 11. **Perfil — cabeçalho e Visão geral:** nome, avatar, cor, nível, status, Editar; informações cadastradas; botões "Acessar aula (Meet)" e "Abrir materiais (Drive)" com os links daquele aluno e estado informativo quando ausentes.
 12. **Perfil — Calendário, Análise, Relatórios, Financeiro:** calendário individual reutilizando `MonthCalendar`/`WeekPlanner` com um índice **só do aluno** (`computed` com `indexLessonsByDay`; não alterar o filtro global); Análise com contagens reais (`lessonStats`) e espaços vazios para gráficos (Etapa 5); Relatórios vazio; Financeiro com `studentFinance` rotulado como estimativa (valor por aula, aulas futuras, estimativa, sem "recebido").
 13. **Integração e regressão:** aluno novo/editado/cor alterada refletidos em Home, planner, Calendário, filtros e indicadores; sem duplicatas; guarda `lessonsOnDay` continua passando; rodar `tools/perf/profile.py` e comparar com `docs/PERFORMANCE.md`.
@@ -115,11 +115,11 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 - Toda entrega deve acompanhar projeto completo ZIP, Git bundle, patch único consolidado e `CONTEXTO_PARA_IA.md` autossuficiente, todos correspondentes ao mesmo HEAD. Validar `git bundle verify`, `git apply --check` em base limpa e integridade/comparação do ZIP; aguardar aprovação antes de seguir.
 
 ## 12. Próxima tarefa recomendada
-**Próxima tarefa recomendada:** cadastro e edição completos de alunos, aproveitando `BaseField`, `BaseSelect`, `BaseTextarea` e `ColorPicker`, bem como `validateStudentForm`, `previewStudent` e `saveStudent`. Os testes técnicos da Tarefa 6 foram reportados como aprovados. QA visual/manual de toda a Etapa 3 fica para a responsável no fechamento.
+**Pausa e reativação na interface** (item 8 da seção 8), somente após a aprovação da entrega da Tarefa 7. A lógica (`previewPause`, `previewResume`, `pauseStudent`, `resumeStudent`) já existe. QA visual/manual de toda a Etapa 3 fica para a responsável no fechamento.
 
 Sequência restante (a Etapa 3 **não está concluída**):
-1. ~~Tela de listagem, busca e filtros (item 7)~~ **feito** (seção 14).
-2. Cadastro e edição completos, com dados pessoais, links individuais, cor, valor, programação semanal, prévia e salvamento (itens 9 e 10).
+1. ~~Tela de listagem, busca e filtros~~ **feito** (seção 14).
+2. ~~Cadastro e edição completos~~ **feito** (seção 15).
 3. Pausa e reativação (item 8).
 4. Perfil com visão geral e calendário (itens 11 e 12).
 5. Integração com Home, Calendário e indicadores (item 13).
@@ -148,3 +148,25 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - QA visual, responsivo, de teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 - Busca, filtro e ordenação voltam ao padrão ao sair da tela; persistir esses controles não é requisito definido até aqui.
 - Cadastro, perfil e edição continuam temporários; pausa e reativação têm lógica de domínio/store, mas ainda não têm interface. **A Etapa 3 não está concluída.**
+
+## 15. Tarefa 7: cadastro e edição de alunos
+**Conferência inicial (22/12/2026):** bundle, ZIP, patch e contexto correspondiam a `5751da4`; no GitHub, `main` em `b2d9c18` e a branch `etapa-03-alunos` ausente (`git ls-remote`). Nenhuma escrita remota.
+
+**Implementado**
+- `features/students/StudentForm.vue` (compartilhado), usado por `StudentCreateView` e `StudentEditView`.
+- `features/students/useStudentForm.ts` (estado, prévia, salvamento único) e `StudentPreview.vue`.
+- `domain/studentForm.ts`: carga do aluno (`openSlots`), validação da data da mudança, `ScheduleApply`.
+- `features/students/labels.ts`; estilo `:disabled` em `BaseButton`.
+- Correção em `domain/studentPlan.ts` (commit `ae9b012`): período alterado junto com mudança futura de horários deixava aulas fora do período.
+
+**Validação** (Node 22, `npm ci` sem alterar o lockfile)
+- Antes: lint, typecheck, build e 465 testes (24 arquivos).
+- Depois: lint, typecheck, build e 507 testes (27 arquivos); testes também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- Chromium automatizado (cadastro, erros, conflito, duplo clique, edição com data; 375, 768, 1024 e 1440 px sem rolagem horizontal; console sem erros). Não substitui o QA manual.
+
+**Limitações e pendências (decidir antes de mudar regra)**
+- Aulas e conflitos só são calculados 90 dias à frente. Aluno ou mudança que começa depois disso não é verificado no salvamento, e `extendHorizon` ignora sem aviso quem entrar em conflito.
+- Aluno pausado: nada é gerado, então conflitos (inclusive entre os próprios horários) só aparecem na reativação.
+- Aula futura protegida (com relatório) permanece no horário antigo; se o horário muda, o mesmo dia ganha também a aula nova. O mesmo vale para aulas canceladas futuras quando o horário muda.
+- O início de um horário aceita qualquer minuto (regra atual do domínio); só a duração é de 30 em 30. Confirmar se o início também deve ser.
+- Sair do formulário não pede confirmação para descartar alterações.

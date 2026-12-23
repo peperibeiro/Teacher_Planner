@@ -91,16 +91,17 @@ Não iniciar uma etapa futura antes de concluir a atual.
 - Mocks de seis alunos.
 - Paleta de aluno ajustada nos seis tons autorizados; Violet, Slate, tons `*-soft` e primária preservados.
 - Calendário mensal compacto: indicadores com iniciais (até dois por dia e `+N` para excedentes), nomes no `aria-label`.
+- Cadastro e edição completos (Tarefa 7): `features/students/{StudentForm,StudentPreview}.vue`, `useStudentForm.ts`, `domain/studentForm.ts`. Fluxo: preencher → "Ver prévia" → salvar (bloqueado em conflito; qualquer alteração descarta a prévia) → volta à listagem. A edição carrega `openSlots` e usa `ScheduleApply` (hoje ou a partir de uma data).
+- Correção de domínio (Tarefa 7): se o período da programação muda junto com os horários, a reconciliação parte de hoje.
 - Componentes reutilizáveis: `BaseField`, `BaseSelect`, `BaseTextarea`, `FieldError`, `ColorPicker` e `colorUsage`.
 - Rotas: `/alunos`, `/alunos/novo`, `/alunos/:id`, `/alunos/:id/editar`; menu ativo nas subrotas; mensagem para ID inexistente.
 - Listagem de alunos: busca instantânea sem diferenciar acentos/maiúsculas, filtros Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartões, valores por aula, programação semanal e estados vazio/sem resultado/carregamento/erro.
 
 ### Ainda pendente na Etapa 3
-1. Formulário completo de cadastro e edição (dados pessoais, nível, cor, preço, links individuais, programação semanal, datas, política de ausência, prévia de geração/conflitos e salvamento).
-2. Interface de pausa e reativação usando `previewPause`, `previewResume`, `pauseStudent` e `resumeStudent` existentes.
-3. Perfil individual com visão geral, links, estatísticas e calendário próprio.
-4. Integração/regressão completa entre alunos, Home e Calendário.
-5. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
+1. Interface de pausa e reativação usando `previewPause`, `previewResume`, `pauseStudent` e `resumeStudent` existentes.
+2. Perfil individual com visão geral, links, estatísticas e calendário próprio.
+3. Integração/regressão completa entre alunos, Home e Calendário.
+4. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 
 Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de aceite.
 
@@ -110,19 +111,20 @@ Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de 
 - Busca, filtro e ordenação são estado local da tela e voltam ao padrão ao sair. Persistência desses controles não foi definida como requisito.
 
 ## 7. Validação técnica conhecida
+Executada na Tarefa 7 (22/12/2026, Node 22.24, `npm ci` sem alterar o lockfile):
+- Antes das mudanças: lint, typecheck, build e 465/465 testes (24 arquivos).
+- Depois: `npm run lint`, `npm run typecheck`, `npm run build` sem erros; `npm test` 507/507 (27 arquivos), também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- Chromium automatizado: cadastro, validação, conflito, duplo clique, edição com data efetiva; 375, 768, 1024 e 1440 px sem rolagem horizontal; console sem erros.
 
-O relatório do implementador da Tarefa 6 informou:
-- `npm ci`: concluído sem alterar o lockfile.
-- `npm run lint`: passou.
-- `npm run typecheck`: passou.
-- `npm test`: 465/465 testes passaram (24 arquivos), contra 437 antes da Tarefa 6.
-- Testes também passaram com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
-- `npm run build`: passou.
-- Chromium automatizado: busca, filtros, combinação, limpar, ordenação e navegação para perfil/edição; 375, 768, 1024 e 1440 px sem rolagem horizontal.
+Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é testada pelo composable `useStudentForm`. O QA visual/manual completo permanece com a responsável no fechamento da Etapa 3.
 
-Esses resultados foram reportados pela IA que implementou a Tarefa 6. Não foram rerodados independentemente durante a reconstrução do histórico incluída nesta exportação. Não alegar execução própria sem repetir os comandos.
-
-O QA visual/manual completo permanece com a responsável no fechamento da Etapa 3; não deve bloquear cada tarefa de implementação.
+### Limitações conhecidas (não mudar regra sem confirmar)
+- Aulas e conflitos cobrem só os próximos 90 dias; `extendHorizon` ignora sem aviso alunos que entrariam em conflito.
+- Aluno pausado: conflitos só são verificados na reativação.
+- Aula futura protegida ou cancelada permanece no horário antigo; ao mudar o horário, o mesmo dia ganha também a aula nova.
+- O início de um horário aceita qualquer minuto; só a duração é restrita a múltiplos de 30.
+- O formulário não pede confirmação ao descartar alterações.
+- Depois de salvar, volta à listagem porque o perfil ainda é temporário.
 
 ## 8. Histórico Git e reconstrução
 
@@ -134,19 +136,12 @@ Como os objetos dos commits pós-`33c5ce7` não estavam no bundle original e nã
 
 Esses commits são novos commits de reconstrução; não representam nem recriam os hashes históricos ausentes. Consulte `git log` e o bundle para o histórico efetivamente transportado. Nenhum push ou merge foi feito.
 
-Na última auditoria remota reportada, `main` estava em `b2d9c18`, e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
+A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e o commit de documentação que é o HEAD desta exportação.
+
+Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 
 ## 9. Próxima tarefa recomendada
-
-Implementar cadastro e edição completos de alunos, em entregas delimitadas se necessário. Reutilizar:
-- `validateStudentForm` em `src/domain/studentValidation.ts`;
-- `previewStudent` e `saveStudent` na store;
-- `BaseField`, `BaseSelect`, `BaseTextarea`, `ColorPicker`, `FieldError`;
-- `openSlots` e funções de recorrência para pré-carregar/editar programação corretamente.
-
-O cadastro/edição deve incluir dados pessoais, nível, cor, valor em reais convertido para centavos, links Meet/Drive individuais, horários recorrentes, datas de vigência, política de ausência, prévia de aulas/conflitos e salvamento seguro contra envio duplicado.
-
-Não implementar pausa/reativação ou perfil completo no mesmo prompt, a menos que a tarefa específica autorize.
+Pausa e reativação na interface, **somente depois que a responsável aprovar a Tarefa 7**. Reutilizar `previewPause`, `previewResume`, `pauseStudent`, `resumeStudent` e `BaseDrawer`; ver seções 8 (item 8) e 13 de `docs/ETAPA_03_HANDOFF.md`. Não implementar o perfil completo junto, salvo autorização.
 
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 
