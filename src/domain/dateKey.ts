@@ -27,3 +27,6 @@ export function weekdayOfKey(key: DateKey): number {
 
 export const maxKey = (a: DateKey, b: DateKey) => (a >= b ? a : b)
 export const minKey = (a: DateKey, b: DateKey) => (a <= b ? a : b)
+
+/** "2027-01-04" -> "04/01/2027". */
+export const formatKeyBr = (key: DateKey): string => key.split('-').reverse().join('/')

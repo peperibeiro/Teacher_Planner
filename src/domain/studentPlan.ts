@@ -16,6 +16,9 @@ export interface PlanContext {
 
 export type ScheduleApply = { mode: 'from_now' } | { mode: 'from_date'; date: DateKey }
 
+/** Motivo pelo qual uma pausa ou reativação não pode ser feita agora. */
+export type PlanBlock = 'already_paused' | 'already_active'
+
 export interface StudentPlan extends ReconcilePlan {
   student: Student
   conflicts: Conflict[]
@@ -25,6 +28,17 @@ export interface StudentPlan extends ReconcilePlan {
   scheduleChanged: boolean
   /** Data a partir da qual a mudança vale. */
   effectiveFrom: DateKey
+  /** Preenchido quando a ação não se aplica à situação atual do aluno (então `ok` é falso e nada muda). */
+  blocked?: PlanBlock
+}
+
+const blockedPlan = (student: Student, blocked: PlanBlock, effectiveFrom: DateKey): StudentPlan =>
+  ({ toCreate: [], toRemove: [], preserved: [], student, conflicts: [], ok: false, isNew: false, scheduleChanged: false, effectiveFrom, blocked })
+
+function findStudent(ctx: PlanContext, id: string): Student {
+  const found = ctx.students.find((s) => s.id === id)
+  if (!found) throw new Error(`Aluno não encontrado: ${id}`)
+  return found
 }
 
 /** Gera um índice de aulas ativas a partir de uma lista (para a store e para testes). */
@@ -70,8 +84,9 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
 
 /** Pausa a partir de `fromKey`: remove só aulas futuras elegíveis; o restante do histórico é preservado. */
 export function planPause(ctx: PlanContext, id: string, fromKey: DateKey): StudentPlan {
-  const old = ctx.students.find((s) => s.id === id)!
+  const old = findStudent(ctx, id)
   const from = maxKey(fromKey, dayKey(ctx.now))
+  if (old.status === 'paused') return blockedPlan(old, 'already_paused', from)
   const student: Student = { ...old, status: 'paused', pauses: [...old.pauses, { from }] }
   const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom: from })
   return withConflicts(ctx, student, { ...plan, toCreate: [] }, { isNew: false, scheduleChanged: false, effectiveFrom: from })
@@ -79,8 +94,9 @@ export function planPause(ctx: PlanContext, id: string, fromKey: DateKey): Stude
 
 /** Reativa a partir de `returnKey`: usa a programação cadastrada e verifica conflitos antes de confirmar. */
 export function planResume(ctx: PlanContext, id: string, returnKey: DateKey): StudentPlan {
-  const old = ctx.students.find((s) => s.id === id)!
+  const old = findStudent(ctx, id)
   const back = maxKey(returnKey, dayKey(ctx.now))
+  if (old.status === 'active') return blockedPlan(old, 'already_active', back)
   const pauses = old.pauses.flatMap((p) => {
     if (p.to !== undefined) return [p]
     return p.from >= back ? [] : [{ from: p.from, to: addDaysKey(back, -1) }]

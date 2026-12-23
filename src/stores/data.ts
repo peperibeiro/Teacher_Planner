@@ -52,7 +52,11 @@ export const useDataStore = defineStore('data', () => {
   }
   const previewPause = (id: string, from: DateKey) => planPause(planContext(), id, from)
   const previewResume = (id: string, back: DateKey) => planResume(planContext(), id, back)
-  function pauseStudent(id: string, from: DateKey): StudentPlan { const plan = planPause(planContext(), id, from); commit(plan); return plan }
+  function pauseStudent(id: string, from: DateKey): StudentPlan {
+    const plan = planPause(planContext(), id, from)
+    if (plan.ok) commit(plan) // aluno já pausado: nada muda
+    return plan
+  }
   function resumeStudent(id: string, back: DateKey): StudentPlan {
     const plan = planResume(planContext(), id, back)
     if (plan.ok) commit(plan)

@@ -322,7 +322,7 @@ describe('reativação', () => {
     const lessons = [...data.lessons]
     const student = data.studentsById.maria
 
-    expect(data.resumeStudent('maria', '2027-02-01')).toMatchObject({ ok: true, toCreate: [], toRemove: [] })
+    expect(data.resumeStudent('maria', '2027-02-01')).toMatchObject({ ok: false, blocked: 'already_active', toCreate: [], toRemove: [] })
     data.extendHorizon()
 
     expect(data.lessons).toEqual(lessons)

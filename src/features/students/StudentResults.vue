@@ -9,7 +9,7 @@ import StudentCard from './StudentCard.vue'
 
 /** `students` é o resultado filtrado; `total` é o número de alunos cadastrados. */
 defineProps<{ students: readonly Student[]; total: number; today: DateKey }>()
-defineEmits<{ clear: [] }>()
+defineEmits<{ clear: []; pause: [id: string]; resume: [id: string] }>()
 </script>
 
 <template>
@@ -28,7 +28,7 @@ defineEmits<{ clear: [] }>()
       </EmptyState>
     </BaseCard>
     <ul v-else class="grid">
-      <li v-for="s in students" :key="s.id"><StudentCard :student="s" :today="today" /></li>
+      <li v-for="s in students" :key="s.id"><StudentCard :student="s" :today="today" @pause="$emit('pause', $event)" @resume="$emit('resume', $event)" /></li>
     </ul>
   </template>
 </template>

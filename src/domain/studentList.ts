@@ -31,12 +31,13 @@ export function weeklyPlan(student: Student, today: DateKey): { lines: string[];
   const { startDate, endDate, slots } = student.schedule
   const notes: string[] = []
 
-  if (student.status === 'paused') {
-    const from = student.pauses.find((p) => p.to === undefined)?.from
-    if (from && from > today) notes.push(`Pausa a partir de ${brDate(from)}`)
-  } else {
-    const pause = student.pauses.find((p) => p.to !== undefined && p.from <= today && p.to >= today)
-    if (pause?.to) notes.push(`Retorna em ${brDate(addDaysKey(pause.to, 1))}`)
+  // Pausa e retorno só valem a partir de uma data: a lista mostra a data enquanto ainda não chegou.
+  const open = student.pauses.find((p) => p.to === undefined)
+  if (student.status === 'paused' && open && open.from > today) notes.push(`Pausa programada para ${brDate(open.from)}`)
+  for (const p of student.pauses) {
+    if (p.to === undefined || p.to < today) continue
+    if (p.from > today) notes.push(`Pausa programada para ${brDate(p.from)}`)
+    notes.push(`Retorno programado para ${brDate(addDaysKey(p.to, 1))}`)
   }
 
   if (endDate && endDate < today) return { lines: [], notes: [...notes, `Programação encerrada em ${brDate(endDate)}`] }

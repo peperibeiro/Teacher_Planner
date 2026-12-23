@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleCheck, CirclePause, Pencil, User } from '@lucide/vue'
+import { CircleCheck, CirclePause, Pause, Pencil, Play, User } from '@lucide/vue'
 import { computed, useId } from 'vue'
 import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
@@ -12,6 +12,7 @@ import type { Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 
 const props = defineProps<{ student: Student; today: DateKey }>()
+defineEmits<{ pause: [id: string]; resume: [id: string] }>()
 const nameId = useId()
 const color = computed(() => colorOf(props.student.colorKey))
 const plan = computed(() => weeklyPlan(props.student, props.today))
@@ -52,6 +53,12 @@ const paused = computed(() => props.student.status === 'paused')
       </BaseButton>
       <BaseButton variant="ghost" :to="{ name: 'student-edit', params: { id: student.id } }" :aria-label="`Editar ${student.name}`">
         <Pencil :size="18" aria-hidden="true" />Editar
+      </BaseButton>
+      <BaseButton v-if="!paused" variant="ghost" :aria-label="`Pausar ${student.name}`" @click="$emit('pause', student.id)">
+        <Pause :size="18" aria-hidden="true" />Pausar
+      </BaseButton>
+      <BaseButton v-else variant="ghost" :aria-label="`Reativar ${student.name}`" @click="$emit('resume', student.id)">
+        <Play :size="18" aria-hidden="true" />Reativar
       </BaseButton>
     </div>
   </BaseCard>
