@@ -81,7 +81,7 @@ Cada tarefa deve terminar com `typecheck`, testes pertinentes e commit próprio.
    - Id inexistente: `features/students/StudentRoute.vue` (base de perfil e edição) espera os dados e mostra "Aluno não encontrado" com link para `/alunos`; `findStudent` ignora chaves herdadas como `constructor`.
    - **Temporárias, a substituir:** `views/Student{Create,Detail,Edit}View.vue`. `StudentsView` continua provisória, com um link "Cadastrar aluno".
    - Endereços que não casam com nenhuma rota continuam sem página própria (já era assim).
-7. **Lista de alunos:** busca por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartão (avatar com cor+iniciais, nível, status, resumo de dias via `summarizeSlots`, valor), ações abrir/editar/pausar/reativar, estados vazio, sem resultado, carregando e erro (`DataState`).
+7. **Lista de alunos (feita na Tarefa 6, ver seção 14; pausar/reativar ficaram para o item 8):** busca por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartão (avatar com cor+iniciais, nível, status, resumo de dias via `summarizeSlots`, valor), ações abrir/editar/pausar/reativar, estados vazio, sem resultado, carregando e erro (`DataState`).
 8. **Diálogos de pausa e reativação** (use `BaseDrawer`): data efetiva/retorno, informar quantas aulas serão removidas e quantas preservadas (`previewPause/previewResume`), bloquear reativação com conflito.
 9. **Formulário (parte 1):** informações pessoais (nível com sugestões Beginner…Advanced mas texto livre), cor, valor em reais, links Meet/Drive, com `validateStudentForm`; campos empilhados no celular.
 10. **Formulário (parte 2):** editor de horários (vários por dia; duração em múltiplos de 30), data inicial/final, política de falta, **prévia** (contagem, datas, dias/horários) com avisos de conflito, botão de salvar bloqueado em conflito, confirmação indicando quantas aulas serão criadas e, na edição, o modo `from_now`/`from_date`. Pré-carregar a edição com `openSlots` (ver item 1 da seção 10).
@@ -118,7 +118,7 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 **Antes de seguir:** rodar `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` e `npm run build`. Em 2026-12-22 nenhum foi executado (instalação de pacotes indisponível no ambiente). Conferir também no navegador.
 
 Sequência restante (a Etapa 3 **não está concluída**):
-1. Tela de listagem, busca e filtros (item 7).
+1. ~~Tela de listagem, busca e filtros (item 7)~~ **feito** (seção 14).
 2. Cadastro e edição, com programação semanal e prévia (itens 9 e 10).
 3. Pausa e reativação (item 8).
 4. Perfil com visão geral e calendário (itens 11 e 12).
@@ -129,3 +129,22 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - Pausar define `status: paused` na hora, mesmo com data futura (as aulas seguem até lá). A tela deve mostrar "pausa a partir de <data>".
 - Reativar com retorno futuro define `active` na hora; a tela deve mostrar a data de retorno.
 - Pausar um aluno já pausado acrescenta outro intervalo aberto; reativar um já ativo não muda a data de retorno. A interface deve oferecer "Pausar" só para ativos e "Reativar" só para pausados.
+
+## 14. Tarefa 6: listagem, busca e filtros de alunos
+**Base de trabalho:** ZIP com a reconstrução do código (sem `.git`). Em consulta ao GitHub nesta tarefa, `main` estava em `b2d9c18` e não havia a branch `etapa-03-alunos`; `33c5ce7` e `af7e6e4` não foram encontrados. **Sem commits, patch desde `33c5ce7` nem bundle:** é preciso um Git bundle atualizado.
+
+**Implementado**
+- `views/StudentsView.vue`: título, cadastro, busca instantânea por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A; carregando e erro via `DataState`.
+- `features/students/{StudentCard,StudentResults}.vue`: cartões, lista vazia e busca sem resultado.
+- `domain/studentList.ts`: busca, filtro, ordenação estável e resumo da programação (`weeklyPlan`).
+- `BaseButton` ganhou `to` (link interno).
+
+**Validação** (Node 22, `npm ci` sem alterar o lockfile)
+- Antes das mudanças: lint, typecheck, build e 437 testes (22 arquivos) sem erros. Substitui as pendências de validação npm das seções 7, 8 e 12.
+- Depois: lint, typecheck, build e 465 testes (24 arquivos) sem erros; testes também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- Chromium automatizado: busca, filtro, combinação, limpar, ordenação e navegação para perfil e edição; 375, 768, 1024 e 1440 px sem rolagem horizontal.
+
+**Pendências**
+- QA visual e de acessibilidade pela responsável ao final da Etapa 3.
+- Busca, filtro e ordenação voltam ao padrão ao sair da tela.
+- Cadastro, perfil e edição continuam temporários; pausa e reativação não foram iniciadas. **A Etapa 3 não está concluída.**

@@ -1,0 +1,57 @@
+// Regras da listagem de alunos: busca, filtro, ordenação e resumo da programação. Funções puras.
+import { addDaysKey, type DateKey } from './dateKey'
+import { openSlots, slotKey, summarizeSlots } from './schedule'
+import type { ScheduleSlot, Student, StudentStatus } from './types'
+
+export type StatusFilter = 'all' | StudentStatus
+export type NameOrder = 'asc' | 'desc'
+export interface StudentListOptions { query: string; status: StatusFilter; order: NameOrder }
+
+/** Minúsculas, sem acentos e com espaços simples, só para comparação. */
+export const normalizeName = (text: string): string =>
+  text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
+
+const collator = new Intl.Collator('pt-BR', { sensitivity: 'base' })
+
+/** Devolve uma nova lista; nomes equivalentes mantêm a ordem original nos dois sentidos. */
+export function listStudents(students: readonly Student[], { query, status, order }: StudentListOptions): Student[] {
+  const wanted = normalizeName(query)
+  const sign = order === 'asc' ? 1 : -1
+  return students
+    .filter((s) => (status === 'all' || s.status === status) && normalizeName(s.name).includes(wanted))
+    .sort((a, b) => sign * collator.compare(a.name.trim(), b.name.trim()))
+}
+
+const brDate = (key: DateKey) => key.split('-').reverse().join('/')
+const inForce = (s: ScheduleSlot, day: DateKey) => (!s.validFrom || s.validFrom <= day) && (!s.validUntil || s.validUntil >= day)
+const signature = (slots: readonly ScheduleSlot[]) => slots.map(slotKey).sort().join()
+
+/** Horários que valem hoje (ou no início, se ainda não começou), mais avisos de mudança, início, fim e pausa. */
+export function weeklyPlan(student: Student, today: DateKey): { lines: string[]; notes: string[] } {
+  const { startDate, endDate, slots } = student.schedule
+  const notes: string[] = []
+
+  if (student.status === 'paused') {
+    const from = student.pauses.find((p) => p.to === undefined)?.from
+    if (from && from > today) notes.push(`Pausa a partir de ${brDate(from)}`)
+  } else {
+    const pause = student.pauses.find((p) => p.to !== undefined && p.from <= today && p.to >= today)
+    if (pause?.to) notes.push(`Retorna em ${brDate(addDaysKey(pause.to, 1))}`)
+  }
+
+  if (endDate && endDate < today) return { lines: [], notes: [...notes, `Programação encerrada em ${brDate(endDate)}`] }
+
+  const day = startDate > today ? startDate : today
+  if (startDate > today) notes.push(`Começa em ${brDate(startDate)}`)
+  if (endDate) notes.push(`Termina em ${brDate(endDate)}`)
+
+  const current = slots.filter((s) => inForce(s, day))
+  if (signature(current) !== signature(openSlots(student.schedule))) {
+    const changes = [
+      ...slots.flatMap((s) => (s.validFrom && s.validFrom > day ? [s.validFrom] : [])),
+      ...current.flatMap((s) => (s.validUntil ? [addDaysKey(s.validUntil, 1)] : [])),
+    ].sort()
+    if (changes[0]) notes.push(`Horários mudam em ${brDate(changes[0])}`)
+  }
+  return { lines: current.length ? summarizeSlots(current).split(' | ') : [], notes }
+}
