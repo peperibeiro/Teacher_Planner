@@ -50,3 +50,4 @@
 | 2026-12-22 | Cadastro e edição só salvam a partir de uma prévia; qualquer alteração no formulário descarta a prévia | Salvar apenas o que foi mostrado |
 | 2026-12-22 | Depois de salvar, o formulário volta para a listagem de alunos | O perfil ainda é uma tela temporária; rever quando o perfil existir |
 | 2026-12-22 | A data da mudança só é perguntada na edição, quando os horários mudaram ou há mudança pendente; "a partir de hoje" não envia data | Mesmos horários sem data preservam a mudança pendente |
+| 2026-12-22 | Sair de um formulário de aluno com alterações pede confirmação; fechar ou Esc equivalem a continuar editando; atualizar ou fechar a página usa o aviso nativo | Evitar perda acidental do preenchido |

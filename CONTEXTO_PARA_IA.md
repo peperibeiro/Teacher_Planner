@@ -92,6 +92,7 @@ Não iniciar uma etapa futura antes de concluir a atual.
 - Paleta de aluno ajustada nos seis tons autorizados; Violet, Slate, tons `*-soft` e primária preservados.
 - Calendário mensal compacto: indicadores com iniciais (até dois por dia e `+N` para excedentes), nomes no `aria-label`.
 - Cadastro e edição completos (Tarefa 7): `features/students/{StudentForm,StudentPreview}.vue`, `useStudentForm.ts`, `domain/studentForm.ts`. Fluxo: preencher → "Ver prévia" → salvar (bloqueado em conflito; qualquer alteração descarta a prévia) → volta à listagem. A edição carrega `openSlots` e usa `ScheduleApply` (hoje ou a partir de uma data).
+- Descarte seguro (Tarefa 7.1): confirmação "Continuar editando" / "Descartar alterações" ao sair com alterações (`features/students/{leaveGuard,useLeaveProtection}.ts`, `LeaveDialog.vue`) e aviso nativo ao atualizar/fechar. Ver seção 16 do handoff.
 - Correção de domínio (Tarefa 7): se o período da programação muda junto com os horários, a reconciliação parte de hoje.
 - Componentes reutilizáveis: `BaseField`, `BaseSelect`, `BaseTextarea`, `FieldError`, `ColorPicker` e `colorUsage`.
 - Rotas: `/alunos`, `/alunos/novo`, `/alunos/:id`, `/alunos/:id/editar`; menu ativo nas subrotas; mensagem para ID inexistente.
@@ -111,10 +112,11 @@ Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de 
 - Busca, filtro e ordenação são estado local da tela e voltam ao padrão ao sair. Persistência desses controles não foi definida como requisito.
 
 ## 7. Validação técnica conhecida
-Executada na Tarefa 7 (22/12/2026, Node 22.24, `npm ci` sem alterar o lockfile):
-- Antes das mudanças: lint, typecheck, build e 465/465 testes (24 arquivos).
-- Depois: `npm run lint`, `npm run typecheck`, `npm run build` sem erros; `npm test` 507/507 (27 arquivos), também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
-- Chromium automatizado: cadastro, validação, conflito, duplo clique, edição com data efetiva; 375, 768, 1024 e 1440 px sem rolagem horizontal; console sem erros.
+Executada na Tarefa 7.1 (22/12/2026, Node 22.24, sem alterar o lockfile):
+- Antes da Tarefa 7: 465 testes; depois dela: 507 (27 arquivos).
+- Depois da 7.1: `npm run lint`, `npm run typecheck`, `npm run build` sem erros; `npm test` 535/535 (28 arquivos), também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- Chromium automatizado (7.1): cancelar, menu, voltar, recarregar, teclado, foco, menu "Mais" no celular e saída após salvar.
+- Chromium automatizado (7): cadastro, validação, conflito, duplo clique, edição com data efetiva; 375, 768, 1024 e 1440 px sem rolagem horizontal; console sem erros.
 
 Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é testada pelo composable `useStudentForm`. O QA visual/manual completo permanece com a responsável no fechamento da Etapa 3.
 
@@ -123,7 +125,7 @@ Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é t
 - Aluno pausado: conflitos só são verificados na reativação.
 - Aula futura protegida ou cancelada permanece no horário antigo; ao mudar o horário, o mesmo dia ganha também a aula nova.
 - O início de um horário aceita qualquer minuto; só a duração é restrita a múltiplos de 30.
-- O formulário não pede confirmação ao descartar alterações.
+- O aviso nativo ao atualizar/fechar pode não aparecer em alguns navegadores (iPhone/iPad); não testado em aparelho real.
 - Depois de salvar, volta à listagem porque o perfil ainda é temporário.
 
 ## 8. Histórico Git e reconstrução
@@ -136,12 +138,12 @@ Como os objetos dos commits pós-`33c5ce7` não estavam no bundle original e nã
 
 Esses commits são novos commits de reconstrução; não representam nem recriam os hashes históricos ausentes. Consulte `git log` e o bundle para o histórico efetivamente transportado. Nenhum push ou merge foi feito.
 
-A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e o commit de documentação que é o HEAD desta exportação.
+A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 é o commit seguinte, HEAD desta exportação.
 
 Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 
 ## 9. Próxima tarefa recomendada
-Pausa e reativação na interface, **somente depois que a responsável aprovar a Tarefa 7**. Reutilizar `previewPause`, `previewResume`, `pauseStudent`, `resumeStudent` e `BaseDrawer`; ver seções 8 (item 8) e 13 de `docs/ETAPA_03_HANDOFF.md`. Não implementar o perfil completo junto, salvo autorização.
+Pausa e reativação na interface, **somente depois que a responsável aprovar a Tarefa 7.1**. Reutilizar `previewPause`, `previewResume`, `pauseStudent`, `resumeStudent` e `BaseDrawer`; ver seções 8 (item 8) e 13 de `docs/ETAPA_03_HANDOFF.md`. Não implementar o perfil completo junto, salvo autorização.
 
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 

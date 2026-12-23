@@ -115,7 +115,7 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 - Toda entrega deve acompanhar projeto completo ZIP, Git bundle, patch único consolidado e `CONTEXTO_PARA_IA.md` autossuficiente, todos correspondentes ao mesmo HEAD. Validar `git bundle verify`, `git apply --check` em base limpa e integridade/comparação do ZIP; aguardar aprovação antes de seguir.
 
 ## 12. Próxima tarefa recomendada
-**Pausa e reativação na interface** (item 8 da seção 8), somente após a aprovação da entrega da Tarefa 7. A lógica (`previewPause`, `previewResume`, `pauseStudent`, `resumeStudent`) já existe. QA visual/manual de toda a Etapa 3 fica para a responsável no fechamento.
+**Pausa e reativação na interface** (item 8 da seção 8), somente após a aprovação da entrega da Tarefa 7.1. A lógica (`previewPause`, `previewResume`, `pauseStudent`, `resumeStudent`) já existe. QA visual/manual de toda a Etapa 3 fica para a responsável no fechamento.
 
 Sequência restante (a Etapa 3 **não está concluída**):
 1. ~~Tela de listagem, busca e filtros~~ **feito** (seção 14).
@@ -169,4 +169,21 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - Aluno pausado: nada é gerado, então conflitos (inclusive entre os próprios horários) só aparecem na reativação.
 - Aula futura protegida (com relatório) permanece no horário antigo; se o horário muda, o mesmo dia ganha também a aula nova. O mesmo vale para aulas canceladas futuras quando o horário muda.
 - O início de um horário aceita qualquer minuto (regra atual do domínio); só a duração é de 30 em 30. Confirmar se o início também deve ser.
-- Sair do formulário não pede confirmação para descartar alterações.
+- ~~Sair do formulário não pede confirmação~~ resolvido na Tarefa 7.1 (seção 16).
+
+## 16. Tarefa 7.1: descarte seguro de alterações
+**Conferência inicial (22/12/2026):** repositório local e os quatro entregáveis da Tarefa 7 em `3c6a27f`; os anexos originais da conversa eram anteriores (`5751da4`). No GitHub, `main` em `b2d9c18` e `etapa-03-alunos` ausente.
+
+**Comportamento**
+- Há alteração quando o preenchido difere do carregado ao abrir ou do último salvamento (`formSnapshot`, em `domain/studentForm.ts`). Ordem dos horários não conta; data da mudança só conta enquanto é usada.
+- Cancelar, links, menu, voltar/avançar do navegador e troca de aluno na mesma rota passam por uma única confirmação (`leaveGuard.ts`, `useLeaveProtection.ts`, `LeaveDialog.vue` sobre `BaseDrawer`). Fechar, Esc ou clicar fora continuam a edição.
+- Atualizar ou fechar a página usa o aviso nativo (`beforeunload`).
+- Depois de salvar não há aviso. Se o salvamento falha, os dados e a proteção permanecem.
+- Correção em `BaseDrawer`: Shift+Tab a partir do painel escapava do diálogo (vale para todos os painéis).
+
+**Validação**
+- `npm run lint`, `typecheck` e `build` sem erros; `npm test` 535/535 (28 arquivos), também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- Chromium automatizado (script temporário, fora do repositório): cancelar, menu, voltar, recarregar, teclado, foco, menu "Mais" em 375 px, saída após salvar; console sem erros. A ligação dos guards ao componente só é coberta por essa verificação, pois os testes não têm DOM.
+
+**Limitações**
+- O texto do aviso nativo é do navegador. Alguns navegadores, em especial no iPhone/iPad, podem não mostrá-lo; não testado em aparelho real.

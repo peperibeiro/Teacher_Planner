@@ -2,7 +2,7 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import {
-  applyOf, asksApplyDate, emptyForm, formFromStudent, pendingChangeDate, slotsChanged, validateForm,
+  applyOf, asksApplyDate, emptyForm, formFromStudent, formSnapshot, pendingChangeDate, slotsChanged, validateForm,
   type StudentFormState,
 } from '@/domain/studentForm'
 import type { StudentPlan } from '@/domain/studentPlan'
@@ -39,6 +39,11 @@ export function useStudentForm(student?: Student) {
   const pendingDate = computed(() => (student ? pendingChangeDate(student, today.value) : undefined))
   const changedSlots = computed(() => !!student && slotsChanged(form.slots, student))
 
+  // Referência do que já está guardado: o carregado ao abrir e, depois, o que foi salvo.
+  const snapshot = () => formSnapshot(form, student, today.value)
+  const baseline = ref(snapshot())
+  const isDirty = computed(() => snapshot() !== baseline.value)
+
   // Qualquer alteração invalida a prévia: só se salva o que foi mostrado.
   watch(form, () => { plan.value = null }, { deep: true, flush: 'sync' })
 
@@ -63,8 +68,9 @@ export function useStudentForm(student?: Student) {
       return null
     }
     savedId.value = result.student.id
+    baseline.value = snapshot()
     return savedId.value
   }
 
-  return { form, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots }
+  return { form, isDirty, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots }
 }

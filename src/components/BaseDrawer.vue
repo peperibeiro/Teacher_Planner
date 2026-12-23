@@ -29,7 +29,8 @@ function onKey(e: KeyboardEvent) {
   if (items.length === 0) return
   const first = items[0]!, last = items[items.length - 1]!
   if (!panel.value.contains(document.activeElement)) { e.preventDefault(); first.focus(); return }
-  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+  // O painel recebe o foco ao abrir: Shift+Tab a partir dele também volta para o último item.
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.value)) { e.preventDefault(); last.focus() }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
 }
 </script>

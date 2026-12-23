@@ -19,15 +19,18 @@ import type { Student } from '@/domain/types'
 import { studentColors } from '@/mocks/demo'
 import { useDataStore } from '@/stores/data'
 import { absenceLabels } from './labels'
+import LeaveDialog from './LeaveDialog.vue'
 import StudentPreview from './StudentPreview.vue'
+import { useLeaveProtection } from './useLeaveProtection'
 import { useStudentForm } from './useStudentForm'
 
 const props = defineProps<{ student?: Student }>()
 const data = useDataStore()
 const router = useRouter()
 const {
-  form, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots,
+  form, isDirty, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots,
 } = useStudentForm(props.student)
+const leave = useLeaveProtection(() => isDirty.value)
 
 const id = useId()
 const root = ref<HTMLFormElement>()
@@ -143,6 +146,7 @@ const back = computed(() => (props.student ? { name: 'student-detail', params: {
       </div>
     </BaseCard>
   </form>
+  <LeaveDialog :open="leave.open.value" @keep="leave.keepEditing" @discard="leave.discard" />
 </template>
 
 <style scoped>

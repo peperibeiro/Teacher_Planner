@@ -66,6 +66,20 @@ export function validateForm(form: StudentFormState, colorKeys: readonly string[
   return { errors: all, draft: all.applyDate ? null : draft }
 }
 
+/**
+ * Representação do que foi preenchido, para saber se há algo a perder ao sair. A ordem dos horários não conta,
+ * nem a data da mudança quando ela não é perguntada ou não está sendo usada.
+ */
+export function formSnapshot(form: StudentFormState, student: Student | undefined, today: DateKey): string {
+  const asks = asksApplyDate(form, student, today)
+  return JSON.stringify({
+    ...form,
+    slots: form.slots.map(slotKey).sort(),
+    applyMode: asks ? form.applyMode : 'keep',
+    applyDate: asks && form.applyMode === 'from_date' ? form.applyDate : '',
+  })
+}
+
 /** Campo da linha de horário a que se refere o erro devolvido pela validação. */
 export function slotErrorField(s: SlotInput): 'weekday' | 'startTime' | 'durationMinutes' {
   if (!Number.isInteger(s.weekday) || s.weekday < 1 || s.weekday > 7) return 'weekday'
