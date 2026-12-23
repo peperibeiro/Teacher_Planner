@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
+import FieldError from './FieldError.vue'
 
-defineProps<{ label: string; hint?: string; type?: string; placeholder?: string }>()
+const props = defineProps<{ label: string; hint?: string; error?: string; type?: string; placeholder?: string }>()
 const model = defineModel<string>({ default: '' })
 const id = useId()
+const describedBy = computed(() => [props.hint && `${id}-h`, props.error && `${id}-e`].filter(Boolean).join(' ') || undefined)
 </script>
 
 <template>
   <div class="field">
     <label :for="id">{{ label }}</label>
-    <input :id="id" v-model="model" :type="type ?? 'text'" :placeholder="placeholder" :aria-describedby="hint ? `${id}-h` : undefined" />
+    <input
+      :id="id" v-model="model" :type="type ?? 'text'" :placeholder="placeholder"
+      :aria-invalid="error ? 'true' : undefined" :aria-describedby="describedBy" />
     <p v-if="hint" :id="`${id}-h`" class="muted small">{{ hint }}</p>
+    <FieldError v-if="error" :id="`${id}-e`" :text="error" />
   </div>
 </template>
 
@@ -21,5 +26,6 @@ input {
   width: 100%; min-height: 44px; padding: 0 var(--space-3); font: 16px var(--font-ui);
   color: var(--text); background: var(--surface); border: 1px solid var(--field-border); border-radius: var(--radius-sm);
 }
+input[aria-invalid='true'] { border: 2px solid var(--text); }
 input:focus-visible { box-shadow: var(--focus); }
 </style>

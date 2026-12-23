@@ -7,6 +7,7 @@ import { clock, dayKey, monthGrid, weekDays, type LessonIndex } from '@/domain/c
 import { nowSP } from '@/domain/time'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
+import { dayLabel, dayMarks } from './dayCell'
 
 const props = defineProps<{ selected: Date; today: Date; lessonsByDay: LessonIndex; studentsById: Record<string, Student> }>()
 const emit = defineEmits<{ select: [date: Date] }>()
@@ -17,14 +18,13 @@ watch(() => props.selected, (d) => { if (!isSameMonth(d, viewMonth.value)) viewM
 const title = computed(() => format(viewMonth.value, "MMMM 'de' yyyy", { locale: ptBR }))
 const weekdayNames = weekDays(nowSP()).map((d) => format(d, 'EEEE', { locale: ptBR }).replace('-feira', ''))
 const grid = ref<HTMLElement | null>(null)
-const MAX_DOTS = 4
 const MAX_CHIPS = 2
 const selectedKey = computed(() => dayKey(props.selected))
 const todayKey = computed(() => dayKey(props.today))
 
 interface Cell {
   key: string; day: Date; num: number; out: boolean; label: string
-  dots: { id: string; color: string; cancelled: boolean }[]; extraDots: number
+  marks: { id: string; initials: string; cancelled: boolean; style: Record<string, string> }[]; extraMarks: number
   chips: { id: string; cancelled: boolean; style: Record<string, string>; time: string; name: string }[]; extraChips: number
 }
 
@@ -34,14 +34,16 @@ const weeks = computed<Cell[][]>(() => {
   return monthGrid(viewMonth.value).map((week) => week.map((day): Cell => {
     const key = dayKey(day)
     const lessons: Lesson[] = props.lessonsByDay.get(key) ?? []
-    const active = lessons.reduce((n, l) => n + (l.status === 'cancelled' ? 0 : 1), 0)
-    const aulas = active === 0 ? 'sem aulas' : active === 1 ? '1 aula' : `${active} aulas`
+    const { marks, extra } = dayMarks(lessons, props.studentsById)
     const colorKey = (l: Lesson) => props.studentsById[l.studentId]?.colorKey ?? ''
     return {
       key, day, num: day.getDate(), out: day.getMonth() !== month,
-      label: `${format(day, "EEEE, d 'de' MMMM", { locale: ptBR })}, ${aulas}`,
-      dots: lessons.slice(0, MAX_DOTS).map((l) => ({ id: l.id, color: colorOf(colorKey(l)).strong, cancelled: l.status === 'cancelled' })),
-      extraDots: Math.max(0, lessons.length - MAX_DOTS),
+      label: dayLabel(format(day, "EEEE, d 'de' MMMM", { locale: ptBR }), lessons, props.studentsById),
+      marks: marks.map((m) => {
+        const c = colorOf(m.colorKey)
+        return { id: m.id, initials: m.initials, cancelled: m.cancelled, style: { background: c.soft, borderColor: c.strong } }
+      }),
+      extraMarks: extra,
       chips: lessons.slice(0, MAX_CHIPS).map((l) => {
         const c = colorOf(colorKey(l))
         return { id: l.id, cancelled: l.status === 'cancelled', style: { background: c.soft, borderLeftColor: c.strong }, time: clock(l.start), name: (props.studentsById[l.studentId]?.name ?? '').split(' ')[0] ?? '' }
@@ -88,9 +90,9 @@ async function onKey(e: KeyboardEvent, day: Date) {
             :aria-label="cell.label" :aria-current="cell.key === todayKey ? 'date' : undefined"
             @click="emit('select', cell.day)" @keydown="onKey($event, cell.day)">
             <span class="num tabular">{{ cell.num }}</span>
-            <span class="dots" aria-hidden="true">
-              <span v-for="d in cell.dots" :key="d.id" class="dot" :class="{ cancelled: d.cancelled }" :style="{ '--c': d.color }" />
-              <span v-if="cell.extraDots > 0" class="more tabular">+{{ cell.extraDots }}</span>
+            <span class="marks" aria-hidden="true">
+              <span v-for="m in cell.marks" :key="m.id" class="mark" :class="{ cancelled: m.cancelled }" :style="m.style">{{ m.initials }}</span>
+              <span v-if="cell.extraMarks > 0" class="more tabular">+{{ cell.extraMarks }}</span>
             </span>
             <span class="chips" aria-hidden="true">
               <span v-for="c in cell.chips" :key="c.id" class="chip" :class="{ cancelled: c.cancelled }" :style="c.style">
@@ -131,9 +133,9 @@ async function onKey(e: KeyboardEvent, day: Date) {
 .cell.sel { background: var(--lavender); box-shadow: inset 0 0 0 2px var(--primary); }
 .cell.sel .num { background: var(--primary); color: var(--on-primary); box-shadow: none; }
 .num { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 999px; font-size: 14px; font-weight: 600; }
-.dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; min-height: 8px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-.dot.cancelled { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.marks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
+.mark { min-width: 22px; padding: 0 2px; border: 1.5px solid; border-radius: 6px; font-size: 11px; font-weight: 700; line-height: 14px; color: var(--text); }
+.mark.cancelled { background: var(--surface) !important; border-style: dashed; text-decoration: line-through; }
 .more { font-size: 11px; font-weight: 600; color: var(--text-muted); }
 .chips { display: none; }
 .abbr { display: inline; }
@@ -147,7 +149,7 @@ async function onKey(e: KeyboardEvent, day: Date) {
 @media (min-width: 1024px) {
   .cell { min-height: 104px; justify-items: stretch; text-align: left; }
   .num { justify-self: start; }
-  .dots { display: none; }
+  .marks { display: none; }
   .chips { display: grid; gap: 3px; min-width: 0; }
   .chip { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px; font-size: 12px; border-left: 4px solid; border-radius: 6px; color: var(--text); }
   .chip.cancelled { text-decoration: line-through; opacity: 0.75; }

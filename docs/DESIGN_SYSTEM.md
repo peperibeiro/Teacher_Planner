@@ -28,7 +28,42 @@ Todas vivem em `src/styles/tokens.css`; componentes usam apenas tokens.
 
 O roxo da referência (#8B7BE7) não atinge 4,5:1 com texto branco; por isso botões usam `--primary` e o tom original fica em elementos sem texto.
 
-**Cores de aluno:** oito chaves (violet, blue, teal, rose, coral, amber, olive, slate), cada uma com `--student-<chave>-strong` (faixa, ponto, anel) e `--student-<chave>-soft` (fundo). Tons pastel, mas distinguíveis. **Preparação inicial:** a distinção entre as oito, inclusive para daltonismo, será validada na Etapa 3 com alunos reais. Cor nunca aparece sozinha: sempre junto do nome ou das iniciais.
+**Cores de aluno:** oito chaves (violet, blue, teal, rose, coral, amber, olive, slate), cada uma com `--student-<chave>-strong` (faixa, ponto, anel) e `--student-<chave>-soft` (fundo). Tons pastel, mas distinguíveis. Cor nunca aparece sozinha: sempre junto do nome ou das iniciais.
+
+**Tons fortes ajustados (2026-12-22):**
+
+| Chave | Valor | Contraste com branco |
+|---|---|---|
+| blue | #6494d5 | 3,12:1 |
+| teal | #4aa18c | 3,10:1 |
+| rose | #de6d98 | 3,11:1 |
+| coral | #e76e44 | 3,13:1 |
+| amber | #b88a24 | 3,13:1 |
+| olive | #859a46 | 3,13:1 |
+
+`violet` (#8b7be7) e `slate` (#7d8ba8) não mudaram.
+
+**Critérios** (testados em `src/styles/palette.test.ts`):
+- Os seis tons ajustados têm contraste ≥ 3:1 com #FFFFFF.
+- `--text` (#272633) sobre cada `--student-*-soft` tem contraste ≥ 4,5:1. `--primary-soft` não é fundo de texto (4,31:1).
+- Em visão normal, ΔE76 (CIELAB) ≥ 15 entre os tons fortes.
+
+**Limites:** sobre o próprio fundo suave, os tons fortes ficam entre 2,4:1 e 2,7:1, então faixa e anel são reforço visual, não informação única. Em daltonismo restam pares próximos.
+
+**Simulação de daltonismo:** modelo de G. M. Machado, M. M. Oliveira e L. A. F. Fernandes, *A Physiologically-based Model for Simulation of Color Vision Deficiency*, IEEE TVCG 15(6), 1291–1298, 2009 ([página dos autores](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)). Matrizes de severidade 1,0 aplicadas em RGB linear, limitadas a [0, 1]; ΔE76 entre os oito tons fortes; pares abaixo de 15.
+
+- **Protanopia e deuteranopia:** aproximadas pelas matrizes de protanomalia e deuteranomalia na severidade máxima, que os autores descrevem como muito próxima da dicromacia.
+- **Tritanomalia:** aproximação baseada apenas no deslocamento da sensibilidade dos cones S.
+- **Tritanopia:** **não foi simulada**; o modelo não se destina a ela.
+
+| Visão | Pares próximos (ΔE76) | Menor antes do ajuste |
+|---|---|---|
+| Normal | nenhum; menor 21,43 (blue/slate) | 19,57 |
+| Protanopia | rose/slate 5,60; coral/olive 10,80; amber/olive 14,29 | 8,90 |
+| Deuteranopia | teal/rose 4,92; coral/amber 8,04; coral/olive 10,23; violet/blue 13,40 | 4,12 |
+| Tritanomalia (severidade 1,0) | violet/slate 10,05; blue/teal 10,24; olive/slate 11,99 | 7,52 |
+
+O ajuste aproximou alguns pares: rose/slate em protanopia passou de 8,90 para 5,60, e coral/amber em deuteranopia ficou abaixo de 15. Por isso nome ou iniciais são obrigatórios.
 
 **Estados:** ícone + texto, nunca só cor. Reposição: ícone de retorno e rótulo. Cancelada: borda tracejada e nome riscado.
 
@@ -48,8 +83,8 @@ Sidebar recolhível, barra inferior, cabeçalho, cartão-resumo, calendário men
 ## Responsividade
 | Largura | Layout |
 |---|---|
-| < 768 px | 1 coluna, barra inferior; calendário com pontos coloridos; planner com faixa dos 7 dias e agenda vertical do dia selecionado |
-| 768–1023 px | sidebar recolhida; calendário com pontos; planner como no celular |
+| < 768 px | 1 coluna, barra inferior; calendário com indicadores de iniciais; planner com faixa dos 7 dias e agenda vertical do dia selecionado |
+| 768–1023 px | sidebar recolhida; calendário com indicadores de iniciais; planner como no celular |
 | ≥ 1024 px | calendário com etiquetas de aula; planner com 7 colunas, cabeçalho fixo e rolagem vertical própria |
 | ≥ 1200 px | sidebar fixa |
 
