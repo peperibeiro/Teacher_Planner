@@ -2,7 +2,7 @@
 
 Aplicação web responsiva para uma professora de inglês particular (EAD) gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. Interface em português do Brasil; fuso padrão `America/Sao_Paulo`.
 
-> **Estado atual:** Etapa 2 implementada (aguardando aprovação). A Home traz calendário mensal, planner semanal de 48 intervalos de 30 minutos, "Aulas de hoje", painel de tarefas, resumo e notificações; a página Calendário tem visões mensal, semanal e diária com filtro por aluno. Tudo com **dados de exemplo**. Alunos, financeiro funcional e persistência chegam nas próximas etapas (ver `docs/BUILD_ROADMAP.md`). Orçamento do projeto: **US$ 0 por mês** (ver `CLAUDE.md`).
+> **Estado atual:** Etapas 0–2 concluídas; Etapa 3 (gestão de alunos) em andamento. Já estão implementados a camada de domínio/store dos alunos, recorrência, paleta ajustada, calendário compacto com iniciais, componentes reutilizáveis de formulário, rotas de alunos e listagem com busca, filtros e ordenação. Ainda faltam os formulários completos de cadastro/edição, pausa/reativação na interface, perfil individual, integração final e QA manual da Etapa 3. Os dados continuam em memória nesta etapa. Consulte `docs/ETAPA_03_HANDOFF.md` para o estado detalhado. Orçamento do projeto: **US$ 0 por mês** (ver `CLAUDE.md`).
 
 ## Tecnologias
 Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, date-fns, `@date-fns/tz` (fuso America/Sao_Paulo) e `@lucide/vue` (ícones). Testes com Vitest. Backend previsto: Supabase (Etapa 6 em diante).

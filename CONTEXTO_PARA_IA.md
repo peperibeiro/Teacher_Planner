@@ -1,0 +1,161 @@
+# CONTEXTO DO PROJETO — TEACHER PLANNER
+
+Este arquivo permite que uma IA sem acesso a conversas anteriores continue o projeto. Leia-o antes de trabalhar e confirme sempre o estado real do Git e do código.
+
+## 1. Projeto
+
+**Teacher Planner** é uma aplicação web para uma professora de inglês que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
+
+- Repositório: https://github.com/peperibeiro/Teacher_Planner
+- Branch de trabalho: `etapa-03-alunos`
+- Branch principal: `main`
+- Último estado documentado nesta exportação: consulte `git rev-parse HEAD` após clonar o bundle. O código Tarefa 6 foi reconstruído a partir dos arquivos fornecidos; não presuma que está publicado no GitHub.
+- Idioma da interface: português brasileiro.
+- Fuso fixo: `America/Sao_Paulo`.
+- Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
+
+## 2. Fontes de verdade e como começar
+
+A ordem de verificação é:
+1. Código real e `package.json`/`package-lock.json` da branch em que está trabalhando.
+2. `CLAUDE.md` e documentos em `docs/`.
+3. Este contexto, que é um índice de continuidade e pode ficar desatualizado.
+4. Prompt específico da tarefa atual.
+
+Antes de modificar:
+- Confira `git status`, branch, `git log --oneline --decorate -10` e `git rev-parse HEAD`.
+- Consulte o GitHub em modo somente leitura e compare branches/commits com o bundle local. A última auditoria em 22/12/2026 encontrou `main` em `b2d9c18` e não encontrou a branch `etapa-03-alunos` no remoto; essa informação é histórica e deve ser verificada novamente.
+- Nunca presuma acesso automático ao GitHub. Se indisponível, diga isso e trabalhe apenas com arquivos fornecidos, sem inventar estado remoto.
+- Não fazer push, merge, force push ou escrita remota sem autorização expressa.
+- Não descartar alterações locais.
+
+## 3. Tecnologias e arquitetura
+
+- Vue 3, TypeScript, Vite, Pinia, Vue Router e CSS.
+- Vitest para testes; Playwright/Chromium quando necessário.
+- `@date-fns/tz` para regras temporais em `America/Sao_Paulo`.
+- ESLint e `vue-tsc` para lint e typecheck.
+- Node exigido pelo projeto: verificar `package.json` e README; documentação atual indica Node 22.13+.
+- Comandos: `npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+- Store principal: `src/stores/data.ts`; estado de agenda/filtros em `src/stores/agenda.ts`; dados de exemplo em `src/mocks/` e serviços em `src/services/`.
+- Regras puras em `src/domain/`; UI em `src/views/`, `src/features/`, `src/components/` e `src/layout/`.
+- Listas da store usam `shallowRef`: substituir arrays completos, não mutar internamente com `push` ou atribuição em elementos.
+- Calendário usa índice por dia (`indexLessonsByDay`/`lessonsForDay`). Não colocar `lessonsOnDay` O(n) em loops de renderização nem criar `TZDate` repetidamente durante render.
+
+## 4. Regras de negócio que não podem ser quebradas
+
+### Aulas e horários
+- Duração em múltiplos de 30 minutos, mínimo 30 e máximo 480; não existe aula de 45 minutos.
+- Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam horários.
+- Fuso `America/Sao_Paulo`; não depender do fuso local do navegador para regras de negócio.
+- Recorrência semanal, IDs estáveis, `validFrom`/`validUntil`, geração limitada a 90 dias futuros.
+- Mudanças preservam histórico; aulas concluídas, canceladas, com relatório ou protegidas não podem ser sobrescritas pela regeneração.
+
+### Alunos
+- Status `active` ou `paused`.
+- Pausas impedem geração de aulas dentro do período; reativação não gera aulas retroativas durante a pausa.
+- Meet e Drive são links individuais por aluno; não criar link global da professora.
+- Preferência de cobrança por ausência: `unset | charge | no_charge`; sem efeitos financeiros nesta etapa.
+- Valores são armazenados em centavos inteiros (`priceCents`).
+- Sem Supabase, autenticação ou persistência antes da Etapa 6. Dados ainda ficam em memória e reiniciar a aplicação repõe os mocks.
+
+### Desempenho e visual
+- Preservar o índice de calendário e `shallowRef`.
+- Identidade visual pastel aprovada; primária dos botões `#6B5BD2`.
+- Não mudar tokens, design system, tipografia ou espaçamentos sem necessidade e autorização.
+- A cor não pode ser a única identificação de aluno; usar nome/iniciais.
+- Interface pt-BR e responsiva.
+
+## 5. Etapas do roadmap
+
+- Etapa 0 — planejamento e especificações: concluída.
+- Etapa 1 — estrutura inicial e interface: concluída.
+- Etapa 2 — calendário, tarefas e notificações: concluída.
+- Etapa 3 — gestão de alunos: em andamento.
+- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: não iniciada.
+- Etapa 5 — relatórios, análises e financeiro: não iniciada.
+- Etapa 6 — Supabase e persistência: não iniciada.
+- Etapa 7 — documentos DOCX: não iniciada.
+- Etapa 8 — automações e PWA: não iniciada.
+- Etapa 9 — QA final, segurança e produção: não iniciada.
+
+Não iniciar uma etapa futura antes de concluir a atual.
+
+## 6. Estado funcional da Etapa 3 nesta exportação
+
+### Implementado
+- Domínio de alunos, validações, dinheiro, links, estatísticas e store.
+- Cadastro/edição na camada de domínio e prévias de salvamento, pausa e reativação.
+- Recorrência semanal e reconciliação de aulas com preservação do histórico.
+- Conflitos por sobreposição real.
+- Mocks de seis alunos.
+- Paleta de aluno ajustada nos seis tons autorizados; Violet, Slate, tons `*-soft` e primária preservados.
+- Calendário mensal compacto: indicadores com iniciais (até dois por dia e `+N` para excedentes), nomes no `aria-label`.
+- Componentes reutilizáveis: `BaseField`, `BaseSelect`, `BaseTextarea`, `FieldError`, `ColorPicker` e `colorUsage`.
+- Rotas: `/alunos`, `/alunos/novo`, `/alunos/:id`, `/alunos/:id/editar`; menu ativo nas subrotas; mensagem para ID inexistente.
+- Listagem de alunos: busca instantânea sem diferenciar acentos/maiúsculas, filtros Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartões, valores por aula, programação semanal e estados vazio/sem resultado/carregamento/erro.
+
+### Ainda pendente na Etapa 3
+1. Formulário completo de cadastro e edição (dados pessoais, nível, cor, preço, links individuais, programação semanal, datas, política de ausência, prévia de geração/conflitos e salvamento).
+2. Interface de pausa e reativação usando `previewPause`, `previewResume`, `pauseStudent` e `resumeStudent` existentes.
+3. Perfil individual com visão geral, links, estatísticas e calendário próprio.
+4. Integração/regressão completa entre alunos, Home e Calendário.
+5. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
+
+Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de aceite.
+
+### Ponto de atenção da listagem
+- `src/domain/studentList.ts` contém `listStudents`, `normalizeName` e `weeklyPlan`.
+- `StudentCard.vue` exibe a programação atual/próxima e notas sobre início, mudanças, pausas e retorno. Revisar essa apresentação nos cenários de pausa durante o QA funcional; não alterar comportamento de domínio sem confirmar a regra.
+- Busca, filtro e ordenação são estado local da tela e voltam ao padrão ao sair. Persistência desses controles não foi definida como requisito.
+
+## 7. Validação técnica conhecida
+
+O relatório do implementador da Tarefa 6 informou:
+- `npm ci`: concluído sem alterar o lockfile.
+- `npm run lint`: passou.
+- `npm run typecheck`: passou.
+- `npm test`: 465/465 testes passaram (24 arquivos), contra 437 antes da Tarefa 6.
+- Testes também passaram com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- `npm run build`: passou.
+- Chromium automatizado: busca, filtros, combinação, limpar, ordenação e navegação para perfil/edição; 375, 768, 1024 e 1440 px sem rolagem horizontal.
+
+Esses resultados foram reportados pela IA que implementou a Tarefa 6. Não foram rerodados independentemente durante a reconstrução do histórico incluída nesta exportação. Não alegar execução própria sem repetir os comandos.
+
+O QA visual/manual completo permanece com a responsável no fechamento da Etapa 3; não deve bloquear cada tarefa de implementação.
+
+## 8. Histórico Git e reconstrução
+
+O bundle original fornecido continha o histórico real até `33c5ce7` (branch `etapa-03-alunos`). O patch consolidado anterior à Tarefa 6 e o diff da Tarefa 6 permitiram reconstruir o código atual.
+
+Como os objetos dos commits pós-`33c5ce7` não estavam no bundle original e não foram encontrados na auditoria remota da Tarefa 6, eles não podiam ser preservados com seus hashes antigos. Foram criados commits locais transparentes:
+- `282df5f` — recuperação do estado consolidado anterior à Tarefa 6, aplicado a partir do patch fornecido.
+- `74fadf0` — implementação da listagem, busca e filtros da Tarefa 6, aplicada a partir do diff fornecido.
+
+Esses commits são novos commits de reconstrução; não representam nem recriam os hashes históricos ausentes. Consulte `git log` e o bundle para o histórico efetivamente transportado. Nenhum push ou merge foi feito.
+
+Na última auditoria remota reportada, `main` estava em `b2d9c18`, e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
+
+## 9. Próxima tarefa recomendada
+
+Implementar cadastro e edição completos de alunos, em entregas delimitadas se necessário. Reutilizar:
+- `validateStudentForm` em `src/domain/studentValidation.ts`;
+- `previewStudent` e `saveStudent` na store;
+- `BaseField`, `BaseSelect`, `BaseTextarea`, `ColorPicker`, `FieldError`;
+- `openSlots` e funções de recorrência para pré-carregar/editar programação corretamente.
+
+O cadastro/edição deve incluir dados pessoais, nível, cor, valor em reais convertido para centavos, links Meet/Drive individuais, horários recorrentes, datas de vigência, política de ausência, prévia de aulas/conflitos e salvamento seguro contra envio duplicado.
+
+Não implementar pausa/reativação ou perfil completo no mesmo prompt, a menos que a tarefa específica autorize.
+
+## 10. Protocolo de entrega obrigatório para próximas IAs
+
+Toda entrega deve manter o projeto fácil de transferir a outra IA sem histórico de conversa. Produzir e conferir, no mesmo HEAD:
+1. `etapa-03-alunos.zip`: código completo atualizado (sem `.git`, `node_modules` e temporários), incluindo este contexto.
+2. `etapa-03-alunos.bundle`: Git bundle verdadeiro com a branch `etapa-03-alunos` e a branch `main`/referência base quando disponível; validar com `git bundle verify` e `git bundle list-heads`.
+3. `etapa-03-alunos.patch`: um único patch consolidado desde o savepoint documentado; validar com `git apply --check` em uma cópia limpa da base correspondente.
+4. `CONTEXTO_PARA_IA.md`: atualizado, autossuficiente e correspondente ao HEAD.
+
+Os quatro artefatos devem refletir o mesmo HEAD. Registrar o hash do HEAD no relatório e, se possível, SHA-256 dos artefatos. Não inventar histórico, hashes ou resultados de testes. Se não houver fonte Git suficiente, explicar a limitação e preservar as fontes originais.
+
+Sempre conferir GitHub em modo somente leitura antes de implementar; não presumir que a branch local foi publicada. Não fazer push/merge sem autorização.

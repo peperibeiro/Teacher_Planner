@@ -14,14 +14,14 @@ Scripts: `npm run dev | lint | typecheck | test | build`. Ferramenta de mediçã
 |---|---|
 | 1 Base visual, navegação, calendário mensal e planner semanal na Home | concluída e na `main` |
 | 2 Tarefas, notificações, página Calendário (mês/semana/dia), filtro por aluno, fuso `America/Sao_Paulo`, otimização do calendário (índice de aulas por dia) | concluída e na `main` (PRs #1 e #2) |
-| 3 Alunos, perfil e agenda recorrente | **em andamento**: camada de domínio, store e mocks prontos e commitados; paleta, calendário compacto, componentes de formulário e rotas implementados (**validação npm pendente**); **telas de alunos ainda temporárias** |
+| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição completos, pausa/reativação na interface e perfil individual ainda pendentes |
 | 4 em diante | não iniciadas. **Não começar a Etapa 4.** |
 
 ## 3. Branch e commits
-- Branch de trabalho: `etapa-03-alunos`, criada de `main` (`b2d9c18`, merge do PR #2).
-- `bb8bec0` — *feat(etapa-3): camada de domínio de alunos e agenda recorrente* (19 arquivos, +1.050 −63). Contém a correção da duplicação de aulas e os testes de regressão.
-- O commit seguinte (este documento) contém apenas `docs/ETAPA_03_HANDOFF.md`.
-- **Publicação:** o `git push -u origin etapa-03-alunos` falhou por falta de credenciais no ambiente (sem usuário/token/SSH). Confirme com `git ls-remote origin etapa-03-alunos`. Se a branch não estiver no GitHub, o trabalho foi entregue como `git bundle` e patches (ver relatório da sessão); restaure com `git clone etapa-03-alunos.bundle -b etapa-03-alunos` e publique com `git push -u origin etapa-03-alunos` (sem force).
+- Branch de trabalho local: `etapa-03-alunos`, baseada no histórico original cujo savepoint é `33c5ce7`; a base de Etapa 3 veio de `main` em `b2d9c18`.
+- Na auditoria do GitHub registrada na Tarefa 6 (22/12/2026), `main` estava em `b2d9c18` e a branch `etapa-03-alunos` não existia nas referências remotas. Essa constatação é histórica e deve ser conferida novamente antes de qualquer operação remota.
+- Como os objetos dos commits posteriores a `33c5ce7` não estavam no bundle original, a continuidade foi reconstruída localmente com commits explícitos: `282df5f` (snapshot recuperado do patch consolidado anterior à Tarefa 6) e `74fadf0` (implementação da listagem, reconstruída do diff da Tarefa 6). Esses hashes são novos; não representam os commits perdidos.
+- Não houve push nem merge. O bundle atualizado deve transportar `main` em `b2d9c18` e `etapa-03-alunos` no HEAD atual. Confirme o HEAD no próprio repositório; não presuma que ele já foi publicado no GitHub.
 
 ## 4. O que já existe na Etapa 3 (camada de domínio)
 Tudo é lógica pura, testada, sem interface.
@@ -31,7 +31,7 @@ Tudo é lógica pura, testada, sem interface.
 - **Conflitos** (`domain/conflicts.ts`): `detectConflicts(candidatas, índiceDeAulasAtivas, idsIgnorados)`; sobreposição de intervalos reais (encostar não conflita), vale entre alunos e dentro do mesmo aluno, inclusive aulas que cruzam a meia-noite. Aulas **canceladas não bloqueiam**. `describeConflict` devolve aluno, data, horário e duração.
 - **Planos** (`domain/studentPlan.ts`): `planSaveStudent` (cadastro/edição, com `apply: from_now | from_date`), `planPause`, `planResume`, `applyStudentPlan`, `activeIndexOf`, `nextStudentId` (`student-N`). Todos puros: servem à **prévia** e ao salvamento. `StudentPlan` traz `ok`, `conflicts`, `toCreate`, `toRemove`, `preserved`, `student`, `isNew`, `scheduleChanged`, `effectiveFrom`.
 - **Validação** (`domain/studentValidation.ts`): `validateStudentForm(input, colorKeys)` → `{errors, draft}`; `domain/money.ts` (reais ⇄ centavos); `domain/links.ts` (`isValidMeetUrl`, `isValidDriveUrl`; só https, sem credenciais/porta, host exato).
-- **Resumos** (`domain/studentStats.ts`): `lessonStats`, `studentFinance` (tudo é **estimativa**). **Escritos mas ainda sem testes.**
+- **Resumos** (`domain/studentStats.ts`): `lessonStats`, `studentFinance` (tudo é **estimativa**), cobertos por `studentStats.test.ts`.
 - **Store** (`stores/data.ts`): `previewStudent`, `saveStudent` (só aplica se `plan.ok`), `previewPause/previewResume`, `pauseStudent`, `resumeStudent`, `extendHorizon` (chamado no `load`), `activeIndex`. Listas em `shallowRef`, substituídas de forma imutável. O índice `lessonsByDay` da agenda é reconstruído automaticamente quando `lessons` muda.
 - **Mocks** (`mocks/demo.ts`, `services/demoService.ts`): 6 alunos com agendas reais (`maria`, `pedro`, `joana`, `lucas`, `beatriz`, `rafael`); `rafael` está **pausado** desde 20 dias atrás. Aulas de 60 dias antes a 90 depois de hoje, geradas pela mesma função do cadastro; passado = concluída; um cancelamento (Pedro), uma falta (Beatriz) e a reposição `pedro-makeup` hoje às 13:00. Níveis em inglês. Sem links de Meet/Drive (não há links fictícios).
 
@@ -59,8 +59,8 @@ Já existentes e reutilizáveis: `BaseButton` (aceita `href`, abre em nova aba c
 - `npm run typecheck`, `npm run lint`, `npm run build`: sem erros.
 - O teste de regressão da duplicação foi verificado: **falha** com a correção desligada (3 testes) e passa com ela.
 - Cobertos: geração (4×30, 2×60, vários horários no mesmo dia, datas inicial/final, janela de 90 dias, mês/ano, fevereiro de 28/29 dias, 23:30 cruzando a meia-noite, determinismo), vigência de horários, conflitos (mesmo horário, parcial, mesmo aluno, encostadas, cancelada, meia-noite), idempotência, preservação de histórico, edição `from_now`/`from_date`, pausa e reativação.
-- **Cobertos depois** (`money.test.ts`, `links.test.ts`): conversão de dinheiro (ponto só como milhar em grupos de três ou como decimal) e links do Meet/Drive (exigem `https://` e nenhuma porta); `studentValidation.test.ts` (sem mudança de código; hoje aceita cadastro sem horários e valor zero). `studentStats.test.ts` (`firstFuture` agora é a aula mais próxima em qualquer ordem). `stores/students.test.ts` (integração: prévia, cadastro, índice, filtro, indicadores, cor, salvamento repetido; relógio fixo com `vi.setSystemTime`). Pausa/reativação na store **concluídas** (mesmo arquivo; sem mudança de código). Paleta: `styles/palette.test.ts` (ver item 4 da seção 8; ainda **não executado com Vitest**). Nada foi verificado no navegador desde o commit (não há UI nova); os mocks mudaram e **não** foram vistos em tela.
-- **Depois de `33c5ce7` (nenhum teste rodou com Vitest):** `styles/palette.test.ts`, `features/calendar/{dayCell,MonthCalendar}.test.ts`, `components/formFields.test.ts` e `app/routes.test.ts`. Os resultados acima são anteriores a essas mudanças.
+- **Cobertos depois** (`money.test.ts`, `links.test.ts`): conversão de dinheiro (ponto só como milhar em grupos de três ou como decimal) e links do Meet/Drive (exigem `https://` e nenhuma porta); `studentValidation.test.ts` (sem mudança de código; hoje aceita cadastro sem horários e valor zero). `studentStats.test.ts` (`firstFuture` agora é a aula mais próxima em qualquer ordem). `stores/students.test.ts` (integração: prévia, cadastro, índice, filtro, indicadores, cor, salvamento repetido; relógio fixo com `vi.setSystemTime`). Pausa/reativação na store **concluídas**. A validação mais recente da Tarefa 6 reporta a suíte completa aprovada; ver seção 14. A listagem foi exercitada em Chromium automatizado, mas a revisão visual/manual completa de toda a Etapa 3 continua reservada à responsável.
+- Depois de `33c5ce7`, foram adicionados testes para paleta, calendário compacto, formulários, rotas e listagem. Na Tarefa 6, o relatório do implementador registra `npm ci`, lint, typecheck, build e **465/465 testes** aprovados, além da suíte em `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Esses resultados são reportados pela execução da Tarefa 6; não foram rerodados durante a reconstrução do histórico descrita nesta versão do handoff.
 
 ## 8. O que falta, em tarefas pequenas
 Cada tarefa deve terminar com `typecheck`, testes pertinentes e commit próprio.
@@ -68,21 +68,21 @@ Cada tarefa deve terminar com `typecheck`, testes pertinentes e commit próprio.
 2. **Testes de integração da store:** cadastro e edição **feitos** (`stores/students.test.ts`); pausa e reativação **feitas**. No formulário, usar o `id` devolvido e bloquear o duplo envio: sem `id`, o reenvio só é barrado por conflito de horário, então um cadastro **sem horários** enviado duas vezes duplica o aluno.
 3. ~~Corrigir o risco conhecido nº 1 (seção 10)~~ **feito**.
 4. **Paleta:** escurecer **somente** os seis tons fortes (autorizado): `blue #6e9bd8→#6494d5`, `teal #5fb5a0→#4aa18c`, `rose #e58cae→#de6d98`, `coral #ee9a7c→#e76e44`, `amber #d9a93e→#b88a24`, `olive #9db45a→#859a46` (≥ 3:1 contra branco, matiz preservado). Não mexer em `violet`, `slate`, nos fundos `*-soft` nem no resto da paleta. Teste: texto `#272633` sobre cada `soft` ≥ 4,5:1; forte × branco ≥ 3:1; ΔE76 entre fortes ≥ 15 em visão normal. Limitação a documentar: em simulação de daltonismo restam pares próximos (deuteranopia: teal/rose ΔE ≈ 4,9, coral/amber ≈ 8; protanopia: rose/slate ≈ 5,6) (a cor nunca pode ser a única identificação: nome ou iniciais).
-   - **Estado em 2026-12-22: implementada, validação pendente.** O ambiente não tinha as dependências nem podia instalá-las: `npm test`, `typecheck`, `lint` e `build` **não foram executados**. Os novos testes passaram (54/54) num executor substituto, com `tsx`, sem Vitest. Só marcar como concluída depois dos quatro comandos.
+   - **Estado em 2026-12-22: implementada e validada automaticamente segundo o relatório da Tarefa 6.** A suíte completa passou com 465 testes; lint, typecheck e build também passaram. QA visual/manual e acessibilidade final continuam reservados à responsável no encerramento da Etapa 3.
    - Contraste com branco: blue 3,12; teal 3,10; rose 3,11; coral 3,13; amber 3,13; olive 3,13.
    - `#272633` nos fundos: violet 11,23; blue 11,45; teal 12,06; rose 11,61; coral 11,86; amber 12,55; olive 12,24; slate 11,69. Fora do critério: `--primary-soft` 4,31 (sem texto).
    - Menor ΔE76: 33,05 (amber/olive) entre os seis; 21,43 (blue/slate) entre os oito.
    - Daltonismo simulado (tabela em `DESIGN_SYSTEM.md`): menor ΔE76 5,60 (protanopia, rose/slate), 4,92 (deuteranopia, teal/rose), 10,05 (tritanomalia, violet/slate). Tritanopia não foi simulada. Nenhum par tem aprovação registrada (ver `DECISIONS.md`).
    - Calendário compacto: corrigido (seção 10, item 9).
-5. **Componentes de formulário: implementados, validação pendente.** `BaseField` (`error`, `aria-invalid`, `aria-describedby`), `BaseSelect`, `BaseTextarea`, `FieldError`, `ColorPicker` (radios nativos com nome da cor; avisa cor em uso sem bloquear; recebe `colors` e `usedBy`) e `colorUsage(students, idEmEdição)`. Ainda sem uso em telas.
-6. **Rotas e navegação: implementadas, validação pendente.**
+5. **Componentes de formulário: implementados e cobertos pela suíte automatizada reportada na Tarefa 6.** `BaseField` (`error`, `aria-invalid`, `aria-describedby`), `BaseSelect`, `BaseTextarea`, `FieldError`, `ColorPicker` (radios nativos com nome da cor; avisa cor em uso sem bloquear; recebe `colors` e `usedBy`) e `colorUsage(students, idEmEdição)`. Ainda aguardam uso nos formulários completos de cadastro/edição e QA visual/manual final.
+6. **Rotas e navegação: implementadas e cobertas pelos testes automatizados reportados na Tarefa 6.**
    - `app/routes.ts`: `students` (`/alunos`), `student-create` (`/alunos/novo`), `student-detail` (`/alunos/:id`), `student-edit` (`/alunos/:id/editar`); as três novas carregam sob demanda.
    - Menu: `meta.nav` + `navCurrent` mantêm Alunos ativo nas subpáginas (SideNav e BottomNav; `aria-current`).
    - Id inexistente: `features/students/StudentRoute.vue` (base de perfil e edição) espera os dados e mostra "Aluno não encontrado" com link para `/alunos`; `findStudent` ignora chaves herdadas como `constructor`.
-   - **Temporárias, a substituir:** `views/Student{Create,Detail,Edit}View.vue`. `StudentsView` continua provisória, com um link "Cadastrar aluno".
+   - **Temporárias, a substituir:** `views/Student{Create,Detail,Edit}View.vue`. `StudentsView` já é a listagem funcional descrita na seção 14.
    - Endereços que não casam com nenhuma rota continuam sem página própria (já era assim).
-7. **Lista de alunos (feita na Tarefa 6, ver seção 14; pausar/reativar ficaram para o item 8):** busca por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartão (avatar com cor+iniciais, nível, status, resumo de dias via `summarizeSlots`, valor), ações abrir/editar/pausar/reativar, estados vazio, sem resultado, carregando e erro (`DataState`).
-8. **Diálogos de pausa e reativação** (use `BaseDrawer`): data efetiva/retorno, informar quantas aulas serão removidas e quantas preservadas (`previewPause/previewResume`), bloquear reativação com conflito.
+7. **Lista de alunos (feita na Tarefa 6, ver seção 14):** busca por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartões (avatar com cor+iniciais, nível, status, programação semanal vigente ou próxima, avisos de mudança/pausa/retorno e valor), ações abrir perfil/editar, estados vazio, sem resultado, carregando e erro (`DataState`). Não há ações de pausar/reativar nos cartões nesta entrega.
+8. **Pausa e reativação na interface:** criar ações e diálogos (usar `BaseDrawer`): data efetiva/retorno, informar quantas aulas serão removidas e quantas preservadas (`previewPause/previewResume`), bloquear reativação com conflito. A lógica de domínio e store já existe; falta a interface.
 9. **Formulário (parte 1):** informações pessoais (nível com sugestões Beginner…Advanced mas texto livre), cor, valor em reais, links Meet/Drive, com `validateStudentForm`; campos empilhados no celular.
 10. **Formulário (parte 2):** editor de horários (vários por dia; duração em múltiplos de 30), data inicial/final, política de falta, **prévia** (contagem, datas, dias/horários) com avisos de conflito, botão de salvar bloqueado em conflito, confirmação indicando quantas aulas serão criadas e, na edição, o modo `from_now`/`from_date`. Pré-carregar a edição com `openSlots` (ver item 1 da seção 10).
 11. **Perfil — cabeçalho e Visão geral:** nome, avatar, cor, nível, status, Editar; informações cadastradas; botões "Acessar aula (Meet)" e "Abrir materiais (Drive)" com os links daquele aluno e estado informativo quando ausentes.
@@ -103,8 +103,8 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 5. `extendHorizon` ignora (sem avisar) alunos cuja extensão geraria conflito.
 6. Os mocks mudaram em relação à Etapa 2 (nível em inglês, aluno pausado, reposição às 13:00, aulas até +90 dias): capturas antigas não correspondem.
 7. `@fontsource/dm-serif-display` ainda está em `package.json` embora o tema atual use Outfit; não remover sem checar `tokens.css`/`base.css`.
-8. Os 6 tons abaixo de 3:1 foram escurecidos (tarefa 4); falta a validação com os comandos npm.
-9. **Calendário mensal abaixo de 1024 px: corrigido, validação pendente.** Indicadores com iniciais (até 2, depois "+N"; cancelada tracejada e riscada) e nomes no `aria-label` (`features/calendar/dayCell.ts`). Alunos com as mesmas iniciais só se distinguem pela cor no indicador; o nome aparece na lista do dia.
+8. Os 6 tons fortes autorizados foram escurecidos e os testes de paleta passaram como parte da suíte de 465 testes reportada na Tarefa 6; QA visual/manual final permanece pendente.
+9. **Calendário mensal abaixo de 1024 px: implementação e testes automatizados reportados como aprovados.** Indicadores com iniciais (até 2, depois "+N"; cancelada tracejada e riscada) e nomes no `aria-label` (`features/calendar/dayCell.ts`). A revisão visual/manual final e a avaliação de acessibilidade pela responsável ficam para o QA de encerramento. Alunos com as mesmas iniciais só se distinguem pela cor no indicador; o nome aparece na lista do dia.
 
 ## 11. Restrições e decisões visuais
 - **US$ 0/mês**: nenhum serviço, API ou dependência paga; nada de Supabase/auth/persistência agora; não presumir que a Vercel gratuita é permitida (ver `docs/DECISIONS.md`); nenhuma dependência nova sem necessidade comprovada.
@@ -112,14 +112,14 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 - Cor do aluno **nunca** é a única identificação: sempre nome ou iniciais.
 - Responsivo a 375/768/1440 px, sem rolagem horizontal; alvos de toque confortáveis; foco visível; Esc fecha drawers.
 - Reutilizar componentes e funções existentes; não reconstruir calendário nem índice; não alterar o visual aprovado além da paleta autorizada.
-- Entregar por **branch + patch** validado com `git apply --check` em clone limpo; relatório com arquivos, testes e pendências; aguardar aprovação antes de seguir.
+- Toda entrega deve acompanhar projeto completo ZIP, Git bundle, patch único consolidado e `CONTEXTO_PARA_IA.md` autossuficiente, todos correspondentes ao mesmo HEAD. Validar `git bundle verify`, `git apply --check` em base limpa e integridade/comparação do ZIP; aguardar aprovação antes de seguir.
 
 ## 12. Próxima tarefa recomendada
-**Antes de seguir:** rodar `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` e `npm run build`. Em 2026-12-22 nenhum foi executado (instalação de pacotes indisponível no ambiente). Conferir também no navegador.
+**Próxima tarefa recomendada:** cadastro e edição completos de alunos, aproveitando `BaseField`, `BaseSelect`, `BaseTextarea` e `ColorPicker`, bem como `validateStudentForm`, `previewStudent` e `saveStudent`. Os testes técnicos da Tarefa 6 foram reportados como aprovados. QA visual/manual de toda a Etapa 3 fica para a responsável no fechamento.
 
 Sequência restante (a Etapa 3 **não está concluída**):
 1. ~~Tela de listagem, busca e filtros (item 7)~~ **feito** (seção 14).
-2. Cadastro e edição, com programação semanal e prévia (itens 9 e 10).
+2. Cadastro e edição completos, com dados pessoais, links individuais, cor, valor, programação semanal, prévia e salvamento (itens 9 e 10).
 3. Pausa e reativação (item 8).
 4. Perfil com visão geral e calendário (itens 11 e 12).
 5. Integração com Home, Calendário e indicadores (item 13).
@@ -131,7 +131,7 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - Pausar um aluno já pausado acrescenta outro intervalo aberto; reativar um já ativo não muda a data de retorno. A interface deve oferecer "Pausar" só para ativos e "Reativar" só para pausados.
 
 ## 14. Tarefa 6: listagem, busca e filtros de alunos
-**Base de trabalho:** ZIP com a reconstrução do código (sem `.git`). Em consulta ao GitHub nesta tarefa, `main` estava em `b2d9c18` e não havia a branch `etapa-03-alunos`; `33c5ce7` e `af7e6e4` não foram encontrados. **Sem commits, patch desde `33c5ce7` nem bundle:** é preciso um Git bundle atualizado.
+**Base de trabalho:** ZIP de código recebido sem `.git`. Em consulta ao GitHub nesta tarefa, `main` estava em `b2d9c18` e não havia a branch `etapa-03-alunos`; `33c5ce7` e `af7e6e4` não foram encontrados remotamente. O histórico local posterior a `33c5ce7` foi reconstruído de forma transparente a partir do bundle original, do patch consolidado anterior à Tarefa 6 e do diff desta tarefa. Os commits novos `282df5f` e `74fadf0` registram a reconstrução e a Tarefa 6; não recriam os hashes históricos indisponíveis.
 
 **Implementado**
 - `views/StudentsView.vue`: título, cadastro, busca instantânea por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A; carregando e erro via `DataState`.
@@ -145,6 +145,6 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - Chromium automatizado: busca, filtro, combinação, limpar, ordenação e navegação para perfil e edição; 375, 768, 1024 e 1440 px sem rolagem horizontal.
 
 **Pendências**
-- QA visual e de acessibilidade pela responsável ao final da Etapa 3.
-- Busca, filtro e ordenação voltam ao padrão ao sair da tela.
-- Cadastro, perfil e edição continuam temporários; pausa e reativação não foram iniciadas. **A Etapa 3 não está concluída.**
+- QA visual, responsivo, de teclado e acessibilidade manual pela responsável ao final da Etapa 3.
+- Busca, filtro e ordenação voltam ao padrão ao sair da tela; persistir esses controles não é requisito definido até aqui.
+- Cadastro, perfil e edição continuam temporários; pausa e reativação têm lógica de domínio/store, mas ainda não têm interface. **A Etapa 3 não está concluída.**
