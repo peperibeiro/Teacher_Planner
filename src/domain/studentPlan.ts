@@ -61,7 +61,10 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
     priceCents: draft.priceCents, meetUrl: draft.meetUrl, driveUrl: draft.driveUrl, absencePolicy: draft.absencePolicy,
     status: old?.status ?? 'active', pauses: old?.pauses ?? [], schedule: { startDate: draft.startDate, endDate: draft.endDate, slots },
   }
-  const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom })
+  // A data escolhida vale para os horários. Se o período também mudou, as aulas são revistas desde hoje; senão,
+  // as anteriores a essa data ficariam fora do novo período. A vigência dos horários preserva o que valia antes.
+  const periodChanged = !!old && (old.schedule.startDate !== draft.startDate || old.schedule.endDate !== draft.endDate)
+  const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom: periodChanged ? todayKey : effectiveFrom })
   return withConflicts(ctx, student, plan, { isNew: !old, scheduleChanged: changed, effectiveFrom })
 }
 

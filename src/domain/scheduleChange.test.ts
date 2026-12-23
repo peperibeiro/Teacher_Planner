@@ -127,3 +127,18 @@ describe('aulas protegidas não são modificadas', () => {
     for (const l of kept) expect(next.lessons.find((x) => x.id === l.id)).toBe(l)
   })
 })
+
+describe('período alterado junto com uma mudança futura de horários', () => {
+  it('encurtar a data final remove as aulas fora do período, mesmo antes da vigência', () => {
+    const ctx = create()
+    const next = run(ctx, plan(ctx, [C], from('2027-02-01'), { endDate: '2027-01-04' }))
+    expect(agenda(next, '2027-12-31')).toEqual(a('2026-12-21', '2026-12-28', '2027-01-04'))
+  })
+
+  it('adiar a data inicial remove as aulas anteriores a ela', () => {
+    const ctx = create()
+    const next = run(ctx, plan(ctx, [C], from('2027-02-01'), { startDate: '2027-01-18' }))
+    // A aula de 21/12 às 14:00 ainda não começou (agora são 10:00), então também sai.
+    expect(agenda(next, '2027-02-09')).toEqual([...a('2027-01-18', '2027-01-25'), ...c('2027-02-03')])
+  })
+})
