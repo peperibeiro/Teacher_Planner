@@ -87,3 +87,14 @@ Fonte: `src/domain/types.ts`. A Etapa 6 converte para as tabelas acima.
 | `Lesson.makeupForId?` | aula original de uma reposição |
 
 Para o banco (Etapa 6): `price_snapshot` corresponde a `Lesson.priceCents`; falta criar a tabela de vigências de valor (por aluno), e a unicidade por instante deve considerar as canceladas.
+
+### Cancelamento (Etapa 4A, em memória)
+| Campo no aplicativo | Coluna em `lessons` |
+|---|---|
+| `Lesson.cancellation.reason` | `cancel_reason` |
+| `Lesson.cancellation.by` | `cancelled_by` |
+| `Lesson.cancellation.cancelledAt` | `cancelled_at` |
+| `Lesson.cancellation.previousStatus` | `status_before_cancel` |
+| `Lesson.resolution?` | `resolution` (hoje só `pending`; os demais chegam na 4B) |
+
+A resolução é da aula; `tasks.status` é da tarefa "Resolver cancelamento". Em reposição cancelada, a tarefa fica ligada à aula original.

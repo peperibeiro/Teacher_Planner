@@ -9,7 +9,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-04-05-desenvolvimento` (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: Tarefa 4A.2 (cancelamento de aulas). HEAD: `git rev-parse HEAD` após clonar o bundle. Não presuma que está publicado no GitHub.
+- Último estado: correções finais da Tarefa 4A.2 (seção 6.3), aguardando auditoria. Commits de referência na seção 8.1. Nada publicado: a branch não existia no GitHub em 24/12/2026.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -24,7 +24,7 @@ A ordem de verificação é:
 
 Antes de modificar:
 - Confira `git status`, branch, `git log --oneline --decorate -10` e `git rev-parse HEAD`.
-- Consulte o GitHub em modo somente leitura e compare branches/commits com o bundle local. A última auditoria em 22/12/2026 (e as de 24/12/2026, inclusive a da Tarefa 9B) encontrou `main` em `b2d9c18` e não encontrou a branch `etapa-03-alunos` no remoto; essa informação é histórica e deve ser verificada novamente.
+- Consulte o GitHub em modo somente leitura e compare com o bundle. Em 24/12/2026, `main` remoto estava em `4175ec8` e a branch de desenvolvimento não estava publicada.
 - Nunca presuma acesso automático ao GitHub. Se indisponível, diga isso e trabalhe apenas com arquivos fornecidos, sem inventar estado remoto.
 - Não fazer push, merge, force push ou escrita remota sem autorização expressa.
 - Não descartar alterações locais.
@@ -35,7 +35,7 @@ Antes de modificar:
 - Vitest para testes; Playwright/Chromium quando necessário.
 - `@date-fns/tz` para regras temporais em `America/Sao_Paulo`.
 - ESLint e `vue-tsc` para lint e typecheck.
-- Node exigido pelo projeto: verificar `package.json` e README; documentação atual indica Node 22.13+.
+- Node exigido pelo projeto: verificar `package.json` e README; a versão mínima é Node 22.18 na linha 22, ou 24.11+ (`ast-walker-scope`, dependência do Vue Router).
 - Comandos: `npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - Store principal: `src/stores/data.ts`; estado de agenda/filtros em `src/stores/agenda.ts`; dados de exemplo em `src/mocks/` e serviços em `src/services/`.
 - Regras puras em `src/domain/`; UI em `src/views/`, `src/features/`, `src/components/` e `src/layout/`.
@@ -74,8 +74,8 @@ Antes de modificar:
 - Etapa 0 — planejamento e especificações: concluída.
 - Etapa 1 — estrutura inicial e interface: concluída.
 - Etapa 2 — calendário, tarefas e notificações: concluída.
-- Etapa 3 — gestão de alunos: mesclada em `main`.
-- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1 e 4A.2 feitas; 4A.3 e 4B não iniciadas).
+- Etapa 3 — gestão de alunos: concluída (em `main`, `v0.3.0-alpha.1`).
+- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1 feita; 4A.2 corrigida, aguardando auditoria; 4A.3 e 4B não iniciadas).
 - Etapa 5 — relatórios, análises e financeiro: não iniciada.
 - Etapa 6 — Supabase e persistência: não iniciada.
 - Etapa 7 — documentos DOCX: não iniciada.
@@ -90,24 +90,37 @@ Não iniciar uma etapa futura antes de concluir a atual.
 
 **Onde ficam as regras:** `domain/{reconcile,studentPlan,price,horizon,conflicts,schedule,studentStatus}.ts`; relógio em `app/clock.ts` e `stores/data.ts`; fechamento de painéis em `app/panels.ts`. Regressões em `src/integration/`.
 
-**Pendente:** QA visual, responsivo, teclado, leitor de tela e celular real pela responsável. Não marcar a Etapa 3 como concluída antes disso. Não iniciar a Etapa 4 sem pedido.
+A etapa está concluída. Não há registro neste repositório de QA com leitor de tela ou celular real.
 
 **Auditoria (Tarefa 11):** `docs/ETAPA_03_AUDIT.md` é o registro histórico do diagnóstico; todos os achados A, M e B foram tratados na Tarefa 12 (handoff, seção 25).
 
-## 6.1. Tarefa 4A.1 (24/12/2026)
-
-Base: `main` em `4175ec8` (tag `v0.3.0-alpha.1`). Branch local `tarefa-4a1-conclusao-faltas`, sem push. Regras em `domain/lessonOutcome.ts`, ação `setLessonOutcome` na store, interface em `features/calendar/{LessonOutcomeActions.vue,useLessonOutcome.ts}`. **Testes, typecheck, lint e build não foram executados** (ambiente sem dependências): rodar antes de integrar. O enunciado recebido estava cortado no item 5 dos testes. Pendente: efeito do resultado sobre tarefas (ex.: alerta de falta continua após corrigir a aula).
+## 6.1. Tarefa 4A.1 (24/12/2026): conclusão e faltas
+Regras em `domain/lessonOutcome.ts`, ação `setLessonOutcome` na store, interface em `features/calendar/{LessonOutcomeActions.vue,useLessonOutcome.ts}`. Commit `f5747ec`, base `4175ec8`. Na entrega original não houve execução de testes; eles foram executados depois, na 4A.2 (665/665). O resultado registrado muda só `Lesson.status`.
 
 ## 6.2. Tarefa 4A.2 (24/12/2026): cancelamento
-Regras em `domain/cancellation.ts`; ação `cancelLesson` na store; interface em `features/calendar/{LessonCancelActions.vue,useLessonCancel.ts}`; testes em `features/calendar/lessonCancel.test.ts`. Regras na especificação (3.3) e em `DECISIONS.md`. `Lesson.cancellation` guarda motivo, responsável, momento e situação anterior.
+Regras em `domain/cancellation.ts`; ação `cancelLesson` na store; interface em `features/calendar/{LessonCancelActions.vue,useLessonCancel.ts}`; testes em `features/calendar/lessonCancel.test.ts`. `Lesson.cancellation` guarda motivo, responsável, momento e situação anterior. Commit `ec95b6e` (683/683).
 
-Validação (Node 22): lint, typecheck e build sem erros; `npm test` 683/683 (40 arquivos), também em Tóquio e Los Angeles; a 4A.1, antes não testada, passou com 665/665; fluxo no Chromium em 375 e 1440 px.
+## 6.3. Correções finais da 4A.2 (24/12/2026)
+- `Lesson.resolution` (`pending | makeup_scheduled | lost`), iniciado em `pending` ao cancelar e exibido nos detalhes da aula. É independente do estado da tarefa.
+- A cancelada de exemplo (Pedro) tem motivo, responsável, momento, situação anterior e resolução; a tarefa de exemplo nasce no momento do cancelamento.
+- A confirmação explica: fica no histórico, tarefa de resolução, remarcar ou perdida depois, ainda não executados.
+- Cancelar aula que estava como falta do aluno cancela o `absence_alert` pendente dela; concluídos e outros alertas não mudam.
+- README, roteiro, especificação, modelo de dados, decisões e este contexto atualizados. Dependências e lockfile inalterados.
 
-Pendências: reposição e "aula perdida" (4B); o alerta de falta pendente continua se a aula com falta for cancelada (regra não definida); o previsto da Home ainda soma canceladas; a cancelada de exemplo nos mocks não tem motivo registrado. O prompt completo da 4A.2 chegou truncado e foi completado por esclarecimentos da responsável.
+### Limitações e pontos para a 4A.3 ou 4B
+- No exemplo, a aula cancelada de Pedro já tem uma reposição marcada, mas a resolução é `pending` (pedido desta tarefa). Na 4B ela deve passar a `makeup_scheduled`.
+- Se a falta for antes corrigida para "concluída" ou "falta da professora" e só depois cancelada, o alerta de falta continua pendente (a regra vale para a situação anterior imediata).
+- Reposição e aula perdida não existem (4B); "Resolver cancelamento" não pode ser concluída.
+- `CLAUDE.md` ainda descreve `tasks` e `notifications` como listas graváveis; a escrita é em `allTasks` e `allNotifications`.
+- QA visual e manual pela responsável.
 
-**Próxima tarefa:** aguardar a revisão da responsável. Não iniciar a 4A.3 sem pedido.
+**Próxima tarefa:** 4A.3, **não iniciada**. Só começar após a auditoria e a aprovação da responsável, com o enunciado dela.
 
-## 7. Validação técnica (Tarefa 12, 24/12/2026, Node 22)
+## 7. Validação técnica
+
+**Atual (correções da 4A.2, Node 22.24):** `npm ci`, lint, typecheck e build sem erros; `npm test` **693/693 (40 arquivos)**.
+
+### Histórico: Tarefa 12 (encerramento da Etapa 3)
 - Antes das mudanças: lint, typecheck e 619/619 testes.
 - Depois: lint, typecheck e build sem erros; `npm test` **647/647 (37 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
 - Fumaça no Chromium do ambiente (roteiro temporário, 390 e 1440 px), repetida no código final; ver handoff, seção 25. Os testes do repositório não têm DOM.
@@ -139,14 +152,24 @@ A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativa
 
 Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 
-A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`aabcf2f`, `e9355d6`, `57828c3`, `546ac1f`, `079c34f`) e, depois deles, o commit de documentação (e correções da revisão) que é o HEAD.
+A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`aabcf2f`, `e9355d6`, `57828c3`, `546ac1f`, `079c34f`) e, depois deles, o commit de documentação (e correções da revisão) que é o HEAD daquela tarefa.
+
+## 8.1. Etapa 4 (branch `etapa-04-05-desenvolvimento`)
+| Referência | Commit |
+|---|---|
+| Base estável da Etapa 3 (`main`) | `4175ec87cf91680b9f98dcfdb799e9195d3432ca` |
+| 4A.1 aprovada | `f5747ec7a06ac3a31c46ebf31fa3889e92f6da2e` |
+| 4A.2 | `ec95b6e4bd630590ee18fd9ecc4854f7a6f5e1dc` |
+| Correções da 4A.2 (código e testes) | `0047be5890c273cd2a82377f84cf0ad7aa480d7c` |
+
+O HEAD desta entrega é o commit seguinte ao de código e altera **somente documentação** (um arquivo não pode conter o hash do próprio commit).
 
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 
 Toda entrega deve manter o projeto fácil de transferir a outra IA sem histórico de conversa. Produzir e conferir, no mesmo HEAD:
 1. `tarefa-<id>.zip`: código completo atualizado (sem `.git`, `node_modules` e temporários), incluindo este contexto.
 2. `tarefa-<id>.bundle`: Git bundle verdadeiro com a branch de trabalho e a branch `main`/referência base quando disponível; validar com `git bundle verify` e `git bundle list-heads`.
-3. `tarefa-<id>.patch`: um único patch consolidado desde a base estável (`4175ec8`); validar com `git apply --check` em uma cópia limpa da base correspondente.
+3. `tarefa-<id>.patch`: um único patch consolidado desde a base que o enunciado pedir (nesta entrega, a 4A.1, `f5747ec`); validar com `git apply --check` em uma cópia limpa dessa base.
 4. `CONTEXTO_PARA_IA.md`: atualizado, autossuficiente e correspondente ao HEAD.
 
 Os quatro artefatos devem refletir o mesmo HEAD. Registrar o hash do HEAD no relatório e, se possível, SHA-256 dos artefatos. Não inventar histórico, hashes ou resultados de testes. Se não houver fonte Git suficiente, explicar a limitação e preservar as fontes originais.
