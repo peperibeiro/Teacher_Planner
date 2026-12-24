@@ -4,7 +4,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 
 ## 1. Projeto
 
-**Teacher Planner** é uma aplicação web para uma professora de inglês (Lívia) que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
+**Teacher Planner** é uma aplicação web para uma professora de inglês (Livia) que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
 
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-03-alunos`
@@ -104,7 +104,7 @@ Não iniciar uma etapa futura antes de concluir a atual.
 - Tarefa 9B: calendário do aluno no perfil (Mensal, Semanal, Diária) em `features/students/{StudentCalendar.vue,useStudentCalendar.ts}`, reutilizando os componentes globais sem alterá-los; estado local, independente de `stores/agenda.ts`. Handoff, seção 21.
 
 - Tarefa 10: integração e regressão. Datas pt-BR no planner; edição iniciada no perfil volta ao perfil; tarefas pendentes de aulas removidas ficam ocultas (provisório; `tasks`/`notifications` são derivadas de `allTasks`/`allNotifications`); endereço desconhecido vai ao Início; testes em `src/integration/`. Handoff, seção 22.
-- Tarefa 10.1: a professora é identificada como Lívia (`demoTeacher` em `src/mocks/demo.ts`); os "Ana" nos testes são alunos ou valores fictícios. Handoff, seção 23.
+- Tarefa 10.1: a professora é identificada como Livia (`demoTeacher` em `src/mocks/demo.ts`); os "Ana" nos testes são alunos ou valores fictícios. Handoff, seção 23.
 
 ### Ainda pendente na Etapa 3
 1. Revisão aprofundada, com as questões abertas da seção 22 do handoff.

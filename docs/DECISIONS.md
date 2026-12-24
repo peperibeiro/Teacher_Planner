@@ -60,4 +60,4 @@
 | 2026-12-24 | Edição iniciada no perfil volta ao perfil do aluno após salvar (`?origem=perfil`); edição vinda da listagem e cadastro continuam voltando à listagem | A professora não perde o contexto; a origem explícita não depende do histórico do navegador |
 | 2026-12-24 | Tarefa **pendente** de aula que deixou de existir (edição de horário ou pausa) fica oculta, com a notificação, sem ser apagada; reaparece se a mesma aula voltar. Concluídas e canceladas seguem visíveis. **Provisória**, para revisão | Não pedir o plano de uma aula que não existe, sem antecipar o ciclo de vida das tarefas (Etapa 4) |
 | 2026-12-24 | Endereço desconhecido redireciona para o Início | Antes a área principal ficava em branco |
-| 2026-12-24 | A professora é identificada como Lívia, com o nome em `demoTeacher` (sem tela de edição de perfil) | Pedido da responsável; a fonte única já existia |
+| 2026-12-24 | A professora é identificada como Livia, com o nome em `demoTeacher` (sem tela de edição de perfil) | Pedido da responsável; a fonte única já existia |

@@ -20,7 +20,7 @@ export const studentColors: StudentColor[] = [
   { key: 'slate', label: 'Ardósia' },
 ]
 
-export const demoTeacher = { name: 'Lívia' }
+export const demoTeacher = { name: 'Livia' }
 
 type Slot = [weekday: number, time: string, minutes: number]
 const slots = (list: Slot[]): ScheduleSlot[] => list.map(([weekday, startTime, durationMinutes], i) => ({ id: `slot-${i + 1}`, weekday, startTime, durationMinutes }))

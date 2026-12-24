@@ -15,6 +15,6 @@ describe('saudação', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     await useDataStore().load()
-    expect(await renderToString(createSSRApp(TopBar).use(pinia))).toContain('Bom dia, Lívia')
+    expect(await renderToString(createSSRApp(TopBar).use(pinia))).toContain('Bom dia, Livia')
   })
 })
