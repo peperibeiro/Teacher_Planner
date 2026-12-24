@@ -85,6 +85,7 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 - Sem duplicação, mesmo ao regenerar a agenda.
 - Aula criada a menos de 3 dias: a tarefa nasce atrasada.
 - Cancelar a aula cancela as tarefas de plano e avaliação. Falta também cancela a avaliação. [P]
+- Aula futura removida por edição de horário ou pausa: a tarefa pendente dela fica oculta (não é apagada) e volta se a aula voltar. Comportamento provisório da Etapa 3. [P]
 
 ### 3.6 Financeiro
 Três números sempre separados e rotulados:

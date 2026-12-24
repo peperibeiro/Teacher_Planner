@@ -14,7 +14,7 @@ Scripts: `npm run dev | lint | typecheck | test | build`. Ferramenta de mediçã
 |---|---|
 | 1 Base visual, navegação, calendário mensal e planner semanal na Home | concluída e na `main` |
 | 2 Tarefas, notificações, página Calendário (mês/semana/dia), filtro por aluno, fuso `America/Sao_Paulo`, otimização do calendário (índice de aulas por dia) | concluída e na `main` (PRs #1 e #2) |
-| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição implementados (seção 15). Pausa/reativação (seção 17) perfil individual (seção 20) e calendário do aluno (seção 21) implementados. Falta a integração final |
+| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição implementados (seção 15). Pausa/reativação (seção 17) perfil individual (seção 20) e calendário do aluno (seção 21) implementados. Integração e regressão (seção 22) feitas; faltam a revisão aprofundada e o QA humano |
 | 4 em diante | não iniciadas. **Não começar a Etapa 4.** |
 
 ## 3. Branch e commits
@@ -115,7 +115,7 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 - Toda entrega deve acompanhar projeto completo ZIP, Git bundle, patch único consolidado e `CONTEXTO_PARA_IA.md` autossuficiente, todos correspondentes ao mesmo HEAD. Validar `git bundle verify`, `git apply --check` em base limpa e integridade/comparação do ZIP; aguardar aprovação antes de seguir.
 
 ## 12. Próxima tarefa recomendada
-Integração e regressão final da Etapa 3, somente após a aprovação da Tarefa 9B (seção 21).
+Revisão aprofundada da Etapa 3 e QA humano, somente após a aprovação da Tarefa 10 (seção 22).
 
 ## 13. Comportamento da pausa e da reativação (atualizado na Tarefa 8)
 - Pausar define `status: paused` na hora, mesmo com data futura (as aulas seguem até lá). A interface mostra "Pausa programada para DD/MM/AAAA".
@@ -241,3 +241,30 @@ As duas inconsistências de texto observadas aqui foram corrigidas na Tarefa 8.2
 - Os botões de modo repetem a marcação e o estilo de `CalendarView.vue`, que não foi alterada.
 - Já existente no `WeekPlanner`: no modo Diária, o CSS capitaliza "Segunda-Feira, 7 De Dezembro". Não alterado.
 - QA visual manual pela responsável ao final da Etapa 3. **A Etapa 3 não está concluída.**
+
+## 22. Tarefa 10: integração geral e regressão
+**Base:** `449d602`. O ZIP, o bundle, o patch e o contexto recebidos coincidiam entre si. `etapa-03-alunos` continuava sem publicação no GitHub (`main` em `b2d9c18`). Uma versão anterior e diferente da Tarefa 8 (`99849d9`, `e5cb15b`), entregue em outra sessão, **não** faz parte deste histórico.
+
+**Fluxos verificados:** cadastro → listagem, calendário global, calendário individual, perfil e Home; edição de dados, valor e horários com data de vigência; retorno após salvar; pausa imediata e programada; retorno imediato e futuro; bloqueio de pausa sobreposta; preservação de cancelada, falta e reposição; isolamento do calendário individual; aluno inexistente e endereço desconhecido.
+
+**Correções**
+- Datas pt-BR no planner: "Segunda-feira, 7 de dezembro" no modo Diária e "7 dez – 13 dez 2026" no Semanal (antes o CSS capitalizava cada palavra).
+- Edição iniciada no perfil volta ao perfil.
+- Tarefas pendentes e notificações de aulas removidas ficam ocultas (`stores/data.ts`: `allTasks`/`allNotifications` guardam tudo; `tasks`/`notifications` são derivadas).
+- Endereço desconhecido redireciona para o Início.
+
+Nenhuma regra de proteção de aulas, cancelamento ou reposição foi alterada.
+
+**Testes** (Node 22): lint, typecheck e build sem erros; `npm test` 618/618 (35 arquivos), também em Tóquio e Los Angeles. Novo: `src/integration/etapa3.test.ts` (12). Ajustados: um resumo em `stores/students.test.ts` (tarefas ocultas deixam de contar) e o endereço de edição em `StudentProfile.test.ts`. Chromium automatizado em 1440×900 e 375×812: 24 verificações por tamanho, sem erros de console.
+
+**Limites da validação:** não existe ação de cancelar aula na interface (Etapa 4); o cancelamento foi verificado só com a aula cancelada dos mocks (preservação). Sem leitor de tela, aparelho real ou outros navegadores.
+
+**Para a revisão aprofundada (não decidido ou não tratado)**
+1. O previsto da Home soma aulas canceladas e passadas do mês; a especificação [P] exclui as não cobráveis, ainda não definidas. A estimativa do perfil conta só aulas futuras agendadas.
+2. Aulas criadas ou movidas por cadastro, edição ou reativação não ganham tarefa (Etapa 4). Confirmar também a regra provisória de ocultar tarefas.
+3. `data.now` e a janela de 90 dias são calculados no carregamento: uma aba aberta por muito tempo não avança o "hoje".
+4. Pela leitura do código (não testado), os painéis de aula e tarefa do `AppShell` não fecham ao usar "voltar" do navegador.
+5. Aula futura protegida ou cancelada permanece no horário antigo ao mudar a programação.
+6. Meses além de 90 dias aparecem sem aulas.
+
+**QA humano pendente:** visual, responsivo, teclado, leitor de tela e celular real. **A Etapa 3 não está concluída.**
