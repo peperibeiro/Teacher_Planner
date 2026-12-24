@@ -1,5 +1,7 @@
 # Etapa 3 — documento de transferência (savepoint)
 
+> **Atualização:** as seções 1 a 12 são o registro do savepoint original; onde falam em pendências, vale a seção 25.
+
 Escrito para que outra IA continue a Etapa 3 sem o histórico da conversa. Complementa `CLAUDE.md`, `docs/` e `README.md`; não os substitui. Em conflito, valem `CLAUDE.md` e o prompt da Etapa 3 (resumido na seção 9).
 
 ## 1. Projeto e tecnologias
@@ -62,7 +64,7 @@ Já existentes e reutilizáveis: `BaseButton` (aceita `href`, abre em nova aba c
 - **Cobertos depois** (`money.test.ts`, `links.test.ts`): conversão de dinheiro (ponto só como milhar em grupos de três ou como decimal) e links do Meet/Drive (exigem `https://` e nenhuma porta); `studentValidation.test.ts` (sem mudança de código; hoje aceita cadastro sem horários e valor zero). `studentStats.test.ts` (`firstFuture` agora é a aula mais próxima em qualquer ordem). `stores/students.test.ts` (integração: prévia, cadastro, índice, filtro, indicadores, cor, salvamento repetido; relógio fixo com `vi.setSystemTime`). Pausa/reativação na store **concluídas**. A validação mais recente da Tarefa 6 reporta a suíte completa aprovada; ver seção 14. A listagem foi exercitada em Chromium automatizado, mas a revisão visual/manual completa de toda a Etapa 3 continua reservada à responsável.
 - Depois de `33c5ce7`, foram adicionados testes para paleta, calendário compacto, formulários, rotas e listagem. Na Tarefa 6, o relatório do implementador registra `npm ci`, lint, typecheck, build e **465/465 testes** aprovados, além da suíte em `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Esses resultados são reportados pela execução da Tarefa 6; não foram rerodados durante a reconstrução do histórico descrita nesta versão do handoff.
 
-## 8. O que falta, em tarefas pequenas
+## 8. Plano original em tarefas (histórico; itens 1 a 13 concluídos)
 Cada tarefa deve terminar com `typecheck`, testes pertinentes e commit próprio.
 1. **Testes de domínio faltantes:** `money` e `links` **feitos**. `studentValidation` **feito**. `studentStats` **feito**. Na tela financeira (tarefa 12), `monthEstimateCents` é só o **restante** do mês (aulas futuras agendadas); o previsto da Home (`summarize`) soma todas as aulas normais do mês, inclusive concluídas e canceladas. Rotular de forma a não confundir os dois.
 2. **Testes de integração da store:** cadastro e edição **feitos** (`stores/students.test.ts`); pausa e reativação **feitas**. No formulário, usar o `id` devolvido e bloquear o duplo envio: sem `id`, o reenvio só é barrado por conflito de horário, então um cadastro **sem horários** enviado duas vezes duplica o aluno.
@@ -95,7 +97,7 @@ Cada tarefa deve terminar com `typecheck`, testes pertinentes e commit próprio.
 ## 9. Critérios de aceite da Etapa 3 (resumo do prompt)
 Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programação semanal, prévia, geração sem duplicação, conflitos, histórico preservado, perfil, calendário individual sincronizado, resumos corretos de análise/financeiro, Home e Calendário recebendo as aulas automaticamente, desempenho da Etapa 2 preservado, fuso `America/Sao_Paulo`, responsividade, testes/lint/typecheck/build, nenhum serviço pago, documentação atualizada. **Fora de escopo:** relatórios pedagógicos completos, gráficos reais, avaliações, controle de faltas, reposição funcional, cobrança/pagamento, DOCX, Supabase, autenticação, notificações automáticas. Não preencher telas com dados inventados para parecer pronto.
 
-## 10. Problemas conhecidos e riscos
+## 10. Problemas conhecidos no savepoint (histórico; 3 e 5 resolvidos na Tarefa 12)
 1. **Resolvido** (edição com mudança pendente; testes em `domain/scheduleChange.test.ts`). O formulário deve pré-carregar `openSlots` (não os horários "em vigor") e enviar `apply: from_date` só quando a professora escolher uma data: com os mesmos horários, uma data anterior antecipa a mudança pendente.
 2. `planSaveStudent` para aluno **pausado** reconcilia com a pausa aberta (nada é gerado); editar dados de um pausado não deve reativá-lo.
 3. `now` é fixado no `load`; não há atualização na virada do dia. `agenda.today` é definido na criação da store.
@@ -115,7 +117,7 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 - Toda entrega deve acompanhar projeto completo ZIP, Git bundle, patch único consolidado e `CONTEXTO_PARA_IA.md` autossuficiente, todos correspondentes ao mesmo HEAD. Validar `git bundle verify`, `git apply --check` em base limpa e integridade/comparação do ZIP; aguardar aprovação antes de seguir.
 
 ## 12. Próxima tarefa recomendada
-Revisão aprofundada da Etapa 3 e QA humano, somente após a aprovação da Tarefa 10 (seção 22).
+QA humano da Etapa 3 (seção 25).
 
 ## 13. Comportamento da pausa e da reativação (atualizado na Tarefa 8)
 - Pausar define `status: paused` na hora, mesmo com data futura (as aulas seguem até lá). A interface mostra "Pausa programada para DD/MM/AAAA".
@@ -279,3 +281,31 @@ Nenhuma regra de proteção de aulas, cancelamento ou reposição foi alterada.
 Relatório completo em `docs/ETAPA_03_AUDIT.md` (código auditado: `149ac6f`). Só diagnóstico: nenhuma funcionalidade foi alterada. Lint, typecheck, testes, build e Chromium **não foram executados** (sem dependências no ambiente); as regras foram reproduzidas no código de domínio com substitutos das bibliotecas de data.
 
 Resultado: nenhum crítico, 3 altos, 5 médios, 6 baixos. **Aguardar aprovação antes de corrigir.** Ordem proposta: A-02 (relógio parado), A-01 (cancelada reocupada), A-03 (preço não congelado), M-01 (reposição engole ocorrência), M-03 (painéis no Voltar), B-01 a B-03, M-02 (extensão do horizonte), M-04 (documentação), M-05 (testes).
+
+## 25. Tarefa 12: correções da auditoria
+Base `0b11bdb`. `etapa-03-alunos` continuava ausente no GitHub (`main` em `b2d9c18`). Nenhuma escrita remota, nenhuma dependência nova.
+
+| Achado | Onde |
+|---|---|
+| A-01 | `domain/reconcile.ts` |
+| A-02 | `app/clock.ts`, `stores/data.ts` (`refreshNow`), `stores/agenda.ts` |
+| A-03 | `domain/price.ts`, `types.ts`, `studentPlan.ts`, `summary.ts`, `studentStats.ts`, formulário |
+| M-01 | `ReconcilePlan.skippedByMakeup`, prévias |
+| M-02 | `domain/horizon.ts`, `HorizonWarning.vue`, `StudentPlan.unscheduled` |
+| M-03 | `app/panels.ts` |
+| M-04 | documentação desta tarefa |
+| M-05 | `integration/auditoria.test.ts` |
+| B-01 a B-06 | formulário, detalhe da aula, prévia, calendário, `studentList.ts`, `focusable.ts` |
+
+**Testes alterados de propósito:** a regra antiga "cancelada não impede aula nova de outro horário" foi invertida (A-01); dois cenários de "cancelada de outro aluno não bloqueia" ganharam data final (sem ela as recorrências colidem depois de 90 dias); fixtures e expectativas ganharam `priceCents`, vigência e o total semanal.
+
+**Validação** (Node 22): lint, typecheck e build sem erros; `npm test` 647/647 (37 arquivos), também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Fumaça no Chromium já instalado no ambiente (roteiro temporário fora do repositório, 390 e 1440 px): Voltar fecha o painel, "Cadastrar link" foca o campo, vigência e prévia de valor, erro e foco da data da mudança, continuação após a meia-noite, sem rolagem horizontal nem erros de console. Repetida no código final. Dos três últimos ajustes, o do painel de pausa na virada do dia não tem teste próprio nem foi exercitado no navegador.
+
+**Limitações**
+- O calendário mensal mostra a aula só no dia em que começa; a continuação aparece nas visões semanal, diária e na lista do dia.
+- O aviso de conflitos da janela (`HorizonWarning`) não foi exercitado no navegador.
+- Voltar com painel aberto muda de página e fecha o painel (não fica na página).
+- Previsto da Home × perfil: critérios inalterados.
+- Ocultação de tarefas continua provisória (Etapa 4).
+
+**QA humano pendente:** visual, responsivo, teclado, leitor de tela e celular real (gesto de voltar, campos de data).

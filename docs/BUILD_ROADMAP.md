@@ -7,7 +7,7 @@ Uma etapa por vez. Toda etapa de código termina com typecheck, testes e build s
 | 0 | Documentação | — | Documentos revisados | Código |
 | 1 | Projeto Vue, tokens, layouts, navegação (**implementada e revisada em 2026-12-17**: identidade pastel, @lucide/vue, calendário mensal e planner semanal com "Aulas de hoje" na Home, links por aluno) | 0 | Funciona em 375, 768 e 1440 px; teclado e foco | Banco |
 | 2 | (**implementada, aguardando aprovação**) Início: painel de tarefas e notificações; tela Calendário (mês, semana, dia, filtro por aluno); estados vazio/erro/carregando (mock). Mês e planner da Home já entregues na revisão da Etapa 1 | 1 | Tarefas e notificações na Home; filtro por aluno; estados vazio/erro/carregando; visual aprovado | Backend |
-| 3 | Alunos, perfil, recorrência (mock) | 2; definição da granularidade das durações | 4×30 e 2×60 corretos; editar não altera histórico; conflito bloqueado | DOCX |
+| 3 | (**implementada e corrigida após auditoria; aguardando revisão visual/manual**) Alunos, perfil, recorrência (mock) | 2 | 4×30 e 2×60 corretos; editar não altera histórico; conflito bloqueado | DOCX |
 | 4 | Estados, reposição, faltas, tarefas (mock) | 3 | Testes: sem duplicar tarefa; uma reposição ativa; motivo obrigatório | Push |
 | 5 | Relatório, análise, financeiro (mock) | 4 | Sugestões na próxima aula; sem nota para não avaliado; reposição não cobra; três valores separados | Dados reais |
 | 6 | Auth, banco, RLS, persistência | 5 | Outro usuário não lê nada; constraints testadas | Mudar visual sem motivo |

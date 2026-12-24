@@ -9,7 +9,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-03-alunos`
 - Branch principal: `main`
-- Último estado documentado nesta exportação: consulte `git rev-parse HEAD` após clonar o bundle. O código Tarefa 6 foi reconstruído a partir dos arquivos fornecidos; não presuma que está publicado no GitHub.
+- Último estado: Tarefa 12 (correções da auditoria). HEAD: `git rev-parse HEAD` após clonar o bundle. Não presuma que está publicado no GitHub.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -46,7 +46,10 @@ Antes de modificar:
 
 ### Aulas e horários
 - Duração em múltiplos de 30 minutos, mínimo 30 e máximo 480; não existe aula de 45 minutos.
-- Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam horários.
+- Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam outros horários ou alunos, mas **protegem o próprio aluno naquela data e hora de início** (a recorrência não recria).
+- Reposição do próprio aluno no mesmo início: a aula regular não é criada e a prévia avisa. Sobreposição parcial bloqueia.
+- A janela cria o que não conflita e informa o resto; conflitos entre programações além de 90 dias também são verificados. Edição que não muda a programação não fica presa a conflito antigo.
+- Cada operação usa a hora atual (`nowSP()`), nunca a do carregamento.
 - Fuso `America/Sao_Paulo`; não depender do fuso local do navegador para regras de negócio.
 - Recorrência semanal, IDs estáveis, `validFrom`/`validUntil`, geração limitada a 90 dias futuros.
 - Mudanças preservam histórico; aulas concluídas, canceladas, com relatório ou protegidas não podem ser sobrescritas pela regeneração.
@@ -56,7 +59,7 @@ Antes de modificar:
 - Pausas impedem geração de aulas dentro do período; reativação não gera aulas retroativas durante a pausa.
 - Meet e Drive são links individuais por aluno; não criar link global da professora.
 - Preferência de cobrança por ausência: `unset | charge | no_charge`; sem efeitos financeiros nesta etapa.
-- Valores são armazenados em centavos inteiros (`priceCents`).
+- Valores em centavos inteiros. **Cada aula congela o seu (`Lesson.priceCents`)**; o aluno tem `priceHistory` com vigências (`domain/price.ts`). Mudança de valor tem data própria (padrão hoje) e só altera aulas normais futuras, agendadas e sem histórico. Reposição vale 0: a cobrança é da original.
 - Sem Supabase, autenticação ou persistência antes da Etapa 6. Dados ainda ficam em memória e reiniciar a aplicação repõe os mocks.
 
 ### Desempenho e visual
@@ -71,7 +74,7 @@ Antes de modificar:
 - Etapa 0 — planejamento e especificações: concluída.
 - Etapa 1 — estrutura inicial e interface: concluída.
 - Etapa 2 — calendário, tarefas e notificações: concluída.
-- Etapa 3 — gestão de alunos: em andamento.
+- Etapa 3 — gestão de alunos: implementada e corrigida; aguarda revisão visual/manual da responsável.
 - Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: não iniciada.
 - Etapa 5 — relatórios, análises e financeiro: não iniciada.
 - Etapa 6 — Supabase e persistência: não iniciada.
@@ -81,69 +84,31 @@ Antes de modificar:
 
 Não iniciar uma etapa futura antes de concluir a atual.
 
-## 6. Estado funcional da Etapa 3 nesta exportação
+## 6. Estado funcional da Etapa 3
 
-### Implementado
-- Domínio de alunos, validações, dinheiro, links, estatísticas e store.
-- Cadastro/edição na camada de domínio e prévias de salvamento, pausa e reativação.
-- Recorrência semanal e reconciliação de aulas com preservação do histórico.
-- Conflitos por sobreposição real.
-- Mocks de seis alunos.
-- Paleta de aluno ajustada nos seis tons autorizados; Violet, Slate, tons `*-soft` e primária preservados.
-- Calendário mensal compacto: indicadores com iniciais (até dois por dia e `+N` para excedentes), nomes no `aria-label`.
-- Cadastro e edição completos (Tarefa 7): `features/students/{StudentForm,StudentPreview}.vue`, `useStudentForm.ts`, `domain/studentForm.ts`. Fluxo: preencher → "Ver prévia" → salvar (bloqueado em conflito; qualquer alteração descarta a prévia) → volta à listagem. A edição carrega `openSlots` e usa `ScheduleApply` (hoje ou a partir de uma data).
-- Descarte seguro (Tarefa 7.1): confirmação "Continuar editando" / "Descartar alterações" ao sair com alterações (`features/students/{leaveGuard,useLeaveProtection}.ts`, `LeaveDialog.vue`) e aviso nativo ao atualizar/fechar. Ver seção 16 do handoff.
-- Correção de domínio (Tarefa 7): se o período da programação muda junto com os horários, a reconciliação parte de hoje.
-- Componentes reutilizáveis: `BaseField`, `BaseSelect`, `BaseTextarea`, `FieldError`, `ColorPicker` e `colorUsage`.
-- Rotas: `/alunos`, `/alunos/novo`, `/alunos/:id`, `/alunos/:id/editar`; menu ativo nas subrotas; mensagem para ID inexistente.
-- Listagem de alunos: busca instantânea sem diferenciar acentos/maiúsculas, filtros Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartões, valores por aula, programação semanal e estados vazio/sem resultado/carregamento/erro.
-- Pausa e reativação na interface (Tarefa 8): botões Pausar/Reativar nos cartões e `features/students/StudentStatusDrawer.vue` (`BaseDrawer`) com data efetiva/retorno, prévia do impacto (removidas, preservadas com motivo, mantidas até a data), bloqueio por conflito e textos "Pausa programada para"/"Retorno programado para". Lógica sem DOM em `useStatusDialog.ts`; regras de apresentação em `domain/studentStatus.ts`. `planPause`/`planResume` bloqueiam pausar quem já está pausado e reativar quem já está ativo (`plan.blocked`). Ver seção 17 do handoff.
-- Tarefa 8.1: com retorno programado, nova pausa só a partir dele (`blocked: 'before_return'`; aviso e `min` no painel). Handoff, seção 18.
-- Tarefa 8.2: cartão em ordem cronológica e textos corretos ao cancelar uma nova pausa com retorno programado. Handoff, seção 19.
-- Tarefa 9A: perfil individual em `/alunos/:id` (dados, links, análise, financeiro estimado, pausar/reativar). Handoff, seção 20.
-- Tarefa 9B: calendário do aluno no perfil (Mensal, Semanal, Diária) em `features/students/{StudentCalendar.vue,useStudentCalendar.ts}`, reutilizando os componentes globais sem alterá-los; estado local, independente de `stores/agenda.ts`. Handoff, seção 21.
+**Implementado:** listagem com busca, filtros e ordenação; cadastro e edição com prévia e descarte seguro; pausa e reativação; perfil com calendário individual (mensal, semanal, diário); recorrência, reconciliação e conflitos; valor por aula com vigência; resumo semanal; rotas `/alunos`, `/alunos/novo`, `/alunos/:id`, `/alunos/:id/editar`. A professora é identificada como Livia (`demoTeacher`).
 
-- Tarefa 10: integração e regressão. Datas pt-BR no planner; edição iniciada no perfil volta ao perfil; tarefas pendentes de aulas removidas ficam ocultas (provisório; `tasks`/`notifications` são derivadas de `allTasks`/`allNotifications`); endereço desconhecido vai ao Início; testes em `src/integration/`. Handoff, seção 22.
-- Tarefa 10.1: a professora é identificada como Livia (`demoTeacher` em `src/mocks/demo.ts`); os "Ana" nos testes são alunos ou valores fictícios. Handoff, seção 23.
+**Onde ficam as regras:** `domain/{reconcile,studentPlan,price,horizon,conflicts,schedule,studentStatus}.ts`; relógio em `app/clock.ts` e `stores/data.ts`; fechamento de painéis em `app/panels.ts`. Regressões em `src/integration/`.
 
-### Ainda pendente na Etapa 3
-1. Revisão aprofundada: **feita** na Tarefa 11 (`docs/ETAPA_03_AUDIT.md`); as correções aguardam aprovação.
-2. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
+**Pendente:** QA visual, responsivo, teclado, leitor de tela e celular real pela responsável. Não marcar a Etapa 3 como concluída antes disso. Não iniciar a Etapa 4 sem pedido.
 
-Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de aceite.
+**Auditoria (Tarefa 11):** `docs/ETAPA_03_AUDIT.md` é o registro histórico do diagnóstico; todos os achados A, M e B foram tratados na Tarefa 12 (handoff, seção 25).
 
-### Ponto de atenção da listagem
-- `src/domain/studentList.ts` contém `listStudents`, `normalizeName` e `weeklyPlan`.
-- `StudentCard.vue` exibe a programação atual/próxima e notas sobre início, mudanças, pausas e retorno. Revisar essa apresentação nos cenários de pausa durante o QA funcional; não alterar comportamento de domínio sem confirmar a regra.
-- Busca, filtro e ordenação são estado local da tela e voltam ao padrão ao sair. Persistência desses controles não foi definida como requisito.
-
-## 7. Validação técnica conhecida
-Executada na Tarefa 7.1 (22/12/2026, Node 22.24, sem alterar o lockfile):
-- Antes da Tarefa 7: 465 testes; depois dela: 507 (27 arquivos).
-- Depois da 7.1: `npm run lint`, `npm run typecheck`, `npm run build` sem erros; `npm test` 535/535 (28 arquivos), também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
-- Depois da Tarefa 8 (23/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` **564/564 (30 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Chromium automatizado (32 passos, sem erros de console): pausa hoje/futura, data inválida, Esc e foco, duplo clique, filtros, calendário, reativação, pausa programada cancelada, conflito real bloqueando a reativação, Tab preso no painel e sem rolagem horizontal em 375, 768 e 1440 px.
-- Chromium automatizado (7.1): cancelar, menu, voltar, recarregar, teclado, foco, menu "Mais" no celular e saída após salvar.
-- Chromium automatizado (7): cadastro, validação, conflito, duplo clique, edição com data efetiva; 375, 768, 1024 e 1440 px sem rolagem horizontal; console sem erros.
-- Depois da Tarefa 8.1 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 578/578 (31 arquivos), também em Tóquio e Los Angeles; painel de pausa no Chromium em 1440 e 375 px.
-- Depois da Tarefa 8.2 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 587/587 (32 arquivos), também em Tóquio e Los Angeles; fluxo no Chromium em 1440 e 375 px.
-- Depois da Tarefa 9A (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 597/597 (33 arquivos), também em Tóquio e Los Angeles; perfil no Chromium em 1440, 1024, 768 e 375 px.
-- Depois da Tarefa 9B (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 606/606 (34 arquivos), também em Tóquio e Los Angeles; calendário do perfil no Chromium em 1440, 1024, 768 e 375 px.
-
-- Depois da Tarefa 10 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` **618/618 (35 arquivos)**, também em Tóquio e Los Angeles; fluxos integrados no Chromium em 1440×900 e 375×812.
-
-- Depois da Tarefa 10.1 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` **619/619 (36 arquivos)**.
-
-Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é testada pelo composable `useStudentForm`. O QA visual/manual completo permanece com a responsável no fechamento da Etapa 3.
+## 7. Validação técnica (Tarefa 12, 24/12/2026, Node 22)
+- Antes das mudanças: lint, typecheck e 619/619 testes.
+- Depois: lint, typecheck e build sem erros; `npm test` **647/647 (37 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- Fumaça no Chromium do ambiente (roteiro temporário, 390 e 1440 px), repetida no código final; ver handoff, seção 25. Os testes do repositório não têm DOM.
 
 ### Limitações conhecidas (não mudar regra sem confirmar)
-- Aulas e conflitos cobrem só os próximos 90 dias; `extendHorizon` ignora sem aviso alunos que entrariam em conflito.
-- Aluno pausado: conflitos só são verificados na reativação.
-- Aula futura protegida ou cancelada permanece no horário antigo; ao mudar o horário, o mesmo dia ganha também a aula nova.
-- O início de um horário aceita qualquer minuto; só a duração é restrita a múltiplos de 30.
-- O aviso nativo ao atualizar/fechar pode não aparecer em alguns navegadores (iPhone/iPad); não testado em aparelho real.
-- Depois de salvar, o formulário volta à listagem, exceto quando a edição começou no perfil.
-- Os dados vivem em memória: recarregar a página repõe os mocks (em QA, navegue pelos links do app).
-- O campo de data usa o formato do navegador; só tem `min` quando há retorno programado.
+- Aulas são geradas só 90 dias à frente (conflitos entre programações são verificados além disso).
+- O calendário mensal mostra aula que cruza a meia-noite só no dia do início.
+- O previsto da Home soma canceladas, faltas e concluídas do mês; o do perfil, só futuras agendadas. Falta definir o que é cobrável.
+- Resumo semanal interpretado como total de minutos da semana (a confirmar).
+- Aluno pausado: conflitos do período da pausa só na reativação.
+- Aula futura protegida permanece no horário antigo; o mesmo dia pode ganhar também a aula nova.
+- Tarefas de aulas removidas ficam ocultas (provisório); aulas novas não geram tarefas (Etapa 4).
+- O aviso nativo ao fechar pode não aparecer em iPhone/iPad.
+- Dados em memória: recarregar repõe os mocks.
 
 ## 8. Histórico Git e reconstrução
 
@@ -157,25 +122,11 @@ Esses commits são novos commits de reconstrução; não representam nem recriam
 
 A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 (`35d931f`) veio em seguida.
 
-A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou `6c4a192` sobre `6e39744`. A Tarefa 9B acrescentou `449d602` sobre `6c4a192`. A Tarefa 10 acrescentou um commit de código e testes e um de documentação sobre `449d602`; e a Tarefa 10.1, um commit sobre eles, seguida de um commit apenas de documentação da auditoria (Tarefa 11), que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
+A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou `6c4a192` sobre `6e39744`. A Tarefa 9B acrescentou `449d602` sobre `6c4a192`. A Tarefa 10 acrescentou um commit de código e testes e um de documentação sobre `449d602`; e a Tarefa 10.1, um commit sobre eles, seguida de um commit apenas de documentação da auditoria (Tarefa 11), base da Tarefa 12. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
 
 Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 
-## 9. Auditoria (Tarefa 11) e próxima tarefa
-
-Auditoria de 24/12/2026 sobre `149ac6f`, só diagnóstico (`docs/ETAPA_03_AUDIT.md`). **Lint, typecheck, testes, build e Chromium não foram executados** nela; os números da seção 7 são históricos.
-
-Correções propostas, por prioridade (nenhuma aplicada):
-1. A-02 (Alto): `data.now` parado no carregamento permite remover aula já ocorrida.
-2. A-01 (Alto): mudar duração/horário recria como agendada uma aula cancelada. Precisa de decisão; resolver antes da Etapa 4.
-3. A-03 (Alto): novo valor por aula altera aulas já concluídas no previsto. Precisa de decisão.
-4. M-01: reposição no mesmo instante faz a ocorrência sumir sem aviso. Precisa de decisão.
-5. M-03: painéis continuam abertos ao usar Voltar.
-6. B-01 a B-03: erro da data da mudança, "Cadastrar link" no detalhe da aula, texto de pausa futura.
-7. M-02: extensão do horizonte descarta o aluno inteiro por um conflito (antes da Etapa 6).
-8. M-04 (documentação) e M-05 (testes).
-
-**Próximo passo:** a responsável aprovar quais correções fazer. Não iniciar a Etapa 4.
+A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`aabcf2f`, `e9355d6`, `57828c3`, `546ac1f`, `079c34f`) e, depois deles, o commit de documentação (e correções da revisão) que é o HEAD.
 
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 

@@ -38,15 +38,20 @@ Navegação: Início, Calendário, Alunos, Tarefas, Financeiro, Configurações.
 ## 3. Requisitos funcionais
 
 ### 3.1 Aluno
-Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **link individual do Google Meet**, **link individual da pasta do Google Drive**, valor por aula, dias da semana, horário e duração. Os dois links são opcionais, editáveis depois e só aceitam URL `https`. Duração mínima de 30 min. [R] 30 e 60 min são configurações previstas; a granularidade definitiva (múltiplos de 30 min ou qualquer minuto) **depende de aprovação**. [?] Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
+Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **link individual do Google Meet**, **link individual da pasta do Google Drive**, valor por aula, dias da semana, horário e duração. Os dois links são opcionais, editáveis depois e só aceitam URL `https`. Duração em múltiplos de 30 min, de 30 a 480 (decisão da Etapa 3); o início aceita qualquer minuto. Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
 - Cada dia pode ter horário e duração próprios.
-- A tela mostra o resumo, por exemplo "4 encontros por semana, 120 min".
+- A tela (cartão e perfil) mostra o resumo calculado da recorrência, por exemplo "4 encontros por semana, 120 min" (número de encontros e total de minutos da semana).
+- **Valor por aula:** cada aula guarda o próprio valor. Ao editar o valor, há uma data de vigência (padrão: hoje; pode ser futura). Só mudam as aulas normais futuras, agendadas e sem relatório ou reposição, a partir da data. Aulas novas usam o valor vigente na data delas. Reposição nunca gera cobrança.
 - Pacotes de créditos ou minutos não entram na v1; recorrência não é pacote. [P]
 - Aluno com histórico é inativado, não apagado.
 
 ### 3.2 Recorrência
 - Gera ocorrências para os próximos 90 dias; a previsão financeira de meses além disso é calculada a partir das regras, sem criar aulas. [P]
 - Não fixa 16 aulas: a quantidade vem do calendário real. [R]
+- Uma aula **cancelada** protege o aluno naquela data e horário de início: a recorrência não a recria, mesmo que mude a regra ou a duração. Não bloqueia outros alunos.
+- Se uma reposição do aluno já começa no instante de uma aula regular, a regular não é criada e a prévia avisa. Sobreposição parcial é conflito e impede salvar.
+- A janela cria o que não conflita e informa cada ocorrência recusada. Conflitos entre programações depois dos 90 dias também são verificados ao salvar e reativar. Uma edição que não mexe na programação não fica impedida por conflito que já existia.
+- Uma aula que passa da meia-noite aparece como continuação no dia seguinte, sem virar outra aula.
 - Ao editar, escolher a data de vigência. Aulas passadas, concluídas, canceladas, com falta, relatório ou documento não são sobrescritas.
 - Conflito de horário bloqueia o salvamento e mostra a aula conflitante. [P]
 
@@ -89,7 +94,7 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 
 ### 3.6 Financeiro
 Três números sempre separados e rotulados:
-- **Previsto:** ocorrências normais do mês × valor por aula, excluindo as já definidas como não cobráveis. [P]
+- **Previsto:** soma do valor registrado em cada ocorrência normal do mês, excluindo as já definidas como não cobráveis. [P]
 - **Faturável/realizado:** aulas concluídas, mais faltas, cancelamentos e perdidas definidos como cobráveis.
 - **Recebido:** somente pagamentos registrados manualmente (data, valor, aluno, mês de referência). [P]
 
@@ -129,7 +134,7 @@ Cada aula tem sua cópia, anexada e disponível para download. Preenche aluno, n
 
 ## 5. Dúvidas em aberto
 **Bloqueiam alguma etapa**
-1. **Granularidade das durações:** a plataforma não fixa 45 min. O mínimo é 30 min e 30 e 60 min são configurações previstas. Falta aprovar se o cadastro aceita só múltiplos de 30 min ou qualquer minuto. O planner já funciona nos dois casos. (antes da Etapa 3)
+1. ~~Granularidade das durações~~ resolvida: múltiplos de 30 min.
 2. **Modelos de plano:** as seções fixas do AALI tratam de Simple Past. Haverá um modelo por conteúdo/nível, enviado por você? Só preencher o cabeçalho deixaria objetivos de Simple Past em qualquer aula. (antes da Etapa 7)
 
 **Têm padrão proposto e não bloqueiam**
