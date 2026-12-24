@@ -24,9 +24,19 @@ export const useDataStore = defineStore('data', () => {
   const teacherName = ref('')
   const students = shallowRef<Student[]>([])
   const lessons = shallowRef<Lesson[]>([])
-  const tasks = shallowRef<Task[]>([])
-  const notifications = shallowRef<AppNotification[]>([])
+  const allTasks = shallowRef<Task[]>([])
+  const allNotifications = shallowRef<AppNotification[]>([])
   const now = ref<Date>(nowSP())
+
+  // Editar a programação ou pausar remove aulas futuras. Uma tarefa PENDENTE de aula que não existe mais fica oculta,
+  // junto com a notificação dela. Nada é apagado: se a mesma aula voltar (pausa cancelada), a tarefa reaparece.
+  // Tarefas concluídas ou canceladas continuam como histórico. A regra definitiva é da Etapa 4.
+  const lessonIds = computed(() => new Set(lessons.value.map((l) => l.id)))
+  const tasks = computed(() => allTasks.value.filter((t) => t.status !== 'pending' || !t.lessonId || lessonIds.value.has(t.lessonId)))
+  const notifications = computed(() => {
+    const visible = new Set(tasks.value.map((t) => t.id))
+    return allNotifications.value.filter((n) => visible.has(n.taskId))
+  })
 
   const studentsById = computed<Record<string, Student>>(() => Object.fromEntries(students.value.map((s) => [s.id, s])))
   const tasksById = computed<Record<string, Task>>(() => Object.fromEntries(tasks.value.map((t) => [t.id, t])))
@@ -84,8 +94,8 @@ export const useDataStore = defineStore('data', () => {
       teacherName.value = data.teacher.name
       students.value = data.students
       lessons.value = data.lessons
-      tasks.value = data.tasks
-      notifications.value = data.notifications
+      allTasks.value = data.tasks
+      allNotifications.value = data.notifications
       extendHorizon()
       status.value = 'ready'
     } catch (e) {
@@ -96,11 +106,11 @@ export const useDataStore = defineStore('data', () => {
 
   /** Simulação da Etapa 2: qualquer tarefa pode ser concluída. As regras reais por tipo chegam nas Etapas 4 e 5. */
   function complete(taskId: string) {
-    tasks.value = completeTask(tasks.value, taskId, now.value)
-    notifications.value = notifications.value.map((n) => (n.taskId === taskId ? { ...n, read: true } : n))
+    allTasks.value = completeTask(allTasks.value, taskId, now.value)
+    allNotifications.value = allNotifications.value.map((n) => (n.taskId === taskId ? { ...n, read: true } : n))
   }
-  const markNotificationRead = (id: string) => { notifications.value = markRead(notifications.value, id) }
-  const markAllNotificationsRead = () => { notifications.value = markAllRead(notifications.value) }
+  const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
+  const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

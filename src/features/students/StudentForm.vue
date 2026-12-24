@@ -3,7 +3,7 @@
 // O pai usa `:key` com o id: os campos são carregados uma vez, ao abrir.
 import { Plus, Trash2 } from '@lucide/vue'
 import { computed, nextTick, ref, useId } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -27,6 +27,7 @@ import { useStudentForm } from './useStudentForm'
 const props = defineProps<{ student?: Student }>()
 const data = useDataStore()
 const router = useRouter()
+const route = useRoute()
 const {
   form, isDirty, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots,
 } = useStudentForm(props.student)
@@ -59,9 +60,10 @@ async function showPreview() {
   target?.focus()
 }
 
-// Os padrões de navegação levam de volta à listagem; o perfil ainda é uma tela temporária.
+// Edição iniciada no perfil volta ao perfil do mesmo aluno; cadastro e edição vinda da listagem voltam à listagem.
 function confirm() {
-  if (save()) router.push({ name: 'students' })
+  const id = save()
+  if (id) router.push(route.query.origem === 'perfil' ? { name: 'student-detail', params: { id } } : { name: 'students' })
 }
 const back = computed(() => (props.student ? { name: 'student-detail', params: { id: props.student.id } } : { name: 'students' }))
 </script>

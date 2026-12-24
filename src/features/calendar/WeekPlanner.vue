@@ -125,7 +125,9 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
 .planner { --slot-h: 28px; display: grid; gap: var(--space-4); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .nav { display: flex; align-items: center; gap: var(--space-2); }
-.range { font-weight: 600; font-size: 14px; min-width: 150px; text-align: center; text-transform: capitalize; }
+.range { font-weight: 600; font-size: 14px; min-width: 150px; text-align: center; }
+/* pt-BR: só a primeira letra maiúscula ("Segunda-feira, 7 de dezembro"). */
+.range::first-letter { text-transform: uppercase; }
 .today-btn { min-width: 44px; height: 44px; padding: 0 var(--space-4); border: 0; border-radius: 999px; background: var(--lavender); color: var(--primary-strong); font: 600 14px var(--font-ui); cursor: pointer; }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--surface-muted); color: var(--text); cursor: pointer; }
 .icon:hover { background: var(--lavender); }

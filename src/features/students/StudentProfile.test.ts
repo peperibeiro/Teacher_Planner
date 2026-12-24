@@ -54,7 +54,7 @@ describe('dados e navegação', () => {
   it('tem links para editar e voltar à lista', async () => {
     await setup()
     const html = await render()
-    expect(link(html, 'Editar')).toContain('href="/alunos/maria/editar"')
+    expect(link(html, 'Editar')).toContain('href="/alunos/maria/editar?origem=perfil"')
     expect(link(html, 'Voltar para Alunos')).toContain('href="/alunos"')
   })
 
@@ -83,7 +83,7 @@ describe('links individuais', () => {
     expect(link(html, 'Abrir materiais')).toBeUndefined()
     expect(html).toContain('Link do Google Meet não cadastrado')
     expect(html).toContain('Link do Google Drive não cadastrado')
-    expect(link(html, 'Cadastrar link')).toContain('href="/alunos/maria/editar"')
+    expect(link(html, 'Cadastrar link')).toContain('href="/alunos/maria/editar?origem=perfil"')
   })
 })
 

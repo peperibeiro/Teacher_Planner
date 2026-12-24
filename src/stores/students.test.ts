@@ -244,7 +244,8 @@ describe('pausa', () => {
     expect(data.studentsById.maria!.pauses).toEqual([{ from: '2026-12-21' }])
     expect(days(mine(data, 'maria')).filter((d) => d >= '2026-12-21')).toEqual(['2026-12-21'])
     // saem 24, 28 e 31/12, a R$ 80
-    expect(data.summary).toEqual({ ...before, forecastLessons: before.forecastLessons - 3, forecast: before.forecast - 240 })
+    // as duas tarefas de plano dessas aulas deixam de contar (uma delas já era urgente)
+    expect(data.summary).toEqual({ ...before, forecastLessons: before.forecastLessons - 3, forecast: before.forecast - 240, pendingTasks: before.pendingTasks - 2, urgentTasks: before.urgentTasks - 1 })
   })
 
   it('atualiza as aulas de hoje quando a pausa remove uma aula de hoje', async () => {

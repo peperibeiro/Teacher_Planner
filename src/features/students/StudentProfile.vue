@@ -19,7 +19,7 @@ import { useStudentProfile } from './useStudentProfile'
 const props = defineProps<{ student: Student }>()
 const p = useStudentProfile(() => props.student)
 const color = computed(() => colorOf(props.student.colorKey))
-const edit = computed(() => ({ name: 'student-edit', params: { id: props.student.id } }))
+const edit = computed(() => ({ name: 'student-edit', params: { id: props.student.id }, query: { origem: 'perfil' } }))
 const counts = computed(() => {
   const s = p.stats.value
   return [

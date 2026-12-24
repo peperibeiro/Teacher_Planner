@@ -32,4 +32,7 @@ const studentRoutes: RouteRecordRaw[] = [
   { path: '/alunos/:id/editar', name: 'student-edit', component: () => import('@/views/StudentEditView.vue'), props: true, meta: { title: 'Editar aluno', nav: 'students' } },
 ]
 
-export const routes: RouteRecordRaw[] = [...menuRoutes, ...studentRoutes]
+// Endereço que não existe: volta ao Início, em vez de uma tela em branco.
+const fallbackRoute: RouteRecordRaw = { path: '/:pathMatch(.*)*', redirect: '/' }
+
+export const routes: RouteRecordRaw[] = [...menuRoutes, ...studentRoutes, fallbackRoute]
