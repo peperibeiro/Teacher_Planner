@@ -29,3 +29,5 @@ p { margin: 0; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 @media (max-width: 767px) { h1 { font-size: 28px; } }
+/* Link de navegação interna com área de toque confortável. */
+.page-link { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; font-weight: 600; color: var(--primary-strong); }

@@ -11,3 +11,9 @@ export const navItems: NavItem[] = [
   { name: 'finance', path: '/financeiro', label: 'Financeiro', icon: Wallet, primary: false },
   { name: 'settings', path: '/configuracoes', label: 'Configurações', icon: Settings, primary: false },
 ]
+
+/** `aria-current` do item de menu: "page" na própria página, "true" numa subpágina da área, ausente nas demais. */
+export function navCurrent(route: { name?: unknown; meta: { nav?: string } }, item: string): 'page' | 'true' | undefined {
+  if (route.meta.nav !== item) return undefined
+  return route.name === item ? 'page' : 'true'
+}

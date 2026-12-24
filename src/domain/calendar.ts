@@ -82,6 +82,22 @@ export function placement(lesson: Pick<Lesson, 'start' | 'durationMinutes'>): Pl
   return { startSlot, spanSlots }
 }
 
+const DAY_MINUTES = SLOTS_PER_DAY * SLOT_MINUTES
+
+/** Termina depois da meia-noite (terminar exatamente às 00:00 não conta). */
+export const crossesMidnight = (lesson: Pick<Lesson, 'start' | 'durationMinutes'>): boolean =>
+  minutesSinceMidnight(lesson.start) + lesson.durationMinutes > DAY_MINUTES
+
+/** Aulas da véspera que ainda ocupam o começo deste dia. São as mesmas aulas, não novas ocorrências. */
+export function continuationsForDay(index: LessonIndex, day: Date): Lesson[] {
+  return lessonsForDay(index, addDays(toSP(day), -1)).filter(crossesMidnight)
+}
+
+/** Posição, no dia seguinte, do trecho que passou da meia-noite. */
+export function continuationPlacement(lesson: Pick<Lesson, 'start' | 'durationMinutes'>): Placement {
+  return { startSlot: 0, spanSlots: (minutesSinceMidnight(lesson.start) + lesson.durationMinutes - DAY_MINUTES) / SLOT_MINUTES }
+}
+
 /** Hora local como "HH:mm". */
 export function clock(date: Date): string {
   const d = toSP(date)

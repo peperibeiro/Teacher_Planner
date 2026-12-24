@@ -28,14 +28,14 @@
   --border: #e8e7f1;           /* divisórias decorativas */
   --field-border: #7c789a;     /* contorno de campos: 4,2:1 sobre branco */
 
-  /* Cores de aluno: tom forte (faixa, ponto, anel) e tom suave (fundo). Preparação inicial; validar na Etapa 3. */
+  /* Cores de aluno: tom forte (faixa, ponto, anel) e tom suave (fundo). Fortes ≥ 3:1 sobre branco (src/styles/palette.test.ts). */
   --student-violet-strong: #8b7be7; --student-violet-soft: #e3dcf7;
-  --student-blue-strong: #6e9bd8;   --student-blue-soft: #d6e3f5;
-  --student-teal-strong: #5fb5a0;   --student-teal-soft: #d3ede6;
-  --student-rose-strong: #e58cae;   --student-rose-soft: #f8dce7;
-  --student-coral-strong: #ee9a7c;  --student-coral-soft: #fbe0d6;
-  --student-amber-strong: #d9a93e;  --student-amber-soft: #f8ebc8;
-  --student-olive-strong: #9db45a;  --student-olive-soft: #e4edcb;
+  --student-blue-strong: #6494d5;   --student-blue-soft: #d6e3f5;
+  --student-teal-strong: #4aa18c;   --student-teal-soft: #d3ede6;
+  --student-rose-strong: #de6d98;   --student-rose-soft: #f8dce7;
+  --student-coral-strong: #e76e44;  --student-coral-soft: #fbe0d6;
+  --student-amber-strong: #b88a24;  --student-amber-soft: #f8ebc8;
+  --student-olive-strong: #859a46;  --student-olive-soft: #e4edcb;
   --student-slate-strong: #7d8ba8;  --student-slate-soft: #e0e4ee;
 
   /* Sombras discretas */

@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { startClock } from '@/app/clock'
 import { navItems } from '@/app/navigation'
 import BaseDrawer from '@/components/BaseDrawer.vue'
 import DataState from '@/components/DataState.vue'
+import HorizonWarning from '@/features/calendar/HorizonWarning.vue'
 import LessonDetailDrawer from '@/features/calendar/LessonDetailDrawer.vue'
 import NotificationsPanel from '@/features/notifications/NotificationsPanel.vue'
 import TaskDetailDrawer from '@/features/tasks/TaskDetailDrawer.vue'
@@ -15,7 +17,12 @@ import TopBar from './TopBar.vue'
 const ui = useUiStore()
 const data = useDataStore()
 const more = navItems.filter((n) => !n.primary)
-onMounted(() => { if (data.status === 'idle') data.load() })
+let stopClock: (() => void) | undefined
+onMounted(() => {
+  stopClock = startClock(data.refreshNow)
+  if (data.status === 'idle') data.load()
+})
+onBeforeUnmount(() => stopClock?.())
 
 const openTask = computed(() => (ui.openTaskId ? data.tasksById[ui.openTaskId] ?? null : null))
 const openTaskLesson = computed(() => data.lessons.find((l) => l.id === openTask.value?.lessonId))
@@ -28,7 +35,10 @@ const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[o
     <SideNav class="side-wrap" />
     <div class="main">
       <TopBar />
-      <main id="conteudo" tabindex="-1"><RouterView /></main>
+      <main id="conteudo" tabindex="-1">
+        <HorizonWarning />
+        <RouterView />
+      </main>
     </div>
     <BottomNav />
     <BaseDrawer :open="ui.notificationsOpen" title="Notificações" @close="ui.notificationsOpen = false">

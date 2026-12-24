@@ -1,12 +1,16 @@
 <script setup lang="ts">
 // Com `href`, renderiza um link que abre em nova aba (usado para Meet e Drive do aluno).
-withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'ghost'; type?: 'button' | 'submit'; href?: string }>(), {
-  variant: 'primary', type: 'button', href: undefined,
+// Com `to`, renderiza um link interno do aplicativo com a mesma aparência.
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+
+withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'ghost'; type?: 'button' | 'submit'; href?: string; to?: RouteLocationRaw }>(), {
+  variant: 'primary', type: 'button', href: undefined, to: undefined,
 })
 </script>
 
 <template>
-  <a v-if="href" :href="href" target="_blank" rel="noopener noreferrer" class="btn" :class="`btn--${variant}`"><slot /></a>
+  <RouterLink v-if="to" :to="to" class="btn" :class="`btn--${variant}`"><slot /></RouterLink>
+  <a v-else-if="href" :href="href" target="_blank" rel="noopener noreferrer" class="btn" :class="`btn--${variant}`"><slot /></a>
   <button v-else :type="type" class="btn" :class="`btn--${variant}`"><slot /></button>
 </template>
 
@@ -22,4 +26,5 @@ withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'ghost'; type?: '
 .btn--secondary:hover { background: var(--sky); }
 .btn--ghost { background: transparent; color: var(--primary-strong); }
 .btn--ghost:hover { background: var(--lavender); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>

@@ -1,20 +1,19 @@
 import { isSameDay } from './calendar'
 import { toSP } from './time'
 import { isUrgent } from './tasks'
-import type { Lesson, Student, Task } from './types'
+import type { Lesson, Task } from './types'
 
 export interface HomeSummary {
   lessonsToday: number
   pendingTasks: number
   urgentTasks: number
-  /** Previsto do mês, simulado: aulas normais do mês × valor por aula. Reposição não conta. */
+  /** Previsto do mês, simulado: soma do valor registrado em cada aula normal do mês. Reposição não conta. */
   forecast: number
   forecastLessons: number
 }
 
-export function summarize(input: { lessons: Lesson[]; tasks: Task[]; students: Student[]; now: Date }): HomeSummary {
-  const { lessons, tasks, students, now } = input
-  const price = new Map(students.map((s) => [s.id, s.pricePerLesson]))
+export function summarize(input: { lessons: Lesson[]; tasks: Task[]; now: Date }): HomeSummary {
+  const { lessons, tasks, now } = input
   const nowSp = toSP(now)
   const inMonth = lessons.filter((l) => {
     const d = toSP(l.start)
@@ -25,7 +24,7 @@ export function summarize(input: { lessons: Lesson[]; tasks: Task[]; students: S
     lessonsToday: lessons.filter((l) => isSameDay(l.start, now) && l.status !== 'cancelled').length,
     pendingTasks: pending.length,
     urgentTasks: pending.filter((t) => isUrgent(t, now)).length,
-    forecast: inMonth.reduce((sum, l) => sum + (price.get(l.studentId) ?? 0), 0),
+    forecast: inMonth.reduce((sum, l) => sum + l.priceCents, 0) / 100,
     forecastLessons: inMonth.length,
   }
 }

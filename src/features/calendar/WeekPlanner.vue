@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, RotateCcw } from '@lucide/vue'
 import { addDays, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { computed, onMounted, ref } from 'vue'
-import { dayKey, lessonsForDay, minutesSinceMidnight, placement, SLOT_MINUTES, SLOTS_PER_DAY, slotLabel, weekDays, type LessonIndex } from '@/domain/calendar'
+import { continuationPlacement, continuationsForDay, dayKey, lessonsForDay, minutesSinceMidnight, placement, SLOT_MINUTES, SLOTS_PER_DAY, slotLabel, weekDays, type LessonIndex } from '@/domain/calendar'
 import { spDate, toSP } from '@/domain/time'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
@@ -32,17 +32,17 @@ const selectedLessons = computed(() => lessonsForDay(props.lessonsByDay, props.s
 const slots = Array.from({ length: SLOTS_PER_DAY }, (_, i) => i)
 const scroller = ref<HTMLElement | null>(null)
 
-function blockModel(l: Lesson) {
-  const p = placement(l)
+function blockModel(l: Lesson, continued = false) {
+  const p = continued ? continuationPlacement(l) : placement(l)
   const c = colorOf(props.studentsById[l.studentId]?.colorKey ?? '')
   const name = props.studentsById[l.studentId]?.name ?? ''
   const hours = timeRange(l)
   const status = statusInfo[l.status].label
   return {
-    id: l.id, startSlot: p.startSlot, name, hours, status: l.status, makeup: l.kind === 'makeup',
-    compact: l.durationMinutes < SLOT_MINUTES * 1.5, cancelled: l.status === 'cancelled',
+    id: l.id, key: continued ? `${l.id}:cont` : l.id, continued, startSlot: p.startSlot, name, hours, status: l.status, makeup: l.kind === 'makeup',
+    compact: p.spanSlots < 1.5, cancelled: l.status === 'cancelled',
     style: { top: `calc(var(--slot-h) * ${p.startSlot})`, height: `calc(var(--slot-h) * ${p.spanSlots} - 2px)`, background: c.soft, borderLeftColor: c.strong },
-    label: `${name}, ${format(toSP(l.start), "EEEE, d 'de' MMMM", { locale: ptBR })}, ${hours}, ${l.durationMinutes} minutos, ${kindLabel(l.kind)}, ${status}`,
+    label: `${continued ? 'Continuação da véspera: ' : ''}${name}, ${format(toSP(l.start), "EEEE, d 'de' MMMM", { locale: ptBR })}, ${hours}, ${l.durationMinutes} minutos, ${kindLabel(l.kind)}, ${status}`,
     title: `${name} · ${hours} · ${status}`,
   }
 }
@@ -54,13 +54,16 @@ const dayCols = computed(() => days.value.map((day) => {
     day, key, num: day.getDate(),
     wd: format(day, 'EEEE', { locale: ptBR }).replace('-feira', ''),
     aria: format(day, "EEEE, d 'de' MMMM", { locale: ptBR }),
-    blocks: (props.lessonsByDay.get(key) ?? []).map(blockModel),
+    blocks: [
+      ...continuationsForDay(props.lessonsByDay, day).map((l) => blockModel(l, true)),
+      ...(props.lessonsByDay.get(key) ?? []).map((l) => blockModel(l)),
+    ],
   }
 }))
 
 onMounted(() => {
   // Posição inicial às 07:00 (ou um intervalo antes da primeira aula da semana, se for mais cedo).
-  const starts = dayCols.value.flatMap((c) => c.blocks.map((b) => b.startSlot))
+  const starts = dayCols.value.flatMap((c) => c.blocks.flatMap((b) => (b.continued ? [] : [b.startSlot])))
   const first = Math.min(14, starts.length ? Math.min(...starts) - 1 : 14)
   const slotH = parseFloat(getComputedStyle(scroller.value!).getPropertyValue('--slot-h')) || 28
   scroller.value!.scrollTop = Math.max(0, first) * slotH
@@ -90,7 +93,7 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
       </button>
     </div>
 
-    <TodayLessons :date="selected" :today="today" :lessons="selectedLessons" :students-by-id="studentsById" @open="emit('open', $event)" />
+    <TodayLessons :continued="continuationsForDay(lessonsByDay, selected)" :date="selected" :today="today" :lessons="selectedLessons" :students-by-id="studentsById" @open="emit('open', $event)" />
 
     <div ref="scroller" class="scroll" tabindex="0" role="group" :aria-label="`Grade horária ${mode === 'day' ? 'do dia' : 'da semana'}, de 00:00 a 23:30, em intervalos de 30 minutos`">
       <div class="grid">
@@ -108,11 +111,11 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
         <div v-for="c in dayCols" :key="`c-${c.key}`" class="col" :class="{ sel: c.key === selectedKey, 'hide-small': c.key !== selectedKey }">
           <span v-if="c.key === todayKey" class="nowline" :style="{ top: nowTop }" aria-hidden="true" />
           <button
-            v-for="b in c.blocks" :key="b.id" type="button" class="block"
+            v-for="b in c.blocks" :key="b.key" type="button" class="block"
             :class="{ compact: b.compact, cancelled: b.cancelled }" :style="b.style"
             :aria-label="b.label" :title="b.title" @click="emit('open', b.id)">
             <span class="b-name"><RotateCcw v-if="b.makeup" :size="13" aria-hidden="true" class="mk" />{{ b.name }}</span>
-            <span class="b-time tabular">{{ b.hours }}</span>
+            <span class="b-time tabular">{{ b.continued ? `continuação · ${b.hours}` : b.hours }}</span>
             <component :is="statusInfo[b.status].icon" v-if="b.status !== 'scheduled'" :size="13" aria-hidden="true" class="st" />
           </button>
         </div>
@@ -125,7 +128,9 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
 .planner { --slot-h: 28px; display: grid; gap: var(--space-4); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .nav { display: flex; align-items: center; gap: var(--space-2); }
-.range { font-weight: 600; font-size: 14px; min-width: 150px; text-align: center; text-transform: capitalize; }
+.range { font-weight: 600; font-size: 14px; min-width: 150px; text-align: center; }
+/* pt-BR: só a primeira letra maiúscula ("Segunda-feira, 7 de dezembro"). */
+.range::first-letter { text-transform: uppercase; }
 .today-btn { min-width: 44px; height: 44px; padding: 0 var(--space-4); border: 0; border-radius: 999px; background: var(--lavender); color: var(--primary-strong); font: 600 14px var(--font-ui); cursor: pointer; }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--surface-muted); color: var(--text); cursor: pointer; }
 .icon:hover { background: var(--lavender); }

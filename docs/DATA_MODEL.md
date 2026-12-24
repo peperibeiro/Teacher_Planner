@@ -43,7 +43,7 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 - lesson original 1—N reposições (no máximo uma ativa)
 
 ## Integridade
-1. `duration_minutes >= 30` e, se confirmado, `% 30 = 0` (depende da dúvida sobre durações aceitas; não há duração fixa).
+1. `duration_minutes` entre 30 e 480 e `% 30 = 0` (não há duração fixa).
 2. `ends_at > starts_at`.
 3. Sem sobreposição entre aulas não canceladas da mesma professora (constraint de exclusão).
 4. Único (schedule_rule_id, occurrence_date): regenerar não duplica.
@@ -71,3 +71,19 @@ Previsto, faturável, recebido, contagem de faltas e médias dos gráficos.
 ## Notas da Etapa 2
 - `tasks.status` continua `pending`, `done` ou `cancelled`. A urgência é derivada de `due_at` e nunca é gravada.
 - **notifications [P, a confirmar na Etapa 8]:** `task_id`, `created_at`, `read_at?`. Título e resumo vêm da tarefa; no banco há uma notificação por tarefa e a mesma chave de deduplicação.
+
+## Modelo atual no aplicativo (Etapa 3, em memória)
+Fonte: `src/domain/types.ts`. A Etapa 6 converte para as tabelas acima.
+
+| Campo | Significado |
+|---|---|
+| `Student.status`, `pauses [{from, to?}]` | `active` ou `paused`; nada é gerado dentro de uma pausa |
+| `Student.schedule {startDate, endDate?, slots}` | horários semanais; cada um com `validFrom?` e `validUntil?` |
+| `Student.priceCents` | último valor definido (pode ainda não estar em vigor) |
+| `Student.priceHistory? [{from, priceCents}]` | vigências do valor; `priceOn(aluno, data)` consulta |
+| `Lesson.priceCents` | valor congelado da aula; reposição = 0 |
+| `Lesson.ruleId?` | horário recorrente de origem |
+| `Lesson.hasReport?` | protege a aula contra a agenda e a reprecificação |
+| `Lesson.makeupForId?` | aula original de uma reposição |
+
+Para o banco (Etapa 6): `price_snapshot` corresponde a `Lesson.priceCents`; falta criar a tabela de vigências de valor (por aluno), e a unicidade por instante deve considerar as canceladas.

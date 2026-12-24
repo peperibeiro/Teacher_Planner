@@ -19,7 +19,7 @@ Antes de qualquer etapa, ler `docs/`. Projeto: gestão de aulas de inglês EAD p
 - Chave secreta nunca no frontend; RLS em toda tabela; migrations versionadas, sem editar as já aplicadas.
 
 ## Regras que não podem quebrar
-Cancelada permanece no histórico; reposição não cobra de novo; tarefas não duplicam; preço da aula fica congelado; previsão não é dinheiro recebido; gráficos só com avaliações registradas; modelo DOCX original intocado.
+Cancelada permanece no histórico; reposição não cobra de novo; tarefas não duplicam; preço da aula fica congelado (`Lesson.priceCents`; cálculos nunca usam o valor atual do aluno); cancelada protege aluno + data + início contra recriação; previsão não é dinheiro recebido; gráficos só com avaliações registradas; modelo DOCX original intocado.
 
 ## Ao terminar
 1. Rodar typecheck, testes e build; relatar o resultado real, inclusive falhas.

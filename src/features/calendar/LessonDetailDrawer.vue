@@ -7,6 +7,7 @@ import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
+import { linkEditTarget } from '@/app/linkTarget'
 import { safeLink } from '@/domain/links'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
@@ -43,9 +44,15 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
 
       <div class="actions">
         <BaseButton v-if="meet" :href="meet"><Video :size="18" aria-hidden="true" />Acessar aula (Google Meet)</BaseButton>
-        <p v-else class="muted small">Link do Google Meet não cadastrado para este aluno.</p>
+        <p v-else class="muted small">
+          Link do Google Meet não cadastrado para este aluno.
+          <RouterLink class="page-link" :to="linkEditTarget(student.id, 'meet')">Cadastrar link<span class="sr-only"> do Google Meet</span></RouterLink>
+        </p>
         <BaseButton v-if="drive" variant="secondary" :href="drive"><FolderOpen :size="18" aria-hidden="true" />Abrir materiais (Google Drive)</BaseButton>
-        <p v-else class="muted small">Pasta do Google Drive não cadastrada para este aluno.</p>
+        <p v-else class="muted small">
+          Pasta do Google Drive não cadastrada para este aluno.
+          <RouterLink class="page-link" :to="linkEditTarget(student.id, 'drive')">Cadastrar link<span class="sr-only"> do Google Drive</span></RouterLink>
+        </p>
       </div>
       <p class="muted small">Plano de aula e avaliação serão acessados aqui nas próximas etapas.</p>
     </div>
