@@ -4,7 +4,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 
 ## 1. Projeto
 
-**Teacher Planner** é uma aplicação web para uma professora de inglês que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
+**Teacher Planner** é uma aplicação web para uma professora de inglês (Lívia) que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
 
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-03-alunos`
@@ -104,6 +104,7 @@ Não iniciar uma etapa futura antes de concluir a atual.
 - Tarefa 9B: calendário do aluno no perfil (Mensal, Semanal, Diária) em `features/students/{StudentCalendar.vue,useStudentCalendar.ts}`, reutilizando os componentes globais sem alterá-los; estado local, independente de `stores/agenda.ts`. Handoff, seção 21.
 
 - Tarefa 10: integração e regressão. Datas pt-BR no planner; edição iniciada no perfil volta ao perfil; tarefas pendentes de aulas removidas ficam ocultas (provisório; `tasks`/`notifications` são derivadas de `allTasks`/`allNotifications`); endereço desconhecido vai ao Início; testes em `src/integration/`. Handoff, seção 22.
+- Tarefa 10.1: a professora é identificada como Lívia (`demoTeacher` em `src/mocks/demo.ts`); os "Ana" nos testes são alunos ou valores fictícios. Handoff, seção 23.
 
 ### Ainda pendente na Etapa 3
 1. Revisão aprofundada, com as questões abertas da seção 22 do handoff.
@@ -130,6 +131,8 @@ Executada na Tarefa 7.1 (22/12/2026, Node 22.24, sem alterar o lockfile):
 
 - Depois da Tarefa 10 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` **618/618 (35 arquivos)**, também em Tóquio e Los Angeles; fluxos integrados no Chromium em 1440×900 e 375×812.
 
+- Depois da Tarefa 10.1 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` **619/619 (36 arquivos)**.
+
 Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é testada pelo composable `useStudentForm`. O QA visual/manual completo permanece com a responsável no fechamento da Etapa 3.
 
 ### Limitações conhecidas (não mudar regra sem confirmar)
@@ -154,7 +157,7 @@ Esses commits são novos commits de reconstrução; não representam nem recriam
 
 A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 (`35d931f`) veio em seguida.
 
-A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou `6c4a192` sobre `6e39744`. A Tarefa 9B acrescentou `449d602` sobre `6c4a192`. A Tarefa 10 acrescentou um commit de código e testes e um de documentação sobre `449d602`; o último é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
+A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou `6c4a192` sobre `6e39744`. A Tarefa 9B acrescentou `449d602` sobre `6c4a192`. A Tarefa 10 acrescentou um commit de código e testes e um de documentação sobre `449d602`; e a Tarefa 10.1, um commit sobre eles, que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
 
 Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 

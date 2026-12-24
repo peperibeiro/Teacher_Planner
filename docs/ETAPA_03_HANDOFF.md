@@ -268,3 +268,8 @@ Nenhuma regra de proteção de aulas, cancelamento ou reposição foi alterada.
 6. Meses além de 90 dias aparecem sem aulas.
 
 **QA humano pendente:** visual, responsivo, teclado, leitor de tela e celular real. **A Etapa 3 não está concluída.**
+
+## 23. Tarefa 10.1: nome da professora
+- A professora passa a ser identificada como **Lívia** (antes, o nome genérico "Ana"). Fonte única: `demoTeacher` em `src/mocks/demo.ts`, lida pela store (`teacherName`) e exibida na saudação (`layout/TopBar.vue`).
+- Os "Ana" restantes são dados fictícios de testes (alunos e valores de formulário) e não representam a professora. Nenhum aluno foi renomeado.
+- Teste novo: `src/layout/TopBar.test.ts`. `npm test` 619/619 (36 arquivos); lint, typecheck e build sem erros.
