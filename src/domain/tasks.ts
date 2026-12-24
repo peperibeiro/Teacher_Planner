@@ -1,4 +1,8 @@
-import type { Task, TaskType } from './types'
+import { addMinutes, format, subDays } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { lessonEnd } from './calendar'
+import { toSP } from './time'
+import type { Lesson, Task, TaskType } from './types'
 
 export const taskTitles: Record<TaskType, string> = {
   prepare_plan: 'Preparar plano de aula',
@@ -36,4 +40,21 @@ export function sortPending(tasks: Task[], now: Date): Task[] {
 /** Conclui sem alterar a lista original e sem duplicar tarefas. Só afeta tarefas pendentes. */
 export function completeTask(tasks: Task[], id: string, at: Date): Task[] {
   return tasks.map((t) => (t.id === id && t.status === 'pending' && canCompleteManually(t) ? { ...t, status: 'done', completedAt: at } : t))
+}
+
+type DatedTaskType = Exclude<TaskType, 'resolve_cancellation'>
+
+/** Texto das tarefas que citam a data da aula. */
+export function lessonTaskDescription(type: DatedTaskType, studentName: string, start: Date): string {
+  const when = format(toSP(start), "EEEE, d 'de' MMMM 'às' HH:mm", { locale: ptBR })
+  if (type === 'prepare_plan') return `Planejar a aula de ${studentName} de ${when}.`
+  if (type === 'review_lesson') return `Registrar a avaliação da aula de ${studentName} de ${when}.`
+  return `${studentName} faltou em ${when}. Verifique se a falta precisa ser comunicada à plataforma externa.`
+}
+
+/** Prazos que dependem da data da aula (especificação 3.5): plano = início − 3 dias; avaliação = fim + 30 min. */
+export function lessonTaskDueAt(type: TaskType, lesson: Pick<Lesson, 'start' | 'durationMinutes'>): Date | undefined {
+  if (type === 'prepare_plan') return subDays(toSP(lesson.start), 3)
+  if (type === 'review_lesson') return addMinutes(lessonEnd(lesson), 30)
+  return undefined
 }

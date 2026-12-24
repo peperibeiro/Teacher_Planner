@@ -24,7 +24,7 @@ export function pauseTiming(student: Student, today: DateKey): PauseTiming {
   return open.from > today ? 'scheduled' : 'in_effect'
 }
 
-export type PreserveReason = 'cancelled' | 'makeup' | 'report' | 'has_makeup' | 'other'
+export type PreserveReason = 'cancelled' | 'makeup' | 'report' | 'has_makeup' | 'altered' | 'other'
 export interface PreservedLesson { lesson: Lesson; reason: PreserveReason }
 
 /** Por que uma aula futura permanece no calendário apesar da mudança. */
@@ -33,6 +33,7 @@ export function preserveReason(l: Lesson, origins: ReadonlySet<string>): Preserv
   if (l.kind === 'makeup') return 'makeup'
   if (l.hasReport) return 'report'
   if (origins.has(l.id)) return 'has_makeup'
+  if (l.origin) return 'altered'
   return 'other'
 }
 

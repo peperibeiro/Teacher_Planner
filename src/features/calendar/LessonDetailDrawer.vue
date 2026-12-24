@@ -13,6 +13,7 @@ import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { durationLabel, kindLabel, statusInfo, timeRange } from './labels'
 import LessonCancelActions from './LessonCancelActions.vue'
+import LessonChangeActions from './LessonChangeActions.vue'
 import LessonOutcomeActions from './LessonOutcomeActions.vue'
 
 const props = defineProps<{ lesson: Lesson | null; student: Student | undefined }>()
@@ -45,6 +46,7 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
       </dl>
 
       <!-- `key`: confirmação e aviso não passam de uma aula para outra. -->
+      <LessonChangeActions :key="`change-${lesson.id}`" :lesson="lesson" :student-name="student.name" />
       <LessonOutcomeActions :key="lesson.id" :lesson="lesson" />
       <LessonCancelActions :key="`cancel-${lesson.id}`" :lesson="lesson" />
 

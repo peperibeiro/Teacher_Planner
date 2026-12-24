@@ -20,11 +20,18 @@ export interface ReconcilePlan {
 export const makeupOrigins = (lessons: readonly Lesson[]) => new Set(lessons.flatMap((l) => (l.makeupForId ? [l.makeupForId] : [])))
 
 /**
+ * Instantes que a aula ocupa para a recorrência do próprio aluno: o atual e, numa ocorrência recorrente alterada,
+ * também o de origem (senão ela renasceria no horário antigo quando a regra ou a duração mudasse).
+ */
+export const heldInstants = (l: Lesson): number[] => (l.ruleId !== undefined && l.origin ? [l.start.getTime(), l.origin.start.getTime()] : [l.start.getTime()])
+
+/**
  * Só pode ser substituída uma aula futura, ainda agendada, gerada por recorrência, sem relatório e sem reposição.
- * Concluídas, canceladas, com falta, com relatório, reposições e originais de reposição nunca são alteradas.
+ * Concluídas, canceladas, com falta, com relatório, reposições, originais de reposição e aulas alteradas
+ * individualmente nunca são alteradas.
  */
 export function isEditableFuture(l: Lesson, now: Date, origins: ReadonlySet<string>): boolean {
-  return l.ruleId !== undefined && l.kind === 'normal' && l.status === 'scheduled' && !l.hasReport && l.start.getTime() > now.getTime() && !origins.has(l.id)
+  return l.ruleId !== undefined && l.kind === 'normal' && l.status === 'scheduled' && !l.hasReport && !l.origin && l.start.getTime() > now.getTime() && !origins.has(l.id)
 }
 
 /**
@@ -50,7 +57,7 @@ export function planReconcile(input: { student: Student; lessons: readonly Lesso
   // canceladas: o cancelamento protege o aluno naquela data e hora de início.
   const removing = new Set(toRemove.map((l) => l.id))
   const staying = mine.filter((l) => !removing.has(l.id))
-  const occupied = new Set(staying.map((l) => l.start.getTime()))
+  const occupied = new Set(staying.flatMap(heldInstants))
   const makeups = new Set(staying.filter((l) => l.kind === 'makeup' && l.status !== 'cancelled').map((l) => l.start.getTime()))
   const missing = desired.filter((l) => !existingIds.has(l.id))
   const preserved = mine.filter((l) => dayKey(l.start) >= from && l.start.getTime() > now.getTime() && !isEditableFuture(l, now, origins) && !desiredIds.has(l.id) && l.status !== 'completed')

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
+import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
 import { summarize } from '@/domain/summary'
 import { canCompleteManually, completeTask } from '@/domain/tasks'
@@ -117,6 +118,23 @@ export const useDataStore = defineStore('data', () => {
     return result
   }
 
+  const changeState = () => ({ lessons: lessons.value, tasks: allTasks.value, students: students.value })
+  /** Prévia sem efeitos da alteração individual de uma aula. */
+  const previewLessonChange = (id: string, input: LessonChangeInput): LessonChangeResult => {
+    void now.value
+    return planLessonChange(changeState(), id, input, nowSP())
+  }
+  /** Altera data, horário e duração só desta ocorrência. Recusado, nada muda. */
+  function changeLesson(id: string, input: LessonChangeInput): LessonChangeResult {
+    refreshNow()
+    const result = planLessonChange(changeState(), id, input, nowSP())
+    if (!result.ok) return result
+    lessons.value = result.lessons
+    allTasks.value = result.tasks
+    extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
+    return result
+  }
+
   /** Aulas que a janela não conseguiu criar por conflito de horário, uma a uma. */
   const horizonConflicts = shallowRef<Conflict[]>([])
   /** Completa a janela de 90 dias de todos os alunos. Idempotente: sem novidade, não altera as aulas. */
@@ -155,5 +173,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, previewLessonChange, changeLesson, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

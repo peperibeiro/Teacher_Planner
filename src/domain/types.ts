@@ -83,6 +83,11 @@ export interface Lesson {
   priceCents: number
   /** Horário recorrente (ScheduleSlot.id) que originou a aula; ausente em aulas avulsas e reposições. */
   ruleId?: string
+  /**
+   * Presente quando data, horário ou duração foram alterados só nesta ocorrência (exceção individual).
+   * Guarda o que a programação gerou, gravado na primeira alteração e nunca mais mudado.
+   */
+  origin?: { start: Date; durationMinutes: number }
   /** Já tem relatório (Etapa 5): a aula fica protegida contra alterações da agenda. */
   hasReport?: boolean
   /** Reposição: id da aula original cancelada. */
