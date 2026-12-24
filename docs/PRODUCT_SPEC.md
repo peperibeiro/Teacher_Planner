@@ -69,6 +69,8 @@ Natureza: **normal** ou **reposição**.
 
 O horário passar não conclui a aula; a professora confirma. [P] Correção de estado é permitida com confirmação e recalcula tarefas e financeiro. [P]
 
+Tarefa 4A.1: concluir e registrar falta (aluno ou professora) só após o término da aula, em `America/Sao_Paulo`. Corrigir um resultado entre esses três exige confirmação. Aulas canceladas não podem ser alteradas, e não há volta para "agendada". O registro não altera preço, programação nem tarefas e não gera reposição; o recálculo de tarefas e financeiro na correção continua pendente.
+
 ### 3.4 Cancelamento e reposição
 1. Cancelar, informando motivo. A original fica no histórico.
 2. Surge a tarefa "Remarcar ou marcar como perdida".

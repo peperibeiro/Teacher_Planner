@@ -94,6 +94,10 @@ Não iniciar uma etapa futura antes de concluir a atual.
 
 **Auditoria (Tarefa 11):** `docs/ETAPA_03_AUDIT.md` é o registro histórico do diagnóstico; todos os achados A, M e B foram tratados na Tarefa 12 (handoff, seção 25).
 
+## 6.1. Tarefa 4A.1 (24/12/2026)
+
+Base: `main` em `4175ec8` (tag `v0.3.0-alpha.1`). Branch local `tarefa-4a1-conclusao-faltas`, sem push. Regras em `domain/lessonOutcome.ts`, ação `setLessonOutcome` na store, interface em `features/calendar/{LessonOutcomeActions.vue,useLessonOutcome.ts}`. **Testes, typecheck, lint e build não foram executados** (ambiente sem dependências): rodar antes de integrar. O enunciado recebido estava cortado no item 5 dos testes. Pendente: efeito do resultado sobre tarefas (ex.: alerta de falta continua após corrigir a aula).
+
 ## 7. Validação técnica (Tarefa 12, 24/12/2026, Node 22)
 - Antes das mudanças: lint, typecheck e 619/619 testes.
 - Depois: lint, typecheck e build sem erros; `npm test` **647/647 (37 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.

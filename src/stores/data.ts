@@ -6,6 +6,7 @@ import { completeTask } from '@/domain/tasks'
 import type { Conflict } from '@/domain/conflicts'
 import { planHorizon } from '@/domain/horizon'
 import { dayKey } from '@/domain/calendar'
+import { applyOutcome, type LessonOutcome } from '@/domain/lessonOutcome'
 import { activeIndexOf, applyStudentPlan, planPause, planResume, planSaveStudent, type PlanContext, type ScheduleApply, type StudentPlan } from '@/domain/studentPlan'
 import type { StudentDraft } from '@/domain/studentValidation'
 import type { DateKey } from '@/domain/dateKey'
@@ -91,6 +92,15 @@ export const useDataStore = defineStore('data', () => {
     return plan
   }
 
+  /** Registra ou corrige o resultado de uma aula terminada. Devolve `false` se a mudança não é permitida. */
+  function setLessonOutcome(id: string, outcome: LessonOutcome): boolean {
+    refreshNow()
+    const next = applyOutcome(lessons.value, id, outcome, nowSP())
+    if (next === lessons.value) return false
+    lessons.value = next // substituição imutável (shallowRef)
+    return true
+  }
+
   /** Aulas que a janela não conseguiu criar por conflito de horário, uma a uma. */
   const horizonConflicts = shallowRef<Conflict[]>([])
   /** Completa a janela de 90 dias de todos os alunos. Idempotente: sem novidade, não altera as aulas. */
@@ -127,5 +137,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

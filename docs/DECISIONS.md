@@ -70,3 +70,5 @@
 | 2026-12-24 | Planos usam a hora da operação; o relógio reativo atualiza a cada 30 s, no foco e ao voltar à aba; na virada do dia a janela avança | A-02 |
 | 2026-12-24 | Resumo semanal = número de horários em vigor e total de minutos na semana | B-05; interpretação do exemplo da especificação, a confirmar |
 | 2026-12-24 | Inclusão no previsto da Home e do perfil inalterada (a Home ainda soma canceladas, faltas e concluídas) | Pendente de definição do que é cobrável |
+| 2026-12-24 | Conclusão e faltas (tarefa 4A.1): liberadas no minuto do término; correção entre os três resultados com confirmação; canceladas bloqueadas | Pedido da responsável |
+| 2026-12-24 | O registro do resultado muda só `Lesson.status`; tarefas e notificações não são criadas, canceladas nem recalculadas | Fora do escopo da 4A.1; regras de tarefas ainda são [P] |
