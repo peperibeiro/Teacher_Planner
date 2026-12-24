@@ -5,7 +5,8 @@ import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
-import type { DateKey } from '@/domain/dateKey'
+import { formatKeyBr, type DateKey } from '@/domain/dateKey'
+import { pendingPrice, priceOn } from '@/domain/price'
 import { formatCents } from '@/domain/money'
 import { weeklyPlan } from '@/domain/studentList'
 import type { Student } from '@/domain/types'
@@ -16,6 +17,7 @@ defineEmits<{ pause: [id: string]; resume: [id: string] }>()
 const nameId = useId()
 const color = computed(() => colorOf(props.student.colorKey))
 const plan = computed(() => weeklyPlan(props.student, props.today))
+const next = computed(() => pendingPrice(props.student, props.today))
 const paused = computed(() => props.student.status === 'paused')
 </script>
 
@@ -37,13 +39,15 @@ const paused = computed(() => props.student.status === 'paused')
     <dl>
       <div>
         <dt>Programação semanal</dt>
+        <dd v-if="plan.total"><strong>{{ plan.total }}</strong></dd>
         <dd v-for="line in plan.lines" :key="line" class="tabular">{{ line }}</dd>
         <dd v-if="plan.lines.length === 0">Sem horários no momento</dd>
         <dd v-for="note in plan.notes" :key="note" class="muted small">{{ note }}</dd>
       </div>
       <div>
         <dt>Valor por aula</dt>
-        <dd class="tabular">{{ formatCents(student.priceCents) }}</dd>
+        <dd class="tabular">{{ formatCents(priceOn(student, today)) }}</dd>
+        <dd v-if="next" class="muted small">{{ formatCents(next.priceCents) }} a partir de {{ formatKeyBr(next.from) }}</dd>
       </div>
     </dl>
 

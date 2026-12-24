@@ -9,7 +9,7 @@ import { indexLessonsByDay, isSameDay, lessonsForDay, lessonsOnDay, monthGrid } 
 import { dayKey, spDate, toSP } from './time'
 import type { Lesson } from './types'
 
-const lesson = (id: string, iso: string, durationMinutes = 60): Lesson => ({ id, studentId: 's', start: new Date(iso), durationMinutes, kind: 'normal', status: 'scheduled' })
+const lesson = (id: string, iso: string, durationMinutes = 60): Lesson => ({ id, studentId: 's', start: new Date(iso), durationMinutes, kind: 'normal', status: 'scheduled', priceCents: 8000 })
 
 describe('dayKey (chave AAAA-MM-DD em São Paulo)', () => {
   it('é idêntica à data de toSP/date-fns em milhares de instantes, inclusive nas viradas de dia', () => {

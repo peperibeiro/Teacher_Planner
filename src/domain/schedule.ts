@@ -19,12 +19,15 @@ export function occurrenceId(studentId: string, slotId: string, date: DateKey, s
 
 const inPause = (key: DateKey, pauses: PauseInterval[]) => pauses.some((p) => key >= p.from && (p.to === undefined || key <= p.to))
 
+/** Ocorrência de um horário, ainda sem valor: quem a transforma em aula aplica o valor vigente (`priceOn`). */
+export type Occurrence = Omit<Lesson, 'priceCents'>
+
 /**
  * Gera as ocorrências de uma programação semanal entre duas datas (inclusive). Função pura e determinística:
  * não lê o relógio nem o fuso do navegador; cada horário local é convertido em São Paulo.
  */
-export function generateOccurrences(studentId: string, schedule: Schedule, window: { from: DateKey; to: DateKey }, pauses: PauseInterval[] = []): Lesson[] {
-  const out: Lesson[] = []
+export function generateOccurrences(studentId: string, schedule: Schedule, window: { from: DateKey; to: DateKey }, pauses: PauseInterval[] = []): Occurrence[] {
+  const out: Occurrence[] = []
   const first = maxKey(window.from, schedule.startDate)
   const last = schedule.endDate ? minKey(window.to, schedule.endDate) : window.to
   for (let key = first; key <= last; key = addDaysKey(key, 1)) {

@@ -56,17 +56,17 @@ describe('programação semanal do cartão', () => {
   const plan = (slots: ScheduleSlot[], over: Partial<Student> = {}, startDate = '2026-01-01', endDate?: string) =>
     weeklyPlan(student('x', 'X', { schedule: { startDate, endDate, slots }, ...over }), today)
 
-  it('resume os horários em vigor', () => expect(plan([slot('1', 1), slot('2', 4)])).toEqual({ lines: ['Seg, Qui · 09:00 · 60 min'], notes: [] }))
+  it('resume os horários em vigor', () => expect(plan([slot('1', 1), slot('2', 4)])).toEqual({ total: '2 encontros por semana, 120 min', lines: ['Seg, Qui · 09:00 · 60 min'], notes: [] }))
   it('mantém o horário de hoje e avisa a mudança pendente', () => {
     const result = plan([slot('1', 1, { validUntil: '2027-01-03' }), slot('2', 5, { validFrom: '2027-01-04' })])
-    expect(result).toEqual({ lines: ['Seg · 09:00 · 60 min'], notes: ['Horários mudam em 04/01/2027'] })
+    expect(result).toEqual({ total: '1 encontro por semana, 60 min', lines: ['Seg · 09:00 · 60 min'], notes: ['Horários mudam em 04/01/2027'] })
   })
   it('não mostra horário já encerrado', () => {
     const result = plan([slot('1', 1, { validUntil: '2026-12-01' }), slot('2', 5, { validFrom: '2026-12-02' })])
-    expect(result).toEqual({ lines: ['Sex · 09:00 · 60 min'], notes: [] })
+    expect(result).toEqual({ total: '1 encontro por semana, 60 min', lines: ['Sex · 09:00 · 60 min'], notes: [] })
   })
-  it('programação que ainda vai começar', () => expect(plan([slot('1', 1)], {}, '2027-02-01')).toEqual({ lines: ['Seg · 09:00 · 60 min'], notes: ['Começa em 01/02/2027'] }))
-  it('programação encerrada', () => expect(plan([slot('1', 1)], {}, '2026-01-01', '2026-11-30')).toEqual({ lines: [], notes: ['Programação encerrada em 30/11/2026'] }))
+  it('programação que ainda vai começar', () => expect(plan([slot('1', 1)], {}, '2027-02-01')).toEqual({ total: '1 encontro por semana, 60 min', lines: ['Seg · 09:00 · 60 min'], notes: ['Começa em 01/02/2027'] }))
+  it('programação encerrada', () => expect(plan([slot('1', 1)], {}, '2026-01-01', '2026-11-30')).toEqual({ total: '', lines: [], notes: ['Programação encerrada em 30/11/2026'] }))
   it('avisa pausa programada e retorno programado', () => {
     expect(plan([], { status: 'paused', pauses: [{ from: '2027-01-10' }] }).notes).toEqual(['Pausa programada para 10/01/2027'])
     expect(plan([], { pauses: [{ from: '2026-12-01', to: '2026-12-31' }] }).notes).toEqual(['Retorno programado para 01/01/2027'])

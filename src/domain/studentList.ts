@@ -42,12 +42,19 @@ export function pauseNotes(student: Student, today: DateKey): string[] {
   return events.map((e) => `${e.pause ? 'Pausa programada' : 'Retorno programado'} para ${brDate(e.date)}`)
 }
 
+/** "4 encontros por semana, 120 min" (total de minutos da semana); vazio sem horários. */
+export function weeklyTotal(slots: readonly Pick<ScheduleSlot, 'durationMinutes'>[]): string {
+  if (slots.length === 0) return ''
+  const minutes = slots.reduce((sum, s) => sum + s.durationMinutes, 0)
+  return `${slots.length} ${slots.length === 1 ? 'encontro' : 'encontros'} por semana, ${minutes} min`
+}
+
 /** Horários que valem hoje (ou no início, se ainda não começou), mais avisos de mudança, início, fim e pausa. */
-export function weeklyPlan(student: Student, today: DateKey): { lines: string[]; notes: string[] } {
+export function weeklyPlan(student: Student, today: DateKey): { total: string; lines: string[]; notes: string[] } {
   const { startDate, endDate, slots } = student.schedule
   const notes = pauseNotes(student, today)
 
-  if (endDate && endDate < today) return { lines: [], notes: [...notes, `Programação encerrada em ${brDate(endDate)}`] }
+  if (endDate && endDate < today) return { total: '', lines: [], notes: [...notes, `Programação encerrada em ${brDate(endDate)}`] }
 
   const day = startDate > today ? startDate : today
   if (startDate > today) notes.push(`Começa em ${brDate(startDate)}`)
@@ -61,5 +68,5 @@ export function weeklyPlan(student: Student, today: DateKey): { lines: string[];
     ].sort()
     if (changes[0]) notes.push(`Horários mudam em ${brDate(changes[0])}`)
   }
-  return { lines: current.length ? summarizeSlots(current).split(' | ') : [], notes }
+  return { total: weeklyTotal(current), lines: current.length ? summarizeSlots(current).split(' | ') : [], notes }
 }

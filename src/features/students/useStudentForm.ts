@@ -2,7 +2,7 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import {
-  applyOf, asksApplyDate, emptyForm, formFromStudent, formSnapshot, pendingChangeDate, slotsChanged, validateForm,
+  applyOf, asksApplyDate, asksPriceDate, defaultPriceDate, emptyForm, priceFromOf, formFromStudent, formSnapshot, pendingChangeDate, slotsChanged, validateForm,
   type StudentFormState,
 } from '@/domain/studentForm'
 import type { StudentPlan } from '@/domain/studentPlan'
@@ -39,19 +39,33 @@ export function useStudentForm(student?: Student) {
   const pendingDate = computed(() => (student ? pendingChangeDate(student, today.value) : undefined))
   const changedSlots = computed(() => !!student && slotsChanged(form.slots, student))
 
+  const asksPrice = computed(() => asksPriceDate(form, student, today.value))
+  const priceDate = computed({
+    get: () => form.priceDate ?? defaultPriceDate(form, student, today.value),
+    set: (value: string) => { form.priceDate = value },
+  })
+
   // Referência do que já está guardado: o carregado ao abrir e, depois, o que foi salvo.
   const snapshot = () => formSnapshot(form, student, today.value)
   const baseline = ref(snapshot())
+  /** A prévia foi descartada porque o dia virou com o formulário aberto. */
+  const dayChanged = ref(false)
   const isDirty = computed(() => snapshot() !== baseline.value)
 
   // Qualquer alteração invalida a prévia: só se salva o que foi mostrado.
   watch(form, () => { plan.value = null }, { deep: true, flush: 'sync' })
+  watch(today, () => {
+    dayChanged.value = plan.value !== null
+    plan.value = null
+  }, { flush: 'sync' })
 
-  const options = () => ({ id: student?.id, apply: applyOf(form, student, today.value) })
+  const options = () => ({ id: student?.id, apply: applyOf(form, student, today.value), priceFrom: priceFromOf(form, student, today.value) })
 
   /** Calcula a prévia sem alterar a store. Devolve `false` se houver campos inválidos. */
   function preview(): boolean {
+    data.refreshNow()
     attempted.value = true
+    dayChanged.value = false
     const { draft } = check()
     plan.value = draft ? data.previewStudent(draft, options()) : null
     return !!draft
@@ -59,6 +73,7 @@ export function useStudentForm(student?: Student) {
 
   /** Salva o que está na prévia, uma única vez. Devolve o id salvo, ou `null` se nada foi gravado. */
   function save(): string | null {
+    data.refreshNow() // se o dia virou, a prévia é descartada antes de gravar
     if (savedId.value || !plan.value?.ok) return null
     const { draft } = check()
     if (!draft) return null
@@ -72,5 +87,5 @@ export function useStudentForm(student?: Student) {
     return savedId.value
   }
 
-  return { form, isDirty, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots }
+  return { form, isDirty, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots, asksPrice, priceDate, dayChanged }
 }

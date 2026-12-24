@@ -4,7 +4,7 @@ import { nowSP, spDate, TIME_ZONE, toSP } from './time'
 import type { Lesson } from './types'
 
 const lesson = (iso: string, durationMinutes: number): Lesson => ({
-  id: iso, studentId: 's', start: new Date(iso), durationMinutes, kind: 'normal', status: 'scheduled',
+  id: iso, studentId: 's', start: new Date(iso), durationMinutes, kind: 'normal', status: 'scheduled', priceCents: 8000,
 })
 
 describe('fuso America/Sao_Paulo', () => {

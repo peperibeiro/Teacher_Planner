@@ -45,6 +45,7 @@ export interface StatusImpact {
   removed: Lesson[]
   created: Lesson[]
   preserved: PreservedLesson[]
+  skippedByMakeup: Lesson[]
   /** Retorno de uma pausa anterior: já programado antes da nova pausa, ou mantido ao cancelá-la. */
   returnsOn?: DateKey
   /** Ao cancelar a nova pausa: início da anterior, se ela ainda não começou. */
@@ -69,7 +70,7 @@ export function describeStatusImpact(plan: StudentPlan, action: StatusAction, be
     action, effective, future: effective > today,
     returnsOn,
     suspendedFrom: keptFrom && keptFrom > today ? keptFrom : undefined,
-    removed: plan.toRemove, created: plan.toCreate,
+    removed: plan.toRemove, created: plan.toCreate, skippedByMakeup: plan.skippedByMakeup,
     preserved: plan.preserved.map((lesson) => ({ lesson, reason: preserveReason(lesson, origins) })),
     untilEffective: action === 'pause'
       ? lessons.filter((l) => l.studentId === before.id && l.status === 'scheduled' && l.start.getTime() > now.getTime() && dayKey(l.start) < effective).length
@@ -78,6 +79,17 @@ export function describeStatusImpact(plan: StudentPlan, action: StatusAction, be
     beyondWindow: action === 'resume' && plan.toCreate.length === 0 && plan.student.schedule.slots.length > 0 && effective > addDaysKey(today, HORIZON_DAYS),
   }
 }
+
+/** Aviso da prévia de um aluno pausado sobre quando os conflitos são verificados (B-03). */
+export function pausedPreviewText(student: Student, today: DateKey): string {
+  const open = student.pauses.find((p) => p.to === undefined)
+  return open && open.from > today
+    ? `Aluno com pausa programada para ${formatKeyBr(open.from)}: os conflitos das aulas anteriores a essa data já são verificados agora; os do período da pausa em diante, na reativação.`
+    : 'Aluno pausado: a pausa continua e os conflitos serão verificados na reativação.'
+}
+
+/** Aviso de aula regular não criada porque já há reposição no mesmo instante (M-01). */
+export const MAKEUP_SKIP_TEXT = 'A aula regular não foi criada porque já existe uma reposição neste horário.'
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 

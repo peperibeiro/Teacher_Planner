@@ -161,12 +161,12 @@ describe('regressão: ocorrência nova não duplica um instante já ocupado por 
     }
   })
 
-  it('aula cancelada no instante não impede a aula nova de outro horário recorrente', () => {
+  it('aula cancelada continua protegendo o instante quando outra regra o ocuparia', () => {
     const first = run(empty(), planSaveStudent(empty(), draft()))
     const cancelledId = idOn(first, '2026-12-28')
     const ctx = ctxOf(first.students, first.lessons.map((l) => (l.id === cancelledId ? { ...l, status: 'cancelled' as const } : l)))
     const plan = planSaveStudent(ctx, draft({ slots: [{ weekday: 1, startTime: '14:00', durationMinutes: 60 }] }), { id: 'student-1' })
-    expect(plan.toCreate.some((l) => dayKey(l.start) === '2026-12-28')).toBe(true)
+    expect(plan.toCreate.some((l) => dayKey(l.start) === '2026-12-28')).toBe(false)
   })
 })
 
@@ -189,7 +189,8 @@ describe('conflitos no cadastro', () => {
   })
 
   it('aula cancelada de outro aluno não bloqueia', () => {
-    const ctxCancelled = ctxOf([other], [lessonAt('b1', 'b', spDate(2026, 11, 28, 14, 0), { durationMinutes: 60, status: 'cancelled' })])
+    // Programação encerrada dentro da janela: sem isso as duas recorrências colidiriam depois dos 90 dias.
+    const ctxCancelled = ctxOf([{ ...other, schedule: { ...other.schedule, endDate: '2026-12-31' } }], [lessonAt('b1', 'b', spDate(2026, 11, 28, 14, 0), { durationMinutes: 60, status: 'cancelled' })])
     expect(planSaveStudent(ctxCancelled, draft()).ok).toBe(true)
   })
 

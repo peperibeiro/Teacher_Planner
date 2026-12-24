@@ -349,7 +349,7 @@ describe('reativação', () => {
 
   it('aula cancelada de outro aluno não bloqueia o retorno', async () => {
     const { data } = await paused()
-    const { student } = data.saveStudent(draft({ startDate: '2027-01-18', slots: [{ weekday: 1, startTime: '09:00', durationMinutes: 30 }] }))
+    const { student } = data.saveStudent(draft({ startDate: '2027-01-18', endDate: '2027-03-15', slots: [{ weekday: 1, startTime: '09:00', durationMinutes: 30 }] }))
     data.lessons = data.lessons.map((l) => (l.studentId === student.id ? { ...l, status: 'cancelled' } : l))
     expect(data.resumeStudent('maria', '2027-02-01').ok).toBe(true)
   })

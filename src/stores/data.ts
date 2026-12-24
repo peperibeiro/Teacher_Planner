@@ -3,12 +3,12 @@ import { computed, ref, shallowRef } from 'vue'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
 import { summarize } from '@/domain/summary'
 import { completeTask } from '@/domain/tasks'
-import { planReconcile } from '@/domain/reconcile'
-import { detectConflicts } from '@/domain/conflicts'
+import type { Conflict } from '@/domain/conflicts'
+import { planHorizon } from '@/domain/horizon'
+import { dayKey } from '@/domain/calendar'
 import { activeIndexOf, applyStudentPlan, planPause, planResume, planSaveStudent, type PlanContext, type ScheduleApply, type StudentPlan } from '@/domain/studentPlan'
 import type { StudentDraft } from '@/domain/studentValidation'
 import type { DateKey } from '@/domain/dateKey'
-import { applyPlan } from '@/domain/reconcile'
 import { nowSP } from '@/domain/time'
 import type { AppNotification, Lesson, Student, Task } from '@/domain/types'
 import { loadAppData } from '@/services/demoService'
@@ -41,21 +41,37 @@ export const useDataStore = defineStore('data', () => {
   const studentsById = computed<Record<string, Student>>(() => Object.fromEntries(students.value.map((s) => [s.id, s])))
   const tasksById = computed<Record<string, Task>>(() => Object.fromEntries(tasks.value.map((t) => [t.id, t])))
   const unread = computed(() => unreadCount(notifications.value))
-  const summary = computed(() => summarize({ lessons: lessons.value, tasks: tasks.value, students: students.value, now: now.value }))
+  const summary = computed(() => summarize({ lessons: lessons.value, tasks: tasks.value, now: now.value }))
 
   // Índice por dia das aulas que ocupam horário (sem canceladas): reconstruído só quando a lista é substituída.
   const activeIndex = computed(() => activeIndexOf(lessons.value))
-  const planContext = (): PlanContext => ({ students: students.value, lessons: lessons.value, activeIndex: activeIndex.value, now: now.value })
+  // Cada plano usa a hora do momento da operação, não a do carregamento. Ler `now` mantém as prévias reativas;
+  // a hora nova não é gravada aqui porque as prévias rodam dentro de `computed`.
+  const planContext = (): PlanContext => {
+    void now.value
+    return { students: students.value, lessons: lessons.value, activeIndex: activeIndex.value, now: nowSP() }
+  }
+  /** Atualiza o relógio reativo. Na virada do dia, a janela de aulas futuras avança junto. */
+  function refreshNow() {
+    const fresh = nowSP()
+    if (fresh.getTime() === now.value.getTime()) return // mesma hora: não recalcular nada
+    const previous = dayKey(now.value)
+    now.value = fresh
+    if (status.value === 'ready' && dayKey(now.value) !== previous) extendHorizon()
+  }
 
   function commit(plan: StudentPlan) {
     const next = applyStudentPlan(students.value, lessons.value, plan)
     students.value = next.students // substituição imutável (shallowRef)
     lessons.value = next.lessons
+    extendHorizon() // um horário liberado pode permitir criar o que estava em conflito
   }
+  type SaveOptions = { id?: string; apply?: ScheduleApply; priceFrom?: DateKey }
   /** Prévia sem efeitos: não altera a store. Chamar quantas vezes quiser. */
-  const previewStudent = (draft: StudentDraft, opts: { id?: string; apply?: ScheduleApply } = {}) => planSaveStudent(planContext(), draft, opts)
+  const previewStudent = (draft: StudentDraft, opts: SaveOptions = {}) => planSaveStudent(planContext(), draft, opts)
   /** Salva só se não houver conflito. Salvar de novo o mesmo cadastro não duplica aulas. */
-  function saveStudent(draft: StudentDraft, opts: { id?: string; apply?: ScheduleApply } = {}): StudentPlan {
+  function saveStudent(draft: StudentDraft, opts: SaveOptions = {}): StudentPlan {
+    refreshNow()
     const plan = planSaveStudent(planContext(), draft, opts)
     if (plan.ok) commit(plan)
     return plan
@@ -63,26 +79,25 @@ export const useDataStore = defineStore('data', () => {
   const previewPause = (id: string, from: DateKey) => planPause(planContext(), id, from)
   const previewResume = (id: string, back: DateKey) => planResume(planContext(), id, back)
   function pauseStudent(id: string, from: DateKey): StudentPlan {
+    refreshNow()
     const plan = planPause(planContext(), id, from)
     if (plan.ok) commit(plan) // aluno já pausado: nada muda
     return plan
   }
   function resumeStudent(id: string, back: DateKey): StudentPlan {
+    refreshNow()
     const plan = planResume(planContext(), id, back)
     if (plan.ok) commit(plan)
     return plan
   }
 
-  /** Completa a janela de 90 dias de todos os alunos. Idempotente: sem novidade, não altera nada. */
+  /** Aulas que a janela não conseguiu criar por conflito de horário, uma a uma. */
+  const horizonConflicts = shallowRef<Conflict[]>([])
+  /** Completa a janela de 90 dias de todos os alunos. Idempotente: sem novidade, não altera as aulas. */
   function extendHorizon() {
-    let next = lessons.value
-    for (const student of students.value) {
-      const plan = planReconcile({ student, lessons: next, now: now.value })
-      if (plan.toCreate.length === 0 && plan.toRemove.length === 0) continue
-      if (detectConflicts(plan.toCreate, activeIndexOf(next), new Set(plan.toRemove.map((l) => l.id))).length) continue
-      next = applyPlan(next, plan)
-    }
-    if (next !== lessons.value) lessons.value = next
+    const result = planHorizon(students.value, lessons.value, nowSP())
+    if (result.lessons !== lessons.value) lessons.value = [...result.lessons]
+    horizonConflicts.value = result.conflicts
   }
 
   async function load() {
@@ -112,5 +127,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

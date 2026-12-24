@@ -61,3 +61,20 @@ export function describeConflict(c: Conflict, nameOf: (studentId: string) => str
   const side = (l: Lesson) => ({ name: nameOf(l.studentId), range: `${clock(l.start)}–${clock(lessonEnd(l))}`, minutes: l.durationMinutes })
   return { date: format(toSP(c.candidate.start), "EEE, d 'de' MMM", { locale: ptBR }), candidate: side(c.candidate), other: side(c.other), sameStudent: c.sameStudent }
 }
+
+/**
+ * Separa as candidatas que podem ser criadas das que se sobrepõem à agenda ou a uma candidata anterior já aceita.
+ * Uma candidata recusada não derruba as demais.
+ */
+export function splitByConflict(candidates: readonly Lesson[], existing: LessonIndex, ignoreIds: ReadonlySet<string> = new Set()) {
+  const free: Lesson[] = []
+  const conflicts: Conflict[] = []
+  let holder: Lesson | undefined
+  for (const c of [...candidates].sort((a, b) => a.start.getTime() - b.start.getTime())) {
+    const taken = detectConflicts([c], existing, ignoreIds)[0]
+    if (taken) conflicts.push(taken)
+    else if (holder && overlaps(c, holder)) conflicts.push({ candidate: c, other: holder, sameStudent: c.studentId === holder.studentId })
+    else { free.push(c); holder = c }
+  }
+  return { free, conflicts }
+}

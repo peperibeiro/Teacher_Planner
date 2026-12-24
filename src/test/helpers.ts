@@ -14,4 +14,4 @@ export const draft = (over: Partial<StudentDraft> = {}): StudentDraft => ({
 export const ctxOf = (students: readonly Student[], lessons: readonly Lesson[], now: Date = NOW): PlanContext => ({ students, lessons, activeIndex: activeIndexOf(lessons), now })
 
 export const lessonAt = (id: string, studentId: string, start: Date, over: Partial<Lesson> = {}): Lesson =>
-  ({ id, studentId, start, durationMinutes: 30, kind: 'normal', status: 'scheduled', ...over })
+  ({ id, studentId, start, durationMinutes: 30, kind: 'normal', status: 'scheduled', priceCents: 8000, ...over })

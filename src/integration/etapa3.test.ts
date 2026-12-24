@@ -106,7 +106,7 @@ describe('edição', () => {
 
     expect(past(data, 'maria')).toEqual(history)
     const after = future(data, 'maria')
-    expect(after.filter((l) => dayKey(l.start) < '2027-01-04')).toEqual(before.filter((l) => dayKey(l.start) < '2027-01-04'))
+    expect(after.filter((l) => dayKey(l.start) < '2027-01-04')).toEqual(before.filter((l) => dayKey(l.start) < '2027-01-04').map((l) => ({ ...l, priceCents: 9000 }))) // novo valor vale desde hoje
     expect(after.filter((l) => dayKey(l.start) >= '2027-01-04').every((l) => new Date(`${dayKey(l.start)}T12:00:00Z`).getUTCDay() === 2)).toBe(true)
     expect(names(lessonsForDay(agenda.lessonsByDay, spDate(2027, 0, 5)), data)).toContain('Maria C. Souza')
     expect(names(lessonsForDay(agenda.lessonsByDay, spDate(2027, 0, 4)), data)).not.toContain('Maria C. Souza')
@@ -228,7 +228,7 @@ describe('isolamento e resumo', () => {
   it('os indicadores da Home continuam derivados das mesmas listas', async () => {
     const { data } = await setup()
     data.pauseStudent('joana', '2026-12-21')
-    expect(data.summary).toEqual(summarize({ lessons: data.lessons, tasks: data.tasks, students: data.students, now: data.now }))
+    expect(data.summary).toEqual(summarize({ lessons: data.lessons, tasks: data.tasks, now: data.now }))
     expect(data.summary.lessonsToday).toBe(data.lessons.filter((l) => dayKey(l.start) === '2026-12-21' && l.status !== 'cancelled').length)
   })
 })

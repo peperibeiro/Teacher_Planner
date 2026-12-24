@@ -2,7 +2,7 @@
 // Formulário compartilhado por cadastro e edição. Sem `student`, cadastra.
 // O pai usa `:key` com o id: os campos são carregados uma vez, ao abrir.
 import { Plus, Trash2 } from '@lucide/vue'
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, onMounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
@@ -11,7 +11,6 @@ import BaseSelect from '@/components/BaseSelect.vue'
 import BaseTextarea from '@/components/BaseTextarea.vue'
 import ColorPicker from '@/components/ColorPicker.vue'
 import { colorUsage } from '@/components/colorUsage'
-import FieldError from '@/components/FieldError.vue'
 import { MAX_DURATION, MIN_DURATION, WEEKDAYS } from '@/domain/schedule'
 import { slotErrorField } from '@/domain/studentForm'
 import type { SlotInput } from '@/domain/studentValidation'
@@ -29,7 +28,7 @@ const data = useDataStore()
 const router = useRouter()
 const route = useRoute()
 const {
-  form, isDirty, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots,
+  form, isDirty, errors, plan, savedId, slotKeys, addSlot, removeSlot, preview, save, today, asksDate, pendingDate, changedSlots, asksPrice, priceDate, dayChanged,
 } = useStudentForm(props.student)
 const leave = useLeaveProtection(() => isDirty.value)
 
@@ -50,6 +49,12 @@ const slotError = (i: number, field: keyof SlotInput) => {
   return message && slotErrorField(form.slots[i]!) === field ? message : undefined
 }
 const brDate = (key: string) => key.split('-').reverse().join('/')
+
+// Vindo de "Cadastrar link" no detalhe da aula: o foco vai para o campo pedido.
+onMounted(() => {
+  const field = { meet: 'meetUrl', drive: 'driveUrl' }[String(route.query.campo)]
+  if (field) requestAnimationFrame(() => root.value?.querySelector<HTMLInputElement>(`[data-field="${field}"] input`)?.focus())
+})
 
 async function showPreview() {
   const valid = preview()
@@ -86,9 +91,10 @@ const back = computed(() => (props.student ? { name: 'student-detail', params: {
       <h2>Aulas e links</h2>
       <div class="grid">
         <BaseField v-model="form.price" label="Valor por aula (R$)" placeholder="80,00" :error="errors.price" />
+        <BaseField v-if="asksPrice" v-model="priceDate" type="date" label="Novo valor vale a partir de" :min="today" :error="errors.priceDate" hint="Aulas anteriores a essa data mantêm o valor que já tinham." />
         <BaseSelect v-model="form.absencePolicy" label="Cobrança por falta do aluno" hint="Só registra a preferência." :options="policyOptions" />
-        <BaseField v-model="form.meetUrl" class="wide" type="url" label="Link do Google Meet (opcional)" :error="errors.meetUrl" />
-        <BaseField v-model="form.driveUrl" class="wide" type="url" label="Link do Google Drive (opcional)" :error="errors.driveUrl" />
+        <BaseField v-model="form.meetUrl" class="wide" data-field="meetUrl" type="url" label="Link do Google Meet (opcional)" :error="errors.meetUrl" />
+        <BaseField v-model="form.driveUrl" class="wide" data-field="driveUrl" type="url" label="Link do Google Drive (opcional)" :error="errors.driveUrl" />
       </div>
     </BaseCard>
 
@@ -127,12 +133,12 @@ const back = computed(() => (props.student ? { name: 'student-detail', params: {
           <input v-model="form.applyMode" type="radio" :name="`${id}-apply`" value="from_date" />
           A partir de uma data
         </label>
-        <BaseField v-if="form.applyMode === 'from_date'" v-model="form.applyDate" type="date" label="Data da mudança" />
-        <FieldError v-if="errors.applyDate" :id="`${id}-apply-e`" :text="errors.applyDate" />
+        <BaseField v-if="form.applyMode === 'from_date'" v-model="form.applyDate" type="date" label="Data da mudança" :error="errors.applyDate" />
       </fieldset>
     </BaseCard>
 
     <p v-if="Object.keys(errors).length" class="summary-error" role="alert">Revise os campos destacados.</p>
+    <p v-if="dayChanged" class="note small" role="status">O dia mudou enquanto a tela estava aberta. Veja a prévia novamente.</p>
     <div class="actions">
       <BaseButton type="submit" :variant="plan ? 'secondary' : 'primary'">Ver prévia</BaseButton>
       <BaseButton variant="ghost" :to="back">Cancelar</BaseButton>

@@ -46,7 +46,7 @@ export function buildDemoStudents(today: Date): Student[] {
 export function buildDemoLessons(today: Date, students: Student[]): Lesson[] {
   const todayKey = dayKey(today)
   const window = { from: addDaysKey(todayKey, -60), to: addDaysKey(todayKey, HORIZON_DAYS) }
-  const lessons = students.flatMap((s) => generateOccurrences(s.id, s.schedule, window, s.pauses))
+  const lessons = students.flatMap((s) => generateOccurrences(s.id, s.schedule, window, s.pauses).map((l): Lesson => ({ ...l, priceCents: s.priceCents })))
     .map((l): Lesson => (dayKey(l.start) < todayKey ? { ...l, status: 'completed' } : l))
   const lastPast = (studentId: string) => lessons.filter((l) => l.studentId === studentId && l.status === 'completed').at(-1)
   const cancelled = lastPast('pedro')
@@ -55,7 +55,7 @@ export function buildDemoLessons(today: Date, students: Student[]): Lesson[] {
   if (cancelled) {
     // Reposição de hoje, às 13:00 (horário livre), apontando para a aula cancelada.
     const [y, m, d] = todayKey.split('-').map(Number)
-    out.push({ id: 'pedro-makeup', studentId: 'pedro', start: spDate(y!, m! - 1, d!, 13, 0), durationMinutes: 30, kind: 'makeup', status: 'scheduled', makeupForId: cancelled.id })
+    out.push({ id: 'pedro-makeup', studentId: 'pedro', start: spDate(y!, m! - 1, d!, 13, 0), durationMinutes: 30, kind: 'makeup', status: 'scheduled', priceCents: 0, makeupForId: cancelled.id })
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime())
 }

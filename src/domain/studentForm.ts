@@ -1,7 +1,8 @@
 // Regras do formulário de cadastro e edição: valores iniciais, data efetiva da mudança e envio para as regras
 // de domínio existentes. Funções puras.
 import { isValidKey, type DateKey } from './dateKey'
-import { centsToInput } from './money'
+import { centsToInput, parseMoneyToCents } from './money'
+import { pendingPrice } from './price'
 import { isValidDuration, isValidTime, openSlots, slotKey } from './schedule'
 import type { ScheduleApply } from './studentPlan'
 import { validateStudentForm, type FormErrors, type SlotInput, type StudentFormInput } from './studentValidation'
@@ -11,14 +12,16 @@ export interface StudentFormState extends StudentFormInput {
   /** `keep`: não informa data (hoje, se os horários mudaram; senão mantém o que já estava programado). */
   applyMode: 'keep' | 'from_date'
   applyDate: string
+  /** Início da vigência do valor. `null` enquanto não foi mexido: vale o padrão (`defaultPriceDate`). */
+  priceDate: string | null
 }
 
-export type StudentFormErrors = FormErrors & { applyDate?: string }
+export type StudentFormErrors = FormErrors & { applyDate?: string; priceDate?: string }
 
 export function emptyForm(today: DateKey): StudentFormState {
   return {
     name: '', level: '', age: '', objective: '', notes: '', colorKey: '', price: '', meetUrl: '', driveUrl: '',
-    absencePolicy: 'unset', startDate: today, endDate: '', slots: [], applyMode: 'keep', applyDate: '',
+    absencePolicy: 'unset', startDate: today, endDate: '', slots: [], applyMode: 'keep', applyDate: '', priceDate: null,
   }
 }
 
@@ -56,6 +59,26 @@ export function applyOf(form: StudentFormState, student: Student | undefined, to
   return asksApplyDate(form, student, today) && form.applyMode === 'from_date' ? { mode: 'from_date', date: form.applyDate } : undefined
 }
 
+/** O valor digitado difere do último definido para o aluno. */
+function priceTyped(form: StudentFormState, student: Student): boolean {
+  const cents = parseMoneyToCents(form.price)
+  return cents !== null && cents !== student.priceCents
+}
+
+/** A vigência é perguntada ao editar, quando o valor mudou ou há mudança de valor programada. */
+export function asksPriceDate(form: StudentFormState, student: Student | undefined, today: DateKey): boolean {
+  return !!student && (priceTyped(form, student) || pendingPrice(student, today) !== undefined)
+}
+
+/** Hoje para um valor novo; sem valor novo, a data já programada (mantê-la não muda nada). */
+export function defaultPriceDate(form: StudentFormState, student: Student | undefined, today: DateKey): DateKey {
+  return student && !priceTyped(form, student) ? pendingPrice(student, today)?.from ?? today : today
+}
+
+export function priceFromOf(form: StudentFormState, student: Student | undefined, today: DateKey): DateKey | undefined {
+  return asksPriceDate(form, student, today) ? form.priceDate ?? defaultPriceDate(form, student, today) : undefined
+}
+
 export function validateForm(form: StudentFormState, colorKeys: readonly string[], student: Student | undefined, today: DateKey) {
   const { errors, draft } = validateStudentForm(form, colorKeys)
   const all: StudentFormErrors = { ...errors }
@@ -63,7 +86,12 @@ export function validateForm(form: StudentFormState, colorKeys: readonly string[
     if (!isValidKey(form.applyDate)) all.applyDate = 'Informe a data em que a mudança passa a valer.'
     else if (form.applyDate < today) all.applyDate = 'Escolha hoje ou uma data futura.'
   }
-  return { errors: all, draft: all.applyDate ? null : draft }
+  const priceFrom = priceFromOf(form, student, today)
+  if (priceFrom !== undefined) {
+    if (!isValidKey(priceFrom)) all.priceDate = 'Informe a data em que o valor passa a valer.'
+    else if (priceFrom < today) all.priceDate = 'Escolha hoje ou uma data futura.'
+  }
+  return { errors: all, draft: all.applyDate || all.priceDate ? null : draft }
 }
 
 /**
@@ -77,6 +105,7 @@ export function formSnapshot(form: StudentFormState, student: Student | undefine
     slots: form.slots.map(slotKey).sort(),
     applyMode: asks ? form.applyMode : 'keep',
     applyDate: asks && form.applyMode === 'from_date' ? form.applyDate : '',
+    priceDate: priceFromOf(form, student, today) ?? '',
   })
 }
 

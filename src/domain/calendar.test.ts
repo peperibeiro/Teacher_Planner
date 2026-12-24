@@ -4,7 +4,7 @@ import { clock, lessonEnd, lessonsOnDay, monthGrid, placement, slotLabel, weekDa
 import type { Lesson } from './types'
 
 const lesson = (id: string, start: Date, durationMinutes: number): Lesson => ({
-  id, studentId: 's1', start, durationMinutes, kind: 'normal', status: 'scheduled',
+  id, studentId: 's1', start, durationMinutes, kind: 'normal', status: 'scheduled', priceCents: 8000,
 })
 
 describe('calendário', () => {

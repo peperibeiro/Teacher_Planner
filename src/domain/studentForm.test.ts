@@ -25,7 +25,7 @@ describe('formFromStudent', () => {
       name: 'Carla Dias', level: 'Beginner', age: '12', objective: 'Viagem', notes: 'linha 1\nlinha 2', colorKey: 'violet', price: '80,50',
       meetUrl: student.meetUrl, driveUrl: student.driveUrl, absencePolicy: 'charge', startDate: '2026-10-01', endDate: '2027-06-30',
       slots: [{ weekday: 2, startTime: '09:00', durationMinutes: 90 }, { weekday: 4, startTime: '10:00', durationMinutes: 60 }],
-      applyMode: 'keep', applyDate: '',
+      applyMode: 'keep', priceDate: null, applyDate: '',
     })
   })
 

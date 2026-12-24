@@ -28,6 +28,9 @@ export interface Schedule {
 
 export interface PauseInterval { from: string; to?: string }
 
+/** Valor por aula em vigor a partir de `from` (até a entrada seguinte). */
+export interface PricePeriod { from: string; priceCents: number }
+
 export interface Student {
   id: string
   name: string
@@ -37,8 +40,13 @@ export interface Student {
   notes: string
   /** Chave da cor de identificação do aluno (ver tokens `--student-*` em tokens.css). */
   colorKey: string
-  /** Valor por aula em centavos (inteiro), para não acumular erro de ponto flutuante. */
+  /**
+   * Valor por aula em centavos (inteiro): o último definido, que pode ainda não ter começado a valer.
+   * Para saber o valor de uma data use `priceOn`; para cálculos sobre aulas use `Lesson.priceCents`.
+   */
   priceCents: number
+  /** Vigências do valor, em ordem. Ausente enquanto o valor nunca mudou. */
+  priceHistory?: PricePeriod[]
   status: StudentStatus
   schedule: Schedule
   /** Períodos de pausa; nenhuma aula é gerada dentro deles. */
@@ -58,6 +66,8 @@ export interface Lesson {
   durationMinutes: number
   kind: LessonKind
   status: LessonStatus
+  /** Valor congelado desta aula, em centavos. Reposição é sempre 0: a cobrança é da aula original. */
+  priceCents: number
   /** Horário recorrente (ScheduleSlot.id) que originou a aula; ausente em aulas avulsas e reposições. */
   ruleId?: string
   /** Já tem relatório (Etapa 5): a aula fica protegida contra alterações da agenda. */

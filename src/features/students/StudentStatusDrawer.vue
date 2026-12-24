@@ -6,7 +6,7 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
 import BaseField from '@/components/BaseField.vue'
 import { formatKeyBr } from '@/domain/dateKey'
-import { afterCancelText, untilPauseText, type StatusAction } from '@/domain/studentStatus'
+import { MAKEUP_SKIP_TEXT, afterCancelText, untilPauseText, type StatusAction } from '@/domain/studentStatus'
 import type { Lesson } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { shortDateTime } from '@/utils/format'
@@ -114,6 +114,11 @@ function confirm() {
               </ul>
             </template>
           </template>
+
+          <div v-if="d.impact.value.skippedByMakeup.length" class="note" role="status">
+            <p><strong>{{ MAKEUP_SKIP_TEXT }}</strong></p>
+            <ul class="rows tabular"><li v-for="l in d.impact.value.skippedByMakeup" :key="l.id">{{ shortDateTime(l.start) }}</li></ul>
+          </div>
 
           <template v-if="d.impact.value.preserved.length">
             <p><strong>{{ plural(d.impact.value.preserved.length, 'aula permanece', 'aulas permanecem') }} no calendário</strong> por ter proteção:</p>

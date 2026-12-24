@@ -80,6 +80,7 @@ function onDone(message: string) {
         <dl>
           <div>
             <dt>Horários semanais<template v-if="p.suspended.value"> (suspensa durante a pausa)</template></dt>
+            <dd v-if="p.schedule.value.total"><strong>{{ p.schedule.value.total }}</strong></dd>
             <dd v-for="line in p.schedule.value.lines" :key="line" class="tabular">{{ line }}</dd>
             <dd v-if="p.schedule.value.lines.length === 0">Sem horários no momento</dd>
             <dd v-for="n in p.schedule.value.notes" :key="n" class="muted small">{{ n }}</dd>
@@ -109,9 +110,13 @@ function onDone(message: string) {
 
       <BaseCard as="section">
         <h2>Financeiro estimado</h2>
-        <p class="muted small intro">Estimativas pelo valor atual: não são pagamentos recebidos.</p>
+        <p class="muted small intro">Estimativas pelo valor registrado em cada aula: não são pagamentos recebidos.</p>
         <dl>
-          <div><dt>Valor por aula</dt><dd class="tabular">{{ formatCents(p.finance.value.priceCents) }}</dd></div>
+          <div>
+            <dt>Valor por aula</dt>
+            <dd class="tabular">{{ formatCents(p.finance.value.priceCents) }}</dd>
+            <dd v-if="p.finance.value.nextPrice" class="muted small">{{ formatCents(p.finance.value.nextPrice.priceCents) }} a partir de {{ formatKeyBr(p.finance.value.nextPrice.from) }}</dd>
+          </div>
           <div>
             <dt>Aulas futuras agendadas (próximos 90 dias, sem reposições)</dt>
             <dd class="tabular">{{ p.finance.value.futureLessons }} · estimativa de {{ formatCents(p.finance.value.futureEstimateCents) }}</dd>

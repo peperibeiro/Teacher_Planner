@@ -20,6 +20,9 @@ export function useStatusDialog(getMode: () => StatusAction, getId: () => string
   // Cada abertura começa limpa: a primeira data permitida e sem envio em andamento.
   watch([getId, getMode], () => { date.value = returnsOn.value ?? today.value; submitting.value = false })
 
+  // Virada do dia com o painel aberto: quem estava em "hoje" acompanha o novo dia.
+  watch(today, (now, previous) => { if (date.value === previous) date.value = now })
+
   /** Pausar só vale para quem está ativo; reativar, para quem está pausado. */
   const available = computed(() => !!student.value && student.value.status === (getMode() === 'pause' ? 'active' : 'paused'))
   const timing = computed(() => (student.value ? pauseTiming(student.value, today.value) : 'none'))
@@ -40,6 +43,7 @@ export function useStatusDialog(getMode: () => StatusAction, getId: () => string
 
   /** Aplica a ação e devolve a mensagem de confirmação; `null` se nada foi feito. Chamar de novo não repete a ação. */
   function confirm(): string | null {
+    data.refreshNow()
     const s = student.value
     if (!s || !impact.value || !canConfirm.value) return null
     const message = statusMessage(impact.value, s.name) // antes de aplicar: depois a situação do aluno já mudou

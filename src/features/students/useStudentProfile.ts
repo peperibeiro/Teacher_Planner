@@ -20,7 +20,7 @@ export function useStudentProfile(getStudent: () => Student) {
   const schedule = computed(() => {
     const plan = weeklyPlan(student.value, today.value)
     // Os avisos de pausa e retorno aparecem no cabeçalho.
-    return { lines: plan.lines, notes: plan.notes.filter((n) => !notices.value.includes(n)) }
+    return { total: plan.total, lines: plan.lines, notes: plan.notes.filter((n) => !notices.value.includes(n)) }
   })
   const stats = computed(() => lessonStats(lessons.value))
   const finance = computed(() => studentFinance(student.value, lessons.value, data.now))

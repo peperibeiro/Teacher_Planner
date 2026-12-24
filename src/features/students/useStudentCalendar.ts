@@ -1,6 +1,6 @@
 // Estado do calendário do perfil, sem DOM. É local à tela: não lê nem altera a agenda compartilhada.
-import { computed, ref } from 'vue'
-import { indexLessonsByDay, lessonsForDay, startOfDay } from '@/domain/calendar'
+import { computed, ref, watch } from 'vue'
+import { dayKey, indexLessonsByDay, lessonsForDay, startOfDay } from '@/domain/calendar'
 import type { Lesson } from '@/domain/types'
 import type { CalendarMode } from '@/stores/agenda'
 import { useDataStore } from '@/stores/data'
@@ -12,6 +12,7 @@ export function useStudentCalendar(getLessons: () => readonly Lesson[]) {
   const ui = useUiStore()
   const mode = ref<CalendarMode>('month')
   const selected = ref<Date>(startOfDay(data.now))
+  watch(() => dayKey(data.now), (_, previous) => { if (dayKey(selected.value) === previous) selected.value = startOfDay(data.now) })
   const lessonsByDay = computed(() => indexLessonsByDay(getLessons()))
   const dayLessons = computed(() => lessonsForDay(lessonsByDay.value, selected.value))
   const select = (date: Date) => { selected.value = startOfDay(date) }

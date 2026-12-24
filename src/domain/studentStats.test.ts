@@ -46,7 +46,7 @@ describe('studentFinance', () => {
   const finance = (lessons: Lesson[], over: Partial<Student> = {}, now: Date = NOW) => studentFinance(student(over), lessons, now)
 
   it('sem aulas devolve zeros e nenhuma primeira data', () => {
-    expect(finance([])).toEqual({ priceCents: 8000, futureLessons: 0, futureEstimateCents: 0, monthLessons: 0, monthEstimateCents: 0, firstFuture: undefined })
+    expect(finance([])).toEqual({ priceCents: 8000, futureLessons: 0, futureEstimateCents: 0, monthLessons: 0, monthEstimateCents: 0, firstFuture: undefined, nextPrice: undefined })
   })
 
   it('considera só aulas futuras, normais e agendadas do próprio aluno', () => {
@@ -66,7 +66,7 @@ describe('studentFinance', () => {
   })
 
   it('separa o mês atual do total futuro e calcula em centavos inteiros', () => {
-    const list = [lesson('1', 2026, 12, 21), lesson('2', 2026, 12, 28), lesson('3', 2027, 1, 4), lesson('4', 2027, 12, 6)]
+    const list = [lesson('1', 2026, 12, 21), lesson('2', 2026, 12, 28), lesson('3', 2027, 1, 4), lesson('4', 2027, 12, 6)].map((l) => ({ ...l, priceCents: 1999 }))
     expect(finance(list, { priceCents: 1999 })).toEqual({
       priceCents: 1999, futureLessons: 4, futureEstimateCents: 7996, monthLessons: 2, monthEstimateCents: 3998, firstFuture: '2026-12-21',
     })
@@ -90,7 +90,7 @@ describe('studentFinance', () => {
   })
 
   it('valor zero mantém a contagem e zera as estimativas', () => {
-    expect(finance([lesson('1', 2026, 12, 28)], { priceCents: 0 })).toMatchObject({
+    expect(finance([{ ...lesson('1', 2026, 12, 28), priceCents: 0 }], { priceCents: 0 })).toMatchObject({
       priceCents: 0, futureLessons: 1, futureEstimateCents: 0, monthLessons: 1, monthEstimateCents: 0, firstFuture: '2026-12-28',
     })
   })

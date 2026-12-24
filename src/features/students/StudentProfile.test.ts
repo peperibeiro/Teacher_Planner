@@ -145,7 +145,13 @@ describe('atualização pela store', () => {
     data.resumeStudent('maria', '2026-12-21')
     expect(p.finance.value.futureLessons).toBe(before)
 
-    data.students = data.students.map((s) => (s.id === 'maria' ? { ...s, priceCents: 10_000, meetUrl: MEET } : s))
+    const m = data.studentsById.maria!
+    const plan = data.saveStudent({
+      name: m.name, level: m.level, objective: m.objective, notes: m.notes, colorKey: m.colorKey, priceCents: 10_000, meetUrl: MEET,
+      absencePolicy: m.absencePolicy, startDate: m.schedule.startDate,
+      slots: m.schedule.slots.map(({ weekday, startTime, durationMinutes }) => ({ weekday, startTime, durationMinutes })),
+    }, { id: 'maria' })
+    expect(plan.ok).toBe(true)
     expect(p.finance.value.futureEstimateCents).toBe(before * 10_000)
     expect(p.meet.value).toBe(MEET)
   })
