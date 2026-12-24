@@ -6,5 +6,11 @@ export const useUiStore = defineStore('ui', () => {
   const moreOpen = ref(false)
   const openLessonId = ref<string | null>(null)
   const openTaskId = ref<string | null>(null)
-  return { notificationsOpen, moreOpen, openLessonId, openTaskId }
+  function closePanels() {
+    notificationsOpen.value = false
+    moreOpen.value = false
+    openLessonId.value = null
+    openTaskId.value = null
+  }
+  return { notificationsOpen, moreOpen, openLessonId, openTaskId, closePanels }
 })
