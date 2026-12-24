@@ -219,6 +219,9 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - Textos da pausa futura com retorno programado não dizem mais que as aulas continuam sem interrupção (`untilPauseText`).
 - Testes: `features/students/scheduledReturn.test.ts` (14). `npm test` 578/578 (31 arquivos), também em Tóquio e Los Angeles; lint, typecheck e build sem erros; painel conferido no Chromium em 1440 e 375 px.
 
-**Pendências observadas (não alteradas)**
-- Depois da nova pausa, o cartão lista "Pausa programada" antes de "Retorno programado", mesmo o retorno sendo anterior (ou no mesmo dia).
-- Nesse estado, "Reativar" diz "A pausa ainda não começou... as aulas continuam", mesmo que o aluno esteja dentro da pausa anterior. O efeito está correto (só cancela a nova pausa; o retorno programado permanece), mas o texto não.
+As duas inconsistências de texto observadas aqui foram corrigidas na Tarefa 8.2 (seção 19).
+
+## 19. Tarefa 8.2: mensagens de pausa e retorno
+- Cartão: notas de pausa e retorno em ordem cronológica; no mesmo dia, o retorno vem antes (`weeklyPlan`).
+- Cancelar uma nova pausa quando há retorno programado: painel e aviso dizem que a pausa anterior permanece e quando as aulas voltam (se a anterior ainda não começou, também quando param). `StatusImpact` ganhou `suspendedFrom`; texto em `afterCancelText`. `planPause`/`planResume` não mudaram.
+- Testes: `features/students/pauseMessages.test.ts` (9). `npm test` 587/587 (32 arquivos), também em Tóquio e Los Angeles; lint, typecheck e build sem erros; fluxo conferido no Chromium em 1440 e 375 px.

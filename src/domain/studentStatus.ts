@@ -45,8 +45,10 @@ export interface StatusImpact {
   removed: Lesson[]
   created: Lesson[]
   preserved: PreservedLesson[]
-  /** Pausa: retorno que já estava programado antes desta nova pausa. */
+  /** Retorno de uma pausa anterior: já programado antes da nova pausa, ou mantido ao cancelá-la. */
   returnsOn?: DateKey
+  /** Ao cancelar a nova pausa: início da anterior, se ela ainda não começou. */
+  suspendedFrom?: DateKey
   /** Pausa: aulas futuras que continuam normalmente até a data efetiva. */
   untilEffective: number
   /** Reativar antes de a pausa começar apenas cancela a pausa programada. */
@@ -60,15 +62,19 @@ export function describeStatusImpact(plan: StudentPlan, action: StatusAction, be
   const today = dayKey(now)
   const effective = plan.effectiveFrom
   const origins = makeupOrigins(lessons)
+  const cancelsScheduledPause = action === 'resume' && before.pauses.some((p) => p.to === undefined && p.from > today && p.from >= effective)
+  const returnsOn = action === 'pause' || cancelsScheduledPause ? scheduledReturn(before, today) : undefined
+  const keptFrom = cancelsScheduledPause ? before.pauses.flatMap((p) => (p.to !== undefined && p.to >= today ? [p.from] : [])).sort()[0] : undefined
   return {
     action, effective, future: effective > today,
-    returnsOn: action === 'pause' ? scheduledReturn(before, today) : undefined,
+    returnsOn,
+    suspendedFrom: keptFrom && keptFrom > today ? keptFrom : undefined,
     removed: plan.toRemove, created: plan.toCreate,
     preserved: plan.preserved.map((lesson) => ({ lesson, reason: preserveReason(lesson, origins) })),
     untilEffective: action === 'pause'
       ? lessons.filter((l) => l.studentId === before.id && l.status === 'scheduled' && l.start.getTime() > now.getTime() && dayKey(l.start) < effective).length
       : 0,
-    cancelsScheduledPause: action === 'resume' && before.pauses.some((p) => p.to === undefined && p.from > today && p.from >= effective),
+    cancelsScheduledPause,
     beyondWindow: action === 'resume' && plan.toCreate.length === 0 && plan.student.schedule.slots.length > 0 && effective > addDaysKey(today, HORIZON_DAYS),
   }
 }
@@ -79,6 +85,12 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 export function untilPauseText({ returnsOn, effective }: StatusImpact): string {
   if (!returnsOn) return 'as aulas continuam até lá.'
   return returnsOn === effective ? 'não haverá aulas a partir do retorno.' : `as aulas voltam em ${formatKeyBr(returnsOn)} e continuam até lá.`
+}
+/** O que continua valendo depois de cancelar uma pausa programada. */
+export function afterCancelText({ returnsOn, suspendedFrom }: StatusImpact): string {
+  if (!returnsOn) return 'As aulas continuam.'
+  const when = suspendedFrom ? `param em ${formatKeyBr(suspendedFrom)} e voltam em ${formatKeyBr(returnsOn)}` : `voltam só em ${formatKeyBr(returnsOn)}`
+  return `A pausa anterior permanece: as aulas ${when}.`
 }
 const sentence = (text: string) => text[0]!.toUpperCase() + text.slice(1)
 
@@ -93,7 +105,7 @@ export function statusMessage(impact: StatusImpact, name: string): string {
     ].filter(Boolean).join(', ')
     return `${head} ${tail}.`
   }
-  if (impact.cancelsScheduledPause) return `A pausa programada de ${name} foi cancelada. As aulas continuam.`
+  if (impact.cancelsScheduledPause) return `A pausa programada de ${name} foi cancelada. ${afterCancelText(impact)}`
   const head = impact.future ? `Retorno de ${name} programado para ${date}.` : `Reativação de ${name} registrada.`
   return `${head} ${impact.created.length ? count(impact.created.length, 'aula gerada', 'aulas geradas') : 'Nenhuma aula nova por enquanto'}.`
 }

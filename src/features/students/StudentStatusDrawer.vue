@@ -6,7 +6,7 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
 import BaseField from '@/components/BaseField.vue'
 import { formatKeyBr } from '@/domain/dateKey'
-import { untilPauseText, type StatusAction } from '@/domain/studentStatus'
+import { afterCancelText, untilPauseText, type StatusAction } from '@/domain/studentStatus'
 import type { Lesson } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { shortDateTime } from '@/utils/format'
@@ -51,6 +51,7 @@ function confirm() {
       <template v-else>
         <p class="muted">
           <template v-if="pause">Escolha quando a pausa começa. Nenhuma aula será gerada a partir dessa data e o histórico é mantido.</template>
+          <template v-else-if="d.dateLocked.value && d.impact.value?.returnsOn">A nova pausa ainda não começou. Reativar cancela apenas a nova pausa; a anterior não muda.</template>
           <template v-else-if="d.dateLocked.value">A pausa ainda não começou. Reativar cancela a pausa programada e as aulas continuam.</template>
           <template v-else>Escolha a data de retorno. As aulas voltam a ser geradas a partir dela, sem recriar as do período pausado.</template>
         </p>
@@ -82,7 +83,10 @@ function confirm() {
           <p v-if="d.impact.value.future && !pause && !d.impact.value.cancelsScheduledPause" class="note">
             <strong>Retorno programado para {{ effective }}.</strong> O aluno fica ativo agora, mas as aulas só começam nessa data.
           </p>
-          <p v-if="d.impact.value.cancelsScheduledPause" class="note"><strong>A pausa programada será cancelada.</strong> Nenhuma aula é removida.</p>
+          <p v-if="d.impact.value.cancelsScheduledPause" class="note">
+            <strong>A pausa programada será cancelada.</strong> Nenhuma aula é removida.
+            <template v-if="d.impact.value.returnsOn">{{ afterCancelText(d.impact.value) }}</template>
+          </p>
 
           <template v-if="pause">
             <p v-if="d.impact.value.future && d.impact.value.untilEffective > 0">
