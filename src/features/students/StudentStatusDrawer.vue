@@ -6,7 +6,7 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
 import BaseField from '@/components/BaseField.vue'
 import { formatKeyBr } from '@/domain/dateKey'
-import type { StatusAction } from '@/domain/studentStatus'
+import { untilPauseText, type StatusAction } from '@/domain/studentStatus'
 import type { Lesson } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { shortDateTime } from '@/utils/format'
@@ -55,7 +55,11 @@ function confirm() {
           <template v-else>Escolha a data de retorno. As aulas voltam a ser geradas a partir dela, sem recriar as do período pausado.</template>
         </p>
 
-        <BaseField v-if="!d.dateLocked.value" v-model="d.date.value" type="date" :label="pause ? 'Data efetiva da pausa' : 'Data de retorno'" :error="d.error.value ?? undefined" />
+        <p v-if="d.returnsOn.value" class="note">
+          {{ d.student.value.name }} já tem retorno programado para {{ formatKeyBr(d.returnsOn.value) }}. A nova pausa pode começar a partir dessa data.
+        </p>
+
+        <BaseField v-if="!d.dateLocked.value" v-model="d.date.value" type="date" :min="d.returnsOn.value" :label="pause ? 'Data efetiva da pausa' : 'Data de retorno'" :error="d.error.value ?? undefined" />
 
         <section v-if="d.conflictTotal.value > 0" class="conflicts" role="alert" aria-labelledby="conflicts-title">
           <h3 id="conflicts-title">Não é possível reativar: {{ plural(d.conflictTotal.value, 'conflito de horário', 'conflitos de horário') }}</h3>
@@ -73,7 +77,7 @@ function confirm() {
           <h3 id="impact-title">Impacto no calendário</h3>
 
           <p v-if="d.impact.value.future && pause" class="note">
-            <strong>Pausa programada para {{ effective }}.</strong> O aluno aparece como pausado agora, mas as aulas continuam até lá.
+            <strong>Pausa programada para {{ effective }}.</strong> O aluno aparece como pausado agora, mas {{ untilPauseText(d.impact.value) }}
           </p>
           <p v-if="d.impact.value.future && !pause && !d.impact.value.cancelsScheduledPause" class="note">
             <strong>Retorno programado para {{ effective }}.</strong> O aluno fica ativo agora, mas as aulas só começam nessa data.

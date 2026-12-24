@@ -55,3 +55,4 @@
 | 2026-12-23 | Cartões e painel dizem "Pausa programada para DD/MM/AAAA" e "Retorno programado para DD/MM/AAAA" quando a data ainda não chegou | O aluno muda de situação na hora, mas as aulas só mudam na data efetiva; a diferença precisa ficar explícita |
 | 2026-12-23 | Reativar um aluno cuja pausa ainda não começou apenas cancela a pausa; a data de retorno fica travada em hoje | Uma data de retorno depois do início da pausa deixaria aulas dentro do período pausado |
 | 2026-12-23 | Na reativação, o alerta de conflito aparece acima da prévia e o botão de confirmar fica desabilitado | No celular, o motivo do bloqueio ficava fora da primeira tela |
+| 2026-12-24 | Com retorno programado, uma nova pausa só pode começar no dia do retorno ou depois; o domínio bloqueia datas anteriores (`before_return`) | Evita intervalos de pausa sobrepostos; regra aprovada pela responsável |

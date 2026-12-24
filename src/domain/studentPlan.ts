@@ -17,7 +17,7 @@ export interface PlanContext {
 export type ScheduleApply = { mode: 'from_now' } | { mode: 'from_date'; date: DateKey }
 
 /** Motivo pelo qual uma pausa ou reativação não pode ser feita agora. */
-export type PlanBlock = 'already_paused' | 'already_active'
+export type PlanBlock = 'already_paused' | 'already_active' | 'before_return'
 
 export interface StudentPlan extends ReconcilePlan {
   student: Student
@@ -82,11 +82,19 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
   return withConflicts(ctx, student, plan, { isNew: !old, scheduleChanged: changed, effectiveFrom })
 }
 
+/** Retorno ainda por vir (dia seguinte ao fim da pausa mais distante). Uma nova pausa não pode começar antes dele. */
+export function scheduledReturn(student: Student, today: DateKey): DateKey | undefined {
+  const end = student.pauses.flatMap((p) => (p.to !== undefined && p.to >= today ? [p.to] : [])).sort().at(-1)
+  return end && addDaysKey(end, 1)
+}
+
 /** Pausa a partir de `fromKey`: remove só aulas futuras elegíveis; o restante do histórico é preservado. */
 export function planPause(ctx: PlanContext, id: string, fromKey: DateKey): StudentPlan {
   const old = findStudent(ctx, id)
   const from = maxKey(fromKey, dayKey(ctx.now))
   if (old.status === 'paused') return blockedPlan(old, 'already_paused', from)
+  const returnsOn = scheduledReturn(old, dayKey(ctx.now))
+  if (returnsOn && from < returnsOn) return blockedPlan(old, 'before_return', from)
   const student: Student = { ...old, status: 'paused', pauses: [...old.pauses, { from }] }
   const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom: from })
   return withConflicts(ctx, student, { ...plan, toCreate: [] }, { isNew: false, scheduleChanged: false, effectiveFrom: from })

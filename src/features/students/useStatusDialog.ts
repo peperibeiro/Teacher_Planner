@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import { describeConflict } from '@/domain/conflicts'
+import { scheduledReturn } from '@/domain/studentPlan'
 import { describeStatusImpact, pauseTiming, statusMessage, validateEffectiveDate, type StatusAction } from '@/domain/studentStatus'
 import { useDataStore } from '@/stores/data'
 
@@ -12,10 +13,12 @@ export function useStatusDialog(getMode: () => StatusAction, getId: () => string
   const data = useDataStore()
   const today = computed(() => dayKey(data.now))
   const student = computed(() => { const id = getId(); return id ? data.studentsById[id] : undefined })
-  const date = ref(today.value)
+  /** Pausa de quem já tem retorno programado: não pode começar antes dele. */
+  const returnsOn = computed(() => (getMode() === 'pause' && student.value?.status === 'active' ? scheduledReturn(student.value, today.value) : undefined))
+  const date = ref(returnsOn.value ?? today.value)
   const submitting = ref(false)
-  // Cada abertura começa limpa: data de hoje e sem envio em andamento.
-  watch([getId, getMode], () => { date.value = today.value; submitting.value = false })
+  // Cada abertura começa limpa: a primeira data permitida e sem envio em andamento.
+  watch([getId, getMode], () => { date.value = returnsOn.value ?? today.value; submitting.value = false })
 
   /** Pausar só vale para quem está ativo; reativar, para quem está pausado. */
   const available = computed(() => !!student.value && student.value.status === (getMode() === 'pause' ? 'active' : 'paused'))
@@ -23,7 +26,7 @@ export function useStatusDialog(getMode: () => StatusAction, getId: () => string
   /** Pausa que ainda não começou: reativar apenas a cancela, então a data de retorno é sempre hoje. */
   const dateLocked = computed(() => getMode() === 'resume' && timing.value === 'scheduled')
   const effectiveDate = computed(() => (dateLocked.value ? today.value : date.value))
-  const error = computed(() => (dateLocked.value || !available.value ? null : validateEffectiveDate(date.value, today.value)))
+  const error = computed(() => (dateLocked.value || !available.value ? null : validateEffectiveDate(date.value, today.value, returnsOn.value)))
 
   const plan = computed(() => {
     const s = student.value
@@ -46,5 +49,5 @@ export function useStatusDialog(getMode: () => StatusAction, getId: () => string
     return message
   }
 
-  return { today, student, date, available, dateLocked, effectiveDate, error, plan, impact, conflicts, conflictTotal, canConfirm, submitting, confirm }
+  return { today, student, date, returnsOn, available, dateLocked, effectiveDate, error, plan, impact, conflicts, conflictTotal, canConfirm, submitting, confirm }
 }

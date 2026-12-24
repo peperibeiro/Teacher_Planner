@@ -3,14 +3,15 @@
 import { dayKey } from './calendar'
 import { addDaysKey, formatKeyBr, isValidKey, type DateKey } from './dateKey'
 import { HORIZON_DAYS, makeupOrigins } from './reconcile'
-import type { StudentPlan } from './studentPlan'
+import { scheduledReturn, type StudentPlan } from './studentPlan'
 import type { Lesson, Student } from './types'
 
 export type StatusAction = 'pause' | 'resume'
 
 /** Data efetiva da pausa ou do retorno: precisa ser válida e não pode estar no passado. */
-export function validateEffectiveDate(value: string, today: DateKey): string | null {
+export function validateEffectiveDate(value: string, today: DateKey, returnsOn?: DateKey): string | null {
   if (!value || !isValidKey(value)) return 'Informe uma data válida.'
+  if (returnsOn && value < returnsOn) return `A nova pausa não pode começar antes do retorno programado. Escolha ${formatKeyBr(returnsOn)} ou uma data posterior.`
   if (value < today) return 'A data não pode ser anterior a hoje.'
   return null
 }
@@ -44,6 +45,8 @@ export interface StatusImpact {
   removed: Lesson[]
   created: Lesson[]
   preserved: PreservedLesson[]
+  /** Pausa: retorno que já estava programado antes desta nova pausa. */
+  returnsOn?: DateKey
   /** Pausa: aulas futuras que continuam normalmente até a data efetiva. */
   untilEffective: number
   /** Reativar antes de a pausa começar apenas cancela a pausa programada. */
@@ -59,6 +62,7 @@ export function describeStatusImpact(plan: StudentPlan, action: StatusAction, be
   const origins = makeupOrigins(lessons)
   return {
     action, effective, future: effective > today,
+    returnsOn: action === 'pause' ? scheduledReturn(before, today) : undefined,
     removed: plan.toRemove, created: plan.toCreate,
     preserved: plan.preserved.map((lesson) => ({ lesson, reason: preserveReason(lesson, origins) })),
     untilEffective: action === 'pause'
@@ -71,11 +75,18 @@ export function describeStatusImpact(plan: StudentPlan, action: StatusAction, be
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
+/** O que acontece com as aulas até uma pausa futura começar. */
+export function untilPauseText({ returnsOn, effective }: StatusImpact): string {
+  if (!returnsOn) return 'as aulas continuam até lá.'
+  return returnsOn === effective ? 'não haverá aulas a partir do retorno.' : `as aulas voltam em ${formatKeyBr(returnsOn)} e continuam até lá.`
+}
+const sentence = (text: string) => text[0]!.toUpperCase() + text.slice(1)
+
 /** Mensagem exibida na lista depois de confirmar. */
 export function statusMessage(impact: StatusImpact, name: string): string {
   const date = formatKeyBr(impact.effective)
   if (impact.action === 'pause') {
-    const head = impact.future ? `Pausa de ${name} programada para ${date}. As aulas continuam até lá.` : `Pausa de ${name} registrada a partir de ${date}.`
+    const head = impact.future ? `Pausa de ${name} programada para ${date}. ${sentence(untilPauseText(impact))}` : `Pausa de ${name} registrada a partir de ${date}.`
     const tail = [
       impact.removed.length ? `${count(impact.removed.length, 'aula futura removida', 'aulas futuras removidas')}` : 'Nenhuma aula removida',
       impact.preserved.length ? `${count(impact.preserved.length, 'preservada', 'preservadas')}` : '',

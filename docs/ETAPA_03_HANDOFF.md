@@ -130,6 +130,7 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - Reativar com retorno futuro define `active` na hora; a interface mostra "Retorno programado para DD/MM/AAAA" e as aulas só começam nessa data.
 - Pausar um aluno já pausado e reativar um já ativo são **bloqueados no domínio** (`plan.blocked`, `ok: false`, nada muda). Antes da Tarefa 8, pausar de novo acrescentava outro intervalo aberto e reativar um ativo era silenciosamente aceito.
 - Reativar um aluno cuja pausa **ainda não começou** apenas cancela a pausa (a data de retorno vale hoje).
+- Com retorno programado, uma nova pausa só pode começar a partir dele (seção 18).
 
 ## 14. Tarefa 6: listagem, busca e filtros de alunos
 **Base de trabalho:** ZIP de código recebido sem `.git`. Em consulta ao GitHub nesta tarefa, `main` estava em `b2d9c18` e não havia a branch `etapa-03-alunos`; `33c5ce7` e `af7e6e4` não foram encontrados remotamente. O histórico local posterior a `33c5ce7` foi reconstruído de forma transparente a partir do bundle original, do patch consolidado anterior à Tarefa 6 e do diff desta tarefa. Os commits novos `282df5f` e `74fadf0` registram a reconstrução e a Tarefa 6; não recriam os hashes históricos indisponíveis.
@@ -209,6 +210,15 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - Não há perfil individual (itens 11 e 12); depois de salvar, o formulário ainda volta para a lista.
 - Os dados vivem em memória: **recarregar a página repõe os mocks**. Em QA, navegue pelos links do app (um `goto` por URL zera as pausas).
 - Aluno pausado: conflitos só aparecem na reativação (limitação anterior); o painel mostra o bloqueio e o motivo.
-- Aluno ativo com retorno programado ainda aparece com "Pausar"; pausar nesse caso cria uma nova pausa aberta sobreposta à anterior. Não coberto por teste de interface.
-- O campo de data usa o formato do navegador (dd/mm/aaaa em pt-BR); não há `min` no campo, a validação é por mensagem.
+- O campo de data usa o formato do navegador (dd/mm/aaaa em pt-BR); a validação é por mensagem (o campo só recebe `min` quando há retorno programado, seção 18).
 - Não há "desfazer": a correção é pausar/reativar de novo. Não testado em aparelho real nem com leitor de tela; o QA visual manual é da responsável.
+
+## 18. Tarefa 8.1: nova pausa só a partir do retorno programado
+- Retorno = dia seguinte ao `to` mais distante que ainda não passou (`scheduledReturn`, `domain/studentPlan.ts`). `planPause` devolve `blocked: 'before_return'`, sem alterar nada, para datas anteriores. Vale para qualquer data antes do retorno, inclusive dias anteriores ao início de uma pausa já encerrada no futuro.
+- Painel: aviso com o retorno, campo com `min` e data inicial igual ao retorno, mensagem de erro e confirmação desabilitada. O botão "Pausar" continua disponível. `BaseField` ganhou `min` opcional.
+- Textos da pausa futura com retorno programado não dizem mais que as aulas continuam sem interrupção (`untilPauseText`).
+- Testes: `features/students/scheduledReturn.test.ts` (14). `npm test` 578/578 (31 arquivos), também em Tóquio e Los Angeles; lint, typecheck e build sem erros; painel conferido no Chromium em 1440 e 375 px.
+
+**Pendências observadas (não alteradas)**
+- Depois da nova pausa, o cartão lista "Pausa programada" antes de "Retorno programado", mesmo o retorno sendo anterior (ou no mesmo dia).
+- Nesse estado, "Reativar" diz "A pausa ainda não começou... as aulas continuam", mesmo que o aluno esteja dentro da pausa anterior. O efeito está correto (só cancela a nova pausa; o retorno programado permanece), mas o texto não.
