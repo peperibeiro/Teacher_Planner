@@ -71,6 +71,8 @@ O horário passar não conclui a aula; a professora confirma. [P] Correção de 
 
 Tarefa 4A.1: concluir e registrar falta (aluno ou professora) só após o término da aula, em `America/Sao_Paulo`. Corrigir um resultado entre esses três exige confirmação. Aulas canceladas não podem ser alteradas, e não há volta para "agendada". O registro não altera preço, programação nem tarefas e não gera reposição; o recálculo de tarefas e financeiro na correção continua pendente.
 
+Tarefa 4A.2 (cancelamento, decisões da responsável): pode ser cancelada uma aula agendada (inclusive passada), concluída ou com falta; nos três últimos casos é uma correção, com confirmação explícita. Motivo e responsável (aluno ou professora) são obrigatórios. Ficam registrados motivo, responsável, momento e situação anterior; relatórios e valor da aula são preservados. Aula já cancelada não é cancelada de novo. Cria uma tarefa "Resolver cancelamento" por aula original (cancelar uma reposição não cria outra, nem reabre a existente), que não pode ser concluída manualmente. Tarefas pendentes de plano e avaliação da aula passam a canceladas; concluídas ficam. Reposição e aula perdida: 4B.
+
 ### 3.4 Cancelamento e reposição
 1. Cancelar, informando motivo. A original fica no histórico.
 2. Surge a tarefa "Remarcar ou marcar como perdida".

@@ -7,9 +7,9 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 **Teacher Planner** é uma aplicação web para uma professora de inglês (Livia) que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
 
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
-- Branch de trabalho: `etapa-03-alunos`
+- Branch de trabalho: `etapa-04-05-desenvolvimento` (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: Tarefa 12 (correções da auditoria). HEAD: `git rev-parse HEAD` após clonar o bundle. Não presuma que está publicado no GitHub.
+- Último estado: Tarefa 4A.2 (cancelamento de aulas). HEAD: `git rev-parse HEAD` após clonar o bundle. Não presuma que está publicado no GitHub.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -74,8 +74,8 @@ Antes de modificar:
 - Etapa 0 — planejamento e especificações: concluída.
 - Etapa 1 — estrutura inicial e interface: concluída.
 - Etapa 2 — calendário, tarefas e notificações: concluída.
-- Etapa 3 — gestão de alunos: implementada e corrigida; aguarda revisão visual/manual da responsável.
-- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: não iniciada.
+- Etapa 3 — gestão de alunos: mesclada em `main`.
+- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1 e 4A.2 feitas; 4A.3 e 4B não iniciadas).
 - Etapa 5 — relatórios, análises e financeiro: não iniciada.
 - Etapa 6 — Supabase e persistência: não iniciada.
 - Etapa 7 — documentos DOCX: não iniciada.
@@ -97,6 +97,15 @@ Não iniciar uma etapa futura antes de concluir a atual.
 ## 6.1. Tarefa 4A.1 (24/12/2026)
 
 Base: `main` em `4175ec8` (tag `v0.3.0-alpha.1`). Branch local `tarefa-4a1-conclusao-faltas`, sem push. Regras em `domain/lessonOutcome.ts`, ação `setLessonOutcome` na store, interface em `features/calendar/{LessonOutcomeActions.vue,useLessonOutcome.ts}`. **Testes, typecheck, lint e build não foram executados** (ambiente sem dependências): rodar antes de integrar. O enunciado recebido estava cortado no item 5 dos testes. Pendente: efeito do resultado sobre tarefas (ex.: alerta de falta continua após corrigir a aula).
+
+## 6.2. Tarefa 4A.2 (24/12/2026): cancelamento
+Regras em `domain/cancellation.ts`; ação `cancelLesson` na store; interface em `features/calendar/{LessonCancelActions.vue,useLessonCancel.ts}`; testes em `features/calendar/lessonCancel.test.ts`. Regras na especificação (3.3) e em `DECISIONS.md`. `Lesson.cancellation` guarda motivo, responsável, momento e situação anterior.
+
+Validação (Node 22): lint, typecheck e build sem erros; `npm test` 683/683 (40 arquivos), também em Tóquio e Los Angeles; a 4A.1, antes não testada, passou com 665/665; fluxo no Chromium em 375 e 1440 px.
+
+Pendências: reposição e "aula perdida" (4B); o alerta de falta pendente continua se a aula com falta for cancelada (regra não definida); o previsto da Home ainda soma canceladas; a cancelada de exemplo nos mocks não tem motivo registrado. O prompt completo da 4A.2 chegou truncado e foi completado por esclarecimentos da responsável.
+
+**Próxima tarefa:** aguardar a revisão da responsável. Não iniciar a 4A.3 sem pedido.
 
 ## 7. Validação técnica (Tarefa 12, 24/12/2026, Node 22)
 - Antes das mudanças: lint, typecheck e 619/619 testes.
@@ -135,9 +144,9 @@ A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`a
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 
 Toda entrega deve manter o projeto fácil de transferir a outra IA sem histórico de conversa. Produzir e conferir, no mesmo HEAD:
-1. `etapa-03-alunos.zip`: código completo atualizado (sem `.git`, `node_modules` e temporários), incluindo este contexto.
-2. `etapa-03-alunos.bundle`: Git bundle verdadeiro com a branch `etapa-03-alunos` e a branch `main`/referência base quando disponível; validar com `git bundle verify` e `git bundle list-heads`.
-3. `etapa-03-alunos.patch`: um único patch consolidado desde o savepoint documentado; validar com `git apply --check` em uma cópia limpa da base correspondente.
+1. `tarefa-<id>.zip`: código completo atualizado (sem `.git`, `node_modules` e temporários), incluindo este contexto.
+2. `tarefa-<id>.bundle`: Git bundle verdadeiro com a branch de trabalho e a branch `main`/referência base quando disponível; validar com `git bundle verify` e `git bundle list-heads`.
+3. `tarefa-<id>.patch`: um único patch consolidado desde a base estável (`4175ec8`); validar com `git apply --check` em uma cópia limpa da base correspondente.
 4. `CONTEXTO_PARA_IA.md`: atualizado, autossuficiente e correspondente ao HEAD.
 
 Os quatro artefatos devem refletir o mesmo HEAD. Registrar o hash do HEAD no relatório e, se possível, SHA-256 dos artefatos. Não inventar histórico, hashes ou resultados de testes. Se não houver fonte Git suficiente, explicar a limitação e preservar as fontes originais.

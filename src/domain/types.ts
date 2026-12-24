@@ -58,6 +58,16 @@ export interface Student {
   driveUrl?: string
 }
 
+export type CancellationAuthor = 'student' | 'teacher'
+
+/** Registro do cancelamento de uma aula. */
+export interface Cancellation {
+  reason: string
+  by: CancellationAuthor
+  cancelledAt: Date
+  previousStatus: Exclude<LessonStatus, 'cancelled'>
+}
+
 export interface Lesson {
   id: string
   studentId: string
@@ -74,6 +84,8 @@ export interface Lesson {
   hasReport?: boolean
   /** Reposição: id da aula original cancelada. */
   makeupForId?: string
+  /** Preenchido ao cancelar pelo aplicativo. */
+  cancellation?: Cancellation
 }
 
 export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'

@@ -23,7 +23,7 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 
 **schedule_rules:** student_id, weekday (ISO 1=segunda…7=domingo), start_time (hora local), duration_minutes, valid_from, valid_until?.
 
-**lessons:** student_id, schedule_rule_id?, occurrence_date? (data de origem na regra), starts_at e ends_at (timestamptz), lesson_type, status, cancel_reason?, cancelled_at?, cancelled_by?, resolution?, makeup_for_id?, price_snapshot, billing_status, contents?, template_id?.
+**lessons:** student_id, schedule_rule_id?, occurrence_date? (data de origem na regra), starts_at e ends_at (timestamptz), lesson_type, status, cancel_reason?, cancelled_at?, cancelled_by?, status_before_cancel?, resolution?, makeup_for_id?, price_snapshot, billing_status, contents?, template_id?.
 
 **lesson_reports:** lesson_id (único), participation, comprehension, reading, writing, pronunciation, engagement (rating), content_completed, showed_progress, progress_notes, observations, next_suggestions.
 

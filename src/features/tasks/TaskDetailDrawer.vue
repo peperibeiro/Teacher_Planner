@@ -4,7 +4,7 @@ import BaseBadge from '@/components/BaseBadge.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
 import { lessonEnd } from '@/domain/calendar'
-import { taskTag } from '@/domain/tasks'
+import { canCompleteManually, taskTag } from '@/domain/tasks'
 import type { Lesson, Student, Task } from '@/domain/types'
 import { durationLabel, kindLabel } from '@/features/calendar/labels'
 import { shortDateTime } from '@/utils/format'
@@ -33,8 +33,9 @@ const tag = computed(() => (props.task ? taskTag(props.task, props.now) : 'norma
         <dt>Prazo</dt><dd class="tabular">{{ shortDateTime(task.dueAt) }}</dd>
         <template v-if="task.completedAt"><dt>Concluída em</dt><dd class="tabular">{{ shortDateTime(task.completedAt) }}</dd></template>
       </dl>
-      <p class="note small"><strong>Simulação da Etapa 2:</strong> qualquer tarefa pode ser concluída para testar a interface. {{ typeInfo[task.type].futureRule }}</p>
-      <BaseButton v-if="task.status === 'pending'" @click="emit('complete', task.id)">Marcar como concluída</BaseButton>
+      <p v-if="!canCompleteManually(task)" class="note small">Esta tarefa será concluída ao registrar uma reposição ou marcar a aula como perdida, o que ainda não está disponível.</p>
+      <p v-else class="note small"><strong>Simulação da Etapa 2:</strong> esta tarefa pode ser concluída para testar a interface. {{ typeInfo[task.type].futureRule }}</p>
+      <BaseButton v-if="task.status === 'pending' && canCompleteManually(task)" @click="emit('complete', task.id)">Marcar como concluída</BaseButton>
     </div>
   </BaseDrawer>
 </template>

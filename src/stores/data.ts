@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
 import { summarize } from '@/domain/summary'
-import { completeTask } from '@/domain/tasks'
+import { canCompleteManually, completeTask } from '@/domain/tasks'
 import type { Conflict } from '@/domain/conflicts'
 import { planHorizon } from '@/domain/horizon'
 import { dayKey } from '@/domain/calendar'
@@ -35,7 +36,8 @@ export const useDataStore = defineStore('data', () => {
   const lessonIds = computed(() => new Set(lessons.value.map((l) => l.id)))
   const tasks = computed(() => allTasks.value.filter((t) => t.status !== 'pending' || !t.lessonId || lessonIds.value.has(t.lessonId)))
   const notifications = computed(() => {
-    const visible = new Set(tasks.value.map((t) => t.id))
+    // Tarefa cancelada não avisa mais; a notificação continua guardada.
+    const visible = new Set(tasks.value.filter((t) => t.status !== 'cancelled').map((t) => t.id))
     return allNotifications.value.filter((n) => visible.has(n.taskId))
   })
 
@@ -101,6 +103,20 @@ export const useDataStore = defineStore('data', () => {
     return true
   }
 
+  /** Cancela uma aula. Recusado (já cancelada, dados faltando), nada muda. */
+  function cancelLesson(id: string, input: CancellationInput): CancellationResult {
+    refreshNow()
+    const at = nowSP()
+    const result = planCancellation({ lessons: lessons.value, tasks: allTasks.value, students: students.value }, id, input, at)
+    if (!result.ok) return result
+    lessons.value = result.lessons
+    allTasks.value = result.tasks
+    const task = result.createdTask
+    if (task) allNotifications.value = [...allNotifications.value, { id: `n:${task.id}`, taskId: task.id, createdAt: at, read: false }]
+    extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
+    return result
+  }
+
   /** Aulas que a janela não conseguiu criar por conflito de horário, uma a uma. */
   const horizonConflicts = shallowRef<Conflict[]>([])
   /** Completa a janela de 90 dias de todos os alunos. Idempotente: sem novidade, não altera as aulas. */
@@ -129,13 +145,15 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
-  /** Simulação da Etapa 2: qualquer tarefa pode ser concluída. As regras reais por tipo chegam nas Etapas 4 e 5. */
+  /** Simulação da Etapa 2, exceto "Resolver cancelamento". As demais regras reais chegam nas Etapas 4 e 5. */
   function complete(taskId: string) {
+    const task = tasksById.value[taskId]
+    if (task && !canCompleteManually(task)) return
     allTasks.value = completeTask(allTasks.value, taskId, now.value)
     allNotifications.value = allNotifications.value.map((n) => (n.taskId === taskId ? { ...n, read: true } : n))
   }
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

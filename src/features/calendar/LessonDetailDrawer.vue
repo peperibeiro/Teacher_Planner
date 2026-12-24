@@ -12,6 +12,7 @@ import { safeLink } from '@/domain/links'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { durationLabel, kindLabel, statusInfo, timeRange } from './labels'
+import LessonCancelActions from './LessonCancelActions.vue'
 import LessonOutcomeActions from './LessonOutcomeActions.vue'
 
 const props = defineProps<{ lesson: Lesson | null; student: Student | undefined }>()
@@ -45,6 +46,7 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
 
       <!-- `key`: confirmação e aviso não passam de uma aula para outra. -->
       <LessonOutcomeActions :key="lesson.id" :lesson="lesson" />
+      <LessonCancelActions :key="`cancel-${lesson.id}`" :lesson="lesson" />
 
       <div class="actions">
         <BaseButton v-if="meet" :href="meet"><Video :size="18" aria-hidden="true" />Acessar aula (Google Meet)</BaseButton>

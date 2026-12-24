@@ -2,15 +2,9 @@
 import { addDays, addHours, addMinutes, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { lessonEnd } from '@/domain/calendar'
+import { taskTitles } from '@/domain/tasks'
 import { toSP } from '@/domain/time'
-import type { AppNotification, Lesson, Student, Task, TaskType } from '@/domain/types'
-
-export const taskTitles: Record<TaskType, string> = {
-  prepare_plan: 'Preparar plano de aula',
-  review_lesson: 'Avaliar aula',
-  resolve_cancellation: 'Resolver cancelamento',
-  absence_alert: 'Verificar faltas',
-}
+import type { AppNotification, Lesson, Student, Task } from '@/domain/types'
 
 const when = (d: Date) => format(toSP(d), "EEEE, d 'de' MMMM 'às' HH:mm", { locale: ptBR })
 
