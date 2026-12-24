@@ -73,6 +73,8 @@ Tarefa 4A.1: concluir e registrar falta (aluno ou professora) só após o térmi
 
 Tarefa 4A.2 (cancelamento, decisões da responsável): pode ser cancelada uma aula agendada (inclusive passada), concluída ou com falta; nos três últimos casos é uma correção, com confirmação explícita. Motivo e responsável (aluno ou professora) são obrigatórios. Ficam registrados motivo, responsável, momento e situação anterior; relatórios e valor da aula são preservados. Aula já cancelada não é cancelada de novo. Cria uma tarefa "Resolver cancelamento" por aula original (cancelar uma reposição não cria outra, nem reabre a existente), que não pode ser concluída manualmente. Tarefas pendentes de plano e avaliação da aula passam a canceladas; concluídas ficam. Reposição e aula perdida: 4B. A aula cancelada nasce com resolução `pending`. Se a situação anterior era falta do aluno, o alerta de falta pendente dessa aula é cancelado; alertas concluídos são preservados. Antes de confirmar, a tela explica essas consequências.
 
+Tarefa 4A.3 (alteração individual): data, horário inicial (qualquer minuto) e duração (30 a 480, de 30 em 30) de **uma** aula podem ser alterados nos detalhes dela, sem mudar a programação semanal. Aula agendada é alterada (mesmo passada); concluída ou com falta é corrigida, com confirmação, mantendo a situação e sem terminar depois de agora; cancelada não muda. Antes de confirmar, a tela mostra aluno, valores originais e novos. Conflito impede o salvamento e identifica a outra aula. ID, aluno, natureza, valor, relatório e vínculo de reposição são preservados; a origem fica registrada.
+
 ### 3.4 Cancelamento e reposição
 1. Cancelar, informando motivo. A original fica no histórico.
 2. Surge a tarefa "Remarcar ou marcar como perdida".

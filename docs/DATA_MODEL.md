@@ -97,4 +97,13 @@ Para o banco (Etapa 6): `price_snapshot` corresponde a `Lesson.priceCents`; falt
 | `Lesson.cancellation.previousStatus` | `status_before_cancel` |
 | `Lesson.resolution?` | `resolution` (hoje só `pending`; os demais chegam na 4B) |
 
+### Alteração individual (Etapa 4A, em memória)
+| Campo no aplicativo | Coluna em `lessons` (planejada) |
+|---|---|
+| `Lesson.start` / `durationMinutes` | `starts_at` / `ends_at` (valores atuais) |
+| `Lesson.origin?.start` | `original_starts_at` (e dele sai `occurrence_date`) |
+| `Lesson.origin?.durationMinutes` | `original_duration_minutes` |
+
+`origin` só existe em aula alterada, é gravado uma vez e não muda. A identidade continua sendo `id` (no banco, `schedule_rule_id` + `occurrence_date`): nunca é recalculada a partir dos valores atuais.
+
 A resolução é da aula; `tasks.status` é da tarefa "Resolver cancelamento". Em reposição cancelada, a tarefa fica ligada à aula original.

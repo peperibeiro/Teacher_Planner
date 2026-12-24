@@ -9,7 +9,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-04-05-desenvolvimento` (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: correções finais da Tarefa 4A.2 (seção 6.3), aguardando auditoria. Commits de referência na seção 8.1. Nada publicado: a branch não existia no GitHub em 24/12/2026.
+- Último estado: Tarefa 4A.3 (seção 6.4) implementada sobre a 4A.2 aprovada, aguardando auditoria. Commits de referência na seção 8.1. Nada publicado: a branch não existia no GitHub em 24/12/2026.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -75,7 +75,7 @@ Antes de modificar:
 - Etapa 1 — estrutura inicial e interface: concluída.
 - Etapa 2 — calendário, tarefas e notificações: concluída.
 - Etapa 3 — gestão de alunos: concluída (em `main`, `v0.3.0-alpha.1`).
-- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1 feita; 4A.2 corrigida, aguardando auditoria; 4A.3 e 4B não iniciadas).
+- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1 e 4A.2 aprovadas; 4A.3 implementada, aguardando auditoria; 4A.4 e 4B não iniciadas).
 - Etapa 5 — relatórios, análises e financeiro: não iniciada.
 - Etapa 6 — Supabase e persistência: não iniciada.
 - Etapa 7 — documentos DOCX: não iniciada.
@@ -114,11 +114,32 @@ Regras em `domain/cancellation.ts`; ação `cancelLesson` na store; interface em
 - `CLAUDE.md` ainda descreve `tasks` e `notifications` como listas graváveis; a escrita é em `allTasks` e `allNotifications`.
 - QA visual e manual pela responsável.
 
-**Próxima tarefa:** 4A.3, **não iniciada**. Só começar após a auditoria e a aprovação da responsável, com o enunciado dela.
+A 4A.2 corrigida foi aprovada pela responsável (`ea9a11a`).
+
+## 6.4. Tarefa 4A.3 (24/12/2026): alteração individual de data, horário e duração
+Regras em `domain/lessonChange.ts` (`planLessonChange`); ações `previewLessonChange` e `changeLesson` na store; interface em `features/calendar/{LessonChangeActions.vue,useLessonChange.ts}`, no painel de detalhes; testes em `features/calendar/lessonChange.test.ts`.
+
+- **Identidade:** `lesson.id` (`aluno:regra:data:HHmm`, da origem) nunca muda nem é recalculado. `Lesson.origin {start, durationMinutes}` é gravado na primeira alteração.
+- **Exceções e reconciliação:** aula com `origin` não é editável pelo reconciliador; se recorrente, ocupa o instante atual e o de origem (`heldInstants`). Sobrevive a ampliação da janela, mudança ou remoção da regra, pausa e reativação, inclusive além de 90 dias. As demais ocorrências seguem a programação.
+- **Estados:** agendada altera; concluída e falta corrigem com confirmação (sem terminar no futuro); cancelada não. Reposição agendada mantém `kind`, `makeupForId` e valor zero.
+- **Conflitos:** `detectConflicts` (o mesmo de sempre) contra aulas não canceladas e a programação ainda sem aula criada em volta da data. Recusado, nada é salvo.
+- **Tarefas:** só pendentes daquela aula (plano: início − 3 dias; avaliação: fim + 30 min; alerta de falta: texto). IDs, concluídas, canceladas, "Resolver cancelamento" e notificações guardadas não mudam.
+- **Arquivos alterados:** `domain/{lessonChange (novo),reconcile,studentStatus,tasks,types}.ts`, `stores/data.ts`, `mocks/tasks.ts`, `features/calendar/{LessonChangeActions.vue,useLessonChange.ts,lessonChange.test.ts (novos),LessonDetailDrawer.vue}`, `features/students/labels.ts` e documentação. Dependências e lockfile inalterados.
+
+### Limitações da 4A.3
+- Se a programação mudar o horário da regra no dia de origem (ex.: 09:00 → 10:00), a aula regular nova daquela semana também é criada, além da exceção (mesmo comportamento das outras aulas protegidas). Decisão da responsável.
+- Aula alterada dentro de um período de pausa continua na agenda.
+- A verificação de conflito ao editar ou reativar um aluno, além de 90 dias, compara só programações; uma exceção levada para lá aparece quando a janela chegar.
+- Notificações refletem o texto da tarefa: a de uma pendente passa a mostrar a nova data; tarefas concluídas mantêm o texto antigo.
+- Testes sem DOM; o formulário foi conferido no Chromium em 1440 e 375 px. QA manual pela responsável.
+
+**Próxima tarefa:** 4A.4, **não iniciada**. Só começar após a auditoria e a aprovação da responsável, com o enunciado dela.
 
 ## 7. Validação técnica
 
-**Atual (correções da 4A.2, Node 22.24):** `npm ci`, lint, typecheck e build sem erros; `npm test` **693/693 (40 arquivos)**.
+**Atual (4A.3, Node 22.24):** `npm ci`, lint, typecheck e build sem erros; `npm test` **731/731 (41 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+
+**Correções da 4A.2:** 693/693 (40 arquivos).
 
 ### Histórico: Tarefa 12 (encerramento da Etapa 3)
 - Antes das mudanças: lint, typecheck e 619/619 testes.
@@ -161,6 +182,8 @@ A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`a
 | 4A.1 aprovada | `f5747ec7a06ac3a31c46ebf31fa3889e92f6da2e` |
 | 4A.2 | `ec95b6e4bd630590ee18fd9ecc4854f7a6f5e1dc` |
 | Correções da 4A.2 (código e testes) | `0047be5890c273cd2a82377f84cf0ad7aa480d7c` |
+| 4A.2 aprovada (base da 4A.3) | `ea9a11ad67eab44ce4eb709cd9462c152586d020` |
+| 4A.3 (código e testes) | `255d620a4a7e15764b8eeab4c9c93cdfaa103b4e` |
 
 O HEAD desta entrega é o commit seguinte ao de código e altera **somente documentação** (um arquivo não pode conter o hash do próprio commit).
 
@@ -169,7 +192,7 @@ O HEAD desta entrega é o commit seguinte ao de código e altera **somente docum
 Toda entrega deve manter o projeto fácil de transferir a outra IA sem histórico de conversa. Produzir e conferir, no mesmo HEAD:
 1. `tarefa-<id>.zip`: código completo atualizado (sem `.git`, `node_modules` e temporários), incluindo este contexto.
 2. `tarefa-<id>.bundle`: Git bundle verdadeiro com a branch de trabalho e a branch `main`/referência base quando disponível; validar com `git bundle verify` e `git bundle list-heads`.
-3. `tarefa-<id>.patch`: um único patch consolidado desde a base que o enunciado pedir (nesta entrega, a 4A.1, `f5747ec`); validar com `git apply --check` em uma cópia limpa dessa base.
+3. `tarefa-<id>.patch`: um único patch consolidado desde a base que o enunciado pedir (nesta entrega, a 4A.2 aprovada, `ea9a11a`); validar com `git apply --check` em uma cópia limpa dessa base.
 4. `CONTEXTO_PARA_IA.md`: atualizado, autossuficiente e correspondente ao HEAD.
 
 Os quatro artefatos devem refletir o mesmo HEAD. Registrar o hash do HEAD no relatório e, se possível, SHA-256 dos artefatos. Não inventar histórico, hashes ou resultados de testes. Se não houver fonte Git suficiente, explicar a limitação e preservar as fontes originais.
