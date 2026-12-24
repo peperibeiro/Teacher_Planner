@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FOCUSABLE } from './focusable'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { X } from '@lucide/vue'
 
@@ -25,7 +26,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') return emit('close')
   if (e.key !== 'Tab' || !panel.value) return
-  const items = panel.value.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,[tabindex]:not([tabindex="-1"])')
+  const items = panel.value.querySelectorAll<HTMLElement>(FOCUSABLE)
   if (items.length === 0) return
   const first = items[0]!, last = items[items.length - 1]!
   if (!panel.value.contains(document.activeElement)) { e.preventDefault(); first.focus(); return }
