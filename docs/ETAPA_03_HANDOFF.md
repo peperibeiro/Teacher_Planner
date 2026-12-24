@@ -14,7 +14,7 @@ Scripts: `npm run dev | lint | typecheck | test | build`. Ferramenta de mediçã
 |---|---|
 | 1 Base visual, navegação, calendário mensal e planner semanal na Home | concluída e na `main` |
 | 2 Tarefas, notificações, página Calendário (mês/semana/dia), filtro por aluno, fuso `America/Sao_Paulo`, otimização do calendário (índice de aulas por dia) | concluída e na `main` (PRs #1 e #2) |
-| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição implementados (seção 15). Pausa/reativação na interface e perfil individual ainda pendentes |
+| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição implementados (seção 15). Pausa/reativação (seção 17) e perfil individual (seção 20) implementados. Faltam o calendário individual (9B) e a integração final |
 | 4 em diante | não iniciadas. **Não começar a Etapa 4.** |
 
 ## 3. Branch e commits
@@ -115,15 +115,7 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 - Toda entrega deve acompanhar projeto completo ZIP, Git bundle, patch único consolidado e `CONTEXTO_PARA_IA.md` autossuficiente, todos correspondentes ao mesmo HEAD. Validar `git bundle verify`, `git apply --check` em base limpa e integridade/comparação do ZIP; aguardar aprovação antes de seguir.
 
 ## 12. Próxima tarefa recomendada
-**Perfil individual** (itens 11 e 12 da seção 8): visão geral, links individuais, estatísticas e calendário próprio, somente após a aprovação da Tarefa 8. Não implementar integração final nem QA junto. QA visual/manual de toda a Etapa 3 fica para a responsável no fechamento.
-
-Sequência restante (a Etapa 3 **não está concluída**):
-1. ~~Tela de listagem, busca e filtros~~ **feito** (seção 14).
-2. ~~Cadastro e edição completos~~ **feito** (seção 15).
-3. ~~Pausa e reativação (item 8)~~ **feito** (seção 17).
-4. Perfil com visão geral e calendário (itens 11 e 12).
-5. Integração com Home, Calendário e indicadores (item 13).
-6. QA visual, responsivo e funcional (itens 14 a 16).
+**Tarefa 9B:** calendário individual no perfil (índice só do aluno; não alterar o filtro global), após aprovação da 9A. Depois, a integração final.
 
 ## 13. Comportamento da pausa e da reativação (atualizado na Tarefa 8)
 - Pausar define `status: paused` na hora, mesmo com data futura (as aulas seguem até lá). A interface mostra "Pausa programada para DD/MM/AAAA".
@@ -149,7 +141,7 @@ Sequência restante (a Etapa 3 **não está concluída**):
 **Pendências**
 - QA visual, responsivo, de teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 - Busca, filtro e ordenação voltam ao padrão ao sair da tela; persistir esses controles não é requisito definido até aqui.
-- Cadastro e edição estão completos; o perfil continua temporário; pausa e reativação já têm interface (seção 17). **A Etapa 3 não está concluída.**
+- Cadastro e edição estão completos; o perfil foi feito na Tarefa 9A (seção 20); pausa e reativação já têm interface (seção 17). **A Etapa 3 não está concluída.**
 
 ## 15. Tarefa 7: cadastro e edição de alunos
 **Conferência inicial (22/12/2026):** bundle, ZIP, patch e contexto correspondiam a `5751da4`; no GitHub, `main` em `b2d9c18` e a branch `etapa-03-alunos` ausente (`git ls-remote`). Nenhuma escrita remota.
@@ -207,7 +199,7 @@ Sequência restante (a Etapa 3 **não está concluída**):
 - Chromium automatizado (roteiro temporário fora do repositório, 32 passos, sem erros de console): Pausar hoje e com data futura, data passada, Esc (foco volta ao botão), duplo clique, filtros Ativos/Pausados, calendário (aulas da aluna pausada somem a partir da data; histórico e aulas até a data continuam), reativação hoje e futura, cancelamento de pausa programada, conflito real criado pelo formulário (alerta com nomes, data e horário; confirmar desabilitado), Tab preso no painel e nenhuma rolagem horizontal em 375, 768 e 1440 px.
 
 **Limitações e pendências**
-- Não há perfil individual (itens 11 e 12); depois de salvar, o formulário ainda volta para a lista.
+- O perfil veio depois (seção 20); depois de salvar, o formulário ainda volta para a lista.
 - Os dados vivem em memória: **recarregar a página repõe os mocks**. Em QA, navegue pelos links do app (um `goto` por URL zera as pausas).
 - Aluno pausado: conflitos só aparecem na reativação (limitação anterior); o painel mostra o bloqueio e o motivo.
 - O campo de data usa o formato do navegador (dd/mm/aaaa em pt-BR); a validação é por mensagem (o campo só recebe `min` quando há retorno programado, seção 18).
@@ -225,3 +217,12 @@ As duas inconsistências de texto observadas aqui foram corrigidas na Tarefa 8.2
 - Cartão: notas de pausa e retorno em ordem cronológica; no mesmo dia, o retorno vem antes (`weeklyPlan`).
 - Cancelar uma nova pausa quando há retorno programado: painel e aviso dizem que a pausa anterior permanece e quando as aulas voltam (se a anterior ainda não começou, também quando param). `StatusImpact` ganhou `suspendedFrom`; texto em `afterCancelText`. `planPause`/`planResume` não mudaram.
 - Testes: `features/students/pauseMessages.test.ts` (9). `npm test` 587/587 (32 arquivos), também em Tóquio e Los Angeles; lint, typecheck e build sem erros; fluxo conferido no Chromium em 1440 e 375 px.
+
+## 20. Tarefa 9A: perfil individual (`/alunos/:id`)
+- `features/students/StudentProfile.vue` (tela) e `useStudentProfile.ts` (dados sem DOM, derivados da store). `StudentDetailView` só liga a rota a eles.
+- Cabeçalho (avatar, nome, nível, status, avisos de pausa/retorno, Editar, Pausar/Reativar com o `StudentStatusDrawer`, voltar), informações, programação, links do aluno, análise (`lessonStats`) e financeiro estimado (`studentFinance`).
+- `pauseNotes` foi extraída de `weeklyPlan` para o cabeçalho; o comportamento da listagem não mudou.
+- Sem as abas de Relatórios e Faltas previstas na especificação (etapas futuras) e sem calendário (Tarefa 9B).
+- Testes: `StudentProfile.test.ts` (10). `npm test` 597/597 (33 arquivos), também em Tóquio e Los Angeles; lint, typecheck e build sem erros; Chromium em 1440, 1024, 768 e 375 px.
+- Pendência: depois de salvar, o formulário ainda volta para a lista, não para o perfil.
+

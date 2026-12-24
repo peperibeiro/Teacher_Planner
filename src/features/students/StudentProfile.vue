@@ -1,0 +1,149 @@
+<script setup lang="ts">
+// Perfil individual. O calendário do aluno é uma tarefa à parte (9B).
+import { ArrowLeft, CircleCheck, CirclePause, FolderOpen, Pause, Pencil, Play, Video } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import BaseAvatar from '@/components/BaseAvatar.vue'
+import BaseBadge from '@/components/BaseBadge.vue'
+import BaseButton from '@/components/BaseButton.vue'
+import BaseCard from '@/components/BaseCard.vue'
+import { formatKeyBr } from '@/domain/dateKey'
+import { formatCents } from '@/domain/money'
+import type { StatusAction } from '@/domain/studentStatus'
+import type { Student } from '@/domain/types'
+import { colorOf } from '@/services/demoService'
+import { absenceLabels } from './labels'
+import StudentStatusDrawer from './StudentStatusDrawer.vue'
+import { useStudentProfile } from './useStudentProfile'
+
+const props = defineProps<{ student: Student }>()
+const p = useStudentProfile(() => props.student)
+const color = computed(() => colorOf(props.student.colorKey))
+const edit = computed(() => ({ name: 'student-edit', params: { id: props.student.id } }))
+const counts = computed(() => {
+  const s = p.stats.value
+  return [
+    ['Realizadas', s.completed], ['Agendadas', s.scheduled], ['Canceladas', s.cancelled],
+    ['Faltas do aluno', s.studentAbsences], ['Faltas da professora', s.teacherAbsences], ['Reposições', s.makeups],
+  ] as const
+})
+
+const dialog = ref<StatusAction | null>(null)
+const notice = ref('')
+function onDone(message: string) {
+  notice.value = message
+  dialog.value = null
+}
+</script>
+
+<template>
+  <div class="profile">
+    <RouterLink class="back" :to="{ name: 'students' }"><ArrowLeft :size="18" aria-hidden="true" />Voltar para Alunos</RouterLink>
+
+    <BaseCard as="header" class="head" :style="{ borderTop: `4px solid ${color.strong}` }">
+      <BaseAvatar :name="student.name" :strong="color.strong" :soft="color.soft" aria-hidden="true" />
+      <div class="who">
+        <h1>{{ student.name }}</h1>
+        <p class="muted">{{ student.level }}</p>
+        <BaseBadge :tone="p.paused.value ? 'neutral' : 'mint'">
+          <component :is="p.paused.value ? CirclePause : CircleCheck" :size="14" aria-hidden="true" />
+          {{ p.paused.value ? 'Pausado' : 'Ativo' }}
+        </BaseBadge>
+      </div>
+      <div class="actions">
+        <BaseButton :to="edit" variant="secondary"><Pencil :size="18" aria-hidden="true" />Editar</BaseButton>
+        <BaseButton v-if="!p.paused.value" variant="ghost" @click="dialog = 'pause'"><Pause :size="18" aria-hidden="true" />Pausar</BaseButton>
+        <BaseButton v-else variant="ghost" @click="dialog = 'resume'"><Play :size="18" aria-hidden="true" />Reativar</BaseButton>
+      </div>
+      <ul v-if="p.notices.value.length" class="notes">
+        <li v-for="n in p.notices.value" :key="n">{{ n }}</li>
+      </ul>
+    </BaseCard>
+
+    <p v-if="notice" class="done" role="status">{{ notice }}</p>
+
+    <div class="grid">
+      <BaseCard as="section">
+        <h2>Informações</h2>
+        <dl>
+          <div><dt>Nome</dt><dd>{{ student.name }}</dd></div>
+          <div v-if="student.age !== undefined"><dt>Idade</dt><dd>{{ student.age }} anos</dd></div>
+          <div><dt>Nível de inglês</dt><dd>{{ student.level }}</dd></div>
+          <div v-if="student.objective.trim()"><dt>Objetivo</dt><dd>{{ student.objective }}</dd></div>
+          <div v-if="student.notes.trim()"><dt>Observações</dt><dd class="multiline">{{ student.notes }}</dd></div>
+          <div><dt>Cobrança por falta do aluno</dt><dd>{{ absenceLabels[student.absencePolicy] }}</dd></div>
+        </dl>
+      </BaseCard>
+
+      <BaseCard as="section">
+        <h2>Programação</h2>
+        <dl>
+          <div>
+            <dt>Horários semanais<template v-if="p.suspended.value"> (suspensa durante a pausa)</template></dt>
+            <dd v-for="line in p.schedule.value.lines" :key="line" class="tabular">{{ line }}</dd>
+            <dd v-if="p.schedule.value.lines.length === 0">Sem horários no momento</dd>
+            <dd v-for="n in p.schedule.value.notes" :key="n" class="muted small">{{ n }}</dd>
+          </div>
+          <div><dt>Data inicial</dt><dd>{{ formatKeyBr(student.schedule.startDate) }}</dd></div>
+          <div v-if="student.schedule.endDate"><dt>Data final</dt><dd>{{ formatKeyBr(student.schedule.endDate) }}</dd></div>
+        </dl>
+      </BaseCard>
+
+      <BaseCard as="section">
+        <h2>Links</h2>
+        <div class="links">
+          <BaseButton v-if="p.meet.value" :href="p.meet.value"><Video :size="18" aria-hidden="true" />Acessar aula</BaseButton>
+          <p v-else>Link do Google Meet não cadastrado. <RouterLink class="page-link" :to="edit">Cadastrar link</RouterLink></p>
+          <BaseButton v-if="p.drive.value" :href="p.drive.value" variant="secondary"><FolderOpen :size="18" aria-hidden="true" />Abrir materiais</BaseButton>
+          <p v-else>Link do Google Drive não cadastrado. <RouterLink class="page-link" :to="edit">Cadastrar link</RouterLink></p>
+        </div>
+      </BaseCard>
+
+      <BaseCard as="section">
+        <h2>Análise</h2>
+        <p class="muted small intro">Contagens das aulas registradas. "Agendadas" são as que ainda não têm desfecho.</p>
+        <dl class="counts">
+          <div v-for="[label, value] in counts" :key="label"><dt>{{ label }}</dt><dd class="tabular">{{ value }}</dd></div>
+        </dl>
+      </BaseCard>
+
+      <BaseCard as="section">
+        <h2>Financeiro estimado</h2>
+        <p class="muted small intro">Estimativas pelo valor atual: não são pagamentos recebidos.</p>
+        <dl>
+          <div><dt>Valor por aula</dt><dd class="tabular">{{ formatCents(p.finance.value.priceCents) }}</dd></div>
+          <div>
+            <dt>Aulas futuras agendadas (próximos 90 dias, sem reposições)</dt>
+            <dd class="tabular">{{ p.finance.value.futureLessons }} · estimativa de {{ formatCents(p.finance.value.futureEstimateCents) }}</dd>
+          </div>
+          <div>
+            <dt>Restante deste mês</dt>
+            <dd class="tabular">{{ p.finance.value.monthLessons }} · estimativa de {{ formatCents(p.finance.value.monthEstimateCents) }}</dd>
+          </div>
+        </dl>
+      </BaseCard>
+    </div>
+
+    <StudentStatusDrawer :mode="dialog ?? 'pause'" :student-id="dialog ? student.id : null" @close="dialog = null" @done="onDone" />
+  </div>
+</template>
+
+<style scoped>
+.profile { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.back { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; min-height: 44px; color: var(--primary-strong); font-weight: 600; text-decoration: none; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.who { flex: 1 1 200px; min-width: 0; display: grid; justify-items: start; gap: var(--space-1); }
+h1, h2, p, dd, li { overflow-wrap: anywhere; }
+h2 { font-size: 20px; margin-bottom: var(--space-3); }
+.actions, .links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.links { flex-direction: column; align-items: flex-start; }
+.notes { flex-basis: 100%; margin: 0; padding: var(--space-3); list-style: none; border-radius: var(--radius-sm); background: var(--lavender); }
+.done { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--mint); }
+.grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
+dl { display: grid; gap: var(--space-3); margin: 0; }
+dt { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+dd { margin: 0; }
+.multiline { white-space: pre-line; }
+.intro { margin-bottom: var(--space-3); }
+.counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.counts dd { font-size: 24px; }
+</style>

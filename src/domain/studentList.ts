@@ -26,11 +26,8 @@ const brDate = (key: DateKey) => key.split('-').reverse().join('/')
 const inForce = (s: ScheduleSlot, day: DateKey) => (!s.validFrom || s.validFrom <= day) && (!s.validUntil || s.validUntil >= day)
 const signature = (slots: readonly ScheduleSlot[]) => slots.map(slotKey).sort().join()
 
-/** Horários que valem hoje (ou no início, se ainda não começou), mais avisos de mudança, início, fim e pausa. */
-export function weeklyPlan(student: Student, today: DateKey): { lines: string[]; notes: string[] } {
-  const { startDate, endDate, slots } = student.schedule
-  const notes: string[] = []
-
+/** Avisos de pausa e retorno que ainda não aconteceram. */
+export function pauseNotes(student: Student, today: DateKey): string[] {
   // Pausa e retorno só valem a partir de uma data: a lista mostra a data enquanto ainda não chegou.
   const events: { date: DateKey; pause: boolean }[] = []
   const open = student.pauses.find((p) => p.to === undefined)
@@ -42,7 +39,13 @@ export function weeklyPlan(student: Student, today: DateKey): { lines: string[];
   }
   // Ordem cronológica; no mesmo dia, o retorno vem antes da nova pausa.
   events.sort((a, b) => a.date.localeCompare(b.date) || Number(a.pause) - Number(b.pause))
-  notes.push(...events.map((e) => `${e.pause ? 'Pausa programada' : 'Retorno programado'} para ${brDate(e.date)}`))
+  return events.map((e) => `${e.pause ? 'Pausa programada' : 'Retorno programado'} para ${brDate(e.date)}`)
+}
+
+/** Horários que valem hoje (ou no início, se ainda não começou), mais avisos de mudança, início, fim e pausa. */
+export function weeklyPlan(student: Student, today: DateKey): { lines: string[]; notes: string[] } {
+  const { startDate, endDate, slots } = student.schedule
+  const notes = pauseNotes(student, today)
 
   if (endDate && endDate < today) return { lines: [], notes: [...notes, `Programação encerrada em ${brDate(endDate)}`] }
 

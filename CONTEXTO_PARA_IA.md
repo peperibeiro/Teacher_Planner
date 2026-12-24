@@ -100,9 +100,10 @@ Não iniciar uma etapa futura antes de concluir a atual.
 - Pausa e reativação na interface (Tarefa 8): botões Pausar/Reativar nos cartões e `features/students/StudentStatusDrawer.vue` (`BaseDrawer`) com data efetiva/retorno, prévia do impacto (removidas, preservadas com motivo, mantidas até a data), bloqueio por conflito e textos "Pausa programada para"/"Retorno programado para". Lógica sem DOM em `useStatusDialog.ts`; regras de apresentação em `domain/studentStatus.ts`. `planPause`/`planResume` bloqueiam pausar quem já está pausado e reativar quem já está ativo (`plan.blocked`). Ver seção 17 do handoff.
 - Tarefa 8.1: com retorno programado, nova pausa só a partir dele (`blocked: 'before_return'`; aviso e `min` no painel). Handoff, seção 18.
 - Tarefa 8.2: cartão em ordem cronológica e textos corretos ao cancelar uma nova pausa com retorno programado. Handoff, seção 19.
+- Tarefa 9A: perfil individual em `/alunos/:id` (dados, links, análise, financeiro estimado, pausar/reativar). Handoff, seção 20.
 
 ### Ainda pendente na Etapa 3
-1. Perfil individual com visão geral, links, estatísticas e calendário próprio.
+1. Calendário individual no perfil (Tarefa 9B).
 2. Integração/regressão completa entre alunos, Home e Calendário.
 3. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 
@@ -122,6 +123,7 @@ Executada na Tarefa 7.1 (22/12/2026, Node 22.24, sem alterar o lockfile):
 - Chromium automatizado (7): cadastro, validação, conflito, duplo clique, edição com data efetiva; 375, 768, 1024 e 1440 px sem rolagem horizontal; console sem erros.
 - Depois da Tarefa 8.1 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 578/578 (31 arquivos), também em Tóquio e Los Angeles; painel de pausa no Chromium em 1440 e 375 px.
 - Depois da Tarefa 8.2 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 587/587 (32 arquivos), também em Tóquio e Los Angeles; fluxo no Chromium em 1440 e 375 px.
+- Depois da Tarefa 9A (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 597/597 (33 arquivos), também em Tóquio e Los Angeles; perfil no Chromium em 1440, 1024, 768 e 375 px.
 
 Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é testada pelo composable `useStudentForm`. O QA visual/manual completo permanece com a responsável no fechamento da Etapa 3.
 
@@ -131,7 +133,7 @@ Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é t
 - Aula futura protegida ou cancelada permanece no horário antigo; ao mudar o horário, o mesmo dia ganha também a aula nova.
 - O início de um horário aceita qualquer minuto; só a duração é restrita a múltiplos de 30.
 - O aviso nativo ao atualizar/fechar pode não aparecer em alguns navegadores (iPhone/iPad); não testado em aparelho real.
-- Depois de salvar, volta à listagem porque o perfil ainda é temporário.
+- Depois de salvar, o formulário volta à listagem, não ao perfil.
 - Os dados vivem em memória: recarregar a página repõe os mocks (em QA, navegue pelos links do app).
 - O campo de data usa o formato do navegador; só tem `min` quando há retorno programado.
 
@@ -147,12 +149,12 @@ Esses commits são novos commits de reconstrução; não representam nem recriam
 
 A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 (`35d931f`) veio em seguida.
 
-A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou um commit sobre `37b79e1`, que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
+A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou um commit sobre `6e39744`, que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
 
 Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 
 ## 9. Próxima tarefa recomendada
-Perfil individual (visão geral, links individuais, estatísticas e calendário próprio, sem integração final nem QA), **somente depois que a responsável aprovar a Tarefa 8.2**. Reutilizar `MonthCalendar`/`WeekPlanner` com um índice só do aluno (`indexLessonsByDay`), `lessonStats`/`studentFinance` e `BaseButton` com `href`; ver seção 8 (itens 11 e 12) do `docs/ETAPA_03_HANDOFF.md`.
+Tarefa 9B: calendário individual no perfil (`features/students/StudentProfile.vue`), **somente depois que a responsável aprovar a Tarefa 9A**. Reutilizar `MonthCalendar`/`WeekPlanner` com um índice só do aluno (`indexLessonsByDay`), sem alterar o filtro global.
 
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 
