@@ -107,7 +107,7 @@ Não iniciar uma etapa futura antes de concluir a atual.
 - Tarefa 10.1: a professora é identificada como Livia (`demoTeacher` em `src/mocks/demo.ts`); os "Ana" nos testes são alunos ou valores fictícios. Handoff, seção 23.
 
 ### Ainda pendente na Etapa 3
-1. Revisão aprofundada, com as questões abertas da seção 22 do handoff.
+1. Revisão aprofundada: **feita** na Tarefa 11 (`docs/ETAPA_03_AUDIT.md`); as correções aguardam aprovação.
 2. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 
 Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de aceite.
@@ -157,12 +157,25 @@ Esses commits são novos commits de reconstrução; não representam nem recriam
 
 A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 (`35d931f`) veio em seguida.
 
-A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou `6c4a192` sobre `6e39744`. A Tarefa 9B acrescentou `449d602` sobre `6c4a192`. A Tarefa 10 acrescentou um commit de código e testes e um de documentação sobre `449d602`; e a Tarefa 10.1, um commit sobre eles, que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
+A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou `6c4a192` sobre `6e39744`. A Tarefa 9B acrescentou `449d602` sobre `6c4a192`. A Tarefa 10 acrescentou um commit de código e testes e um de documentação sobre `449d602`; e a Tarefa 10.1, um commit sobre eles, seguida de um commit apenas de documentação da auditoria (Tarefa 11), que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
 
 Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 
-## 9. Próxima tarefa recomendada
-Revisão aprofundada da Etapa 3 e QA humano, **somente depois que a responsável aprovar a Tarefa 10**. Não iniciar a Etapa 4.
+## 9. Auditoria (Tarefa 11) e próxima tarefa
+
+Auditoria de 24/12/2026 sobre `149ac6f`, só diagnóstico (`docs/ETAPA_03_AUDIT.md`). **Lint, typecheck, testes, build e Chromium não foram executados** nela; os números da seção 7 são históricos.
+
+Correções propostas, por prioridade (nenhuma aplicada):
+1. A-02 (Alto): `data.now` parado no carregamento permite remover aula já ocorrida.
+2. A-01 (Alto): mudar duração/horário recria como agendada uma aula cancelada. Precisa de decisão; resolver antes da Etapa 4.
+3. A-03 (Alto): novo valor por aula altera aulas já concluídas no previsto. Precisa de decisão.
+4. M-01: reposição no mesmo instante faz a ocorrência sumir sem aviso. Precisa de decisão.
+5. M-03: painéis continuam abertos ao usar Voltar.
+6. B-01 a B-03: erro da data da mudança, "Cadastrar link" no detalhe da aula, texto de pausa futura.
+7. M-02: extensão do horizonte descarta o aluno inteiro por um conflito (antes da Etapa 6).
+8. M-04 (documentação) e M-05 (testes).
+
+**Próximo passo:** a responsável aprovar quais correções fazer. Não iniciar a Etapa 4.
 
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 

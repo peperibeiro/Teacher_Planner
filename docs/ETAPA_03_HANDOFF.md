@@ -274,3 +274,8 @@ Nenhuma regra de proteção de aulas, cancelamento ou reposição foi alterada.
 - Grafia corrigida pela responsável: **Livia**, sem acento.
 - Os "Ana" restantes são dados fictícios de testes (alunos e valores de formulário) e não representam a professora. Nenhum aluno foi renomeado.
 - Teste novo: `src/layout/TopBar.test.ts`. `npm test` 619/619 (36 arquivos); lint, typecheck e build sem erros.
+
+## 24. Tarefa 11: auditoria aprofundada
+Relatório completo em `docs/ETAPA_03_AUDIT.md` (código auditado: `149ac6f`). Só diagnóstico: nenhuma funcionalidade foi alterada. Lint, typecheck, testes, build e Chromium **não foram executados** (sem dependências no ambiente); as regras foram reproduzidas no código de domínio com substitutos das bibliotecas de data.
+
+Resultado: nenhum crítico, 3 altos, 5 médios, 6 baixos. **Aguardar aprovação antes de corrigir.** Ordem proposta: A-02 (relógio parado), A-01 (cancelada reocupada), A-03 (preço não congelado), M-01 (reposição engole ocorrência), M-03 (painéis no Voltar), B-01 a B-03, M-02 (extensão do horizonte), M-04 (documentação), M-05 (testes).
