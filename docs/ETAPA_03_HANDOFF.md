@@ -82,7 +82,7 @@ Cada tarefa deve terminar com `typecheck`, testes pertinentes e commit próprio.
    - **Temporárias, a substituir:** `views/Student{Create,Detail,Edit}View.vue`. `StudentsView` já é a listagem funcional descrita na seção 14.
    - Endereços que não casam com nenhuma rota continuam sem página própria (já era assim).
 7. **Lista de alunos (feita na Tarefa 6, ver seção 14):** busca por nome, filtro Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartões (avatar com cor+iniciais, nível, status, programação semanal vigente ou próxima, avisos de mudança/pausa/retorno e valor), ações abrir perfil/editar, estados vazio, sem resultado, carregando e erro (`DataState`). Não há ações de pausar/reativar nos cartões nesta entrega.
-8. **Pausa e reativação na interface:** criar ações e diálogos (usar `BaseDrawer`): data efetiva/retorno, informar quantas aulas serão removidas e quantas preservadas (`previewPause/previewResume`), bloquear reativação com conflito. A lógica de domínio e store já existe; falta a interface.
+8. **Feito (seção 17). Pausa e reativação na interface:** botões nos cartões e `StudentStatusDrawer` (`BaseDrawer`) com data efetiva/retorno, prévia do impacto (removidas, preservadas com motivo, mantidas até a data) e bloqueio da reativação com conflito.
 9. **Feito (seção 15). Formulário (parte 1):** informações pessoais (nível com sugestões Beginner…Advanced mas texto livre), cor, valor em reais, links Meet/Drive, com `validateStudentForm`; campos empilhados no celular.
 10. **Feito (seção 15). Formulário (parte 2):** editor de horários (vários por dia; duração em múltiplos de 30), data inicial/final, política de falta, **prévia** (contagem, datas, dias/horários) com avisos de conflito, botão de salvar bloqueado em conflito, confirmação indicando quantas aulas serão criadas e, na edição, o modo `from_now`/`from_date`. Pré-carregar a edição com `openSlots` (ver item 1 da seção 10).
 11. **Perfil — cabeçalho e Visão geral:** nome, avatar, cor, nível, status, Editar; informações cadastradas; botões "Acessar aula (Meet)" e "Abrir materiais (Drive)" com os links daquele aluno e estado informativo quando ausentes.
@@ -115,20 +115,21 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 - Toda entrega deve acompanhar projeto completo ZIP, Git bundle, patch único consolidado e `CONTEXTO_PARA_IA.md` autossuficiente, todos correspondentes ao mesmo HEAD. Validar `git bundle verify`, `git apply --check` em base limpa e integridade/comparação do ZIP; aguardar aprovação antes de seguir.
 
 ## 12. Próxima tarefa recomendada
-**Pausa e reativação na interface** (item 8 da seção 8), somente após a aprovação da entrega da Tarefa 7.1. A lógica (`previewPause`, `previewResume`, `pauseStudent`, `resumeStudent`) já existe. QA visual/manual de toda a Etapa 3 fica para a responsável no fechamento.
+**Perfil individual** (itens 11 e 12 da seção 8): visão geral, links individuais, estatísticas e calendário próprio, somente após a aprovação da Tarefa 8. Não implementar integração final nem QA junto. QA visual/manual de toda a Etapa 3 fica para a responsável no fechamento.
 
 Sequência restante (a Etapa 3 **não está concluída**):
 1. ~~Tela de listagem, busca e filtros~~ **feito** (seção 14).
 2. ~~Cadastro e edição completos~~ **feito** (seção 15).
-3. Pausa e reativação (item 8).
+3. ~~Pausa e reativação (item 8)~~ **feito** (seção 17).
 4. Perfil com visão geral e calendário (itens 11 e 12).
 5. Integração com Home, Calendário e indicadores (item 13).
 6. QA visual, responsivo e funcional (itens 14 a 16).
 
-## 13. Observações sobre pausa (leitura do código; não alteradas)
-- Pausar define `status: paused` na hora, mesmo com data futura (as aulas seguem até lá). A tela deve mostrar "pausa a partir de <data>".
-- Reativar com retorno futuro define `active` na hora; a tela deve mostrar a data de retorno.
-- Pausar um aluno já pausado acrescenta outro intervalo aberto; reativar um já ativo não muda a data de retorno. A interface deve oferecer "Pausar" só para ativos e "Reativar" só para pausados.
+## 13. Comportamento da pausa e da reativação (atualizado na Tarefa 8)
+- Pausar define `status: paused` na hora, mesmo com data futura (as aulas seguem até lá). A interface mostra "Pausa programada para DD/MM/AAAA".
+- Reativar com retorno futuro define `active` na hora; a interface mostra "Retorno programado para DD/MM/AAAA" e as aulas só começam nessa data.
+- Pausar um aluno já pausado e reativar um já ativo são **bloqueados no domínio** (`plan.blocked`, `ok: false`, nada muda). Antes da Tarefa 8, pausar de novo acrescentava outro intervalo aberto e reativar um ativo era silenciosamente aceito.
+- Reativar um aluno cuja pausa **ainda não começou** apenas cancela a pausa (a data de retorno vale hoje).
 
 ## 14. Tarefa 6: listagem, busca e filtros de alunos
 **Base de trabalho:** ZIP de código recebido sem `.git`. Em consulta ao GitHub nesta tarefa, `main` estava em `b2d9c18` e não havia a branch `etapa-03-alunos`; `33c5ce7` e `af7e6e4` não foram encontrados remotamente. O histórico local posterior a `33c5ce7` foi reconstruído de forma transparente a partir do bundle original, do patch consolidado anterior à Tarefa 6 e do diff desta tarefa. Os commits novos `282df5f` e `74fadf0` registram a reconstrução e a Tarefa 6; não recriam os hashes históricos indisponíveis.
@@ -147,7 +148,7 @@ Sequência restante (a Etapa 3 **não está concluída**):
 **Pendências**
 - QA visual, responsivo, de teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 - Busca, filtro e ordenação voltam ao padrão ao sair da tela; persistir esses controles não é requisito definido até aqui.
-- Cadastro, perfil e edição continuam temporários; pausa e reativação têm lógica de domínio/store, mas ainda não têm interface. **A Etapa 3 não está concluída.**
+- Cadastro e edição estão completos; o perfil continua temporário; pausa e reativação já têm interface (seção 17). **A Etapa 3 não está concluída.**
 
 ## 15. Tarefa 7: cadastro e edição de alunos
 **Conferência inicial (22/12/2026):** bundle, ZIP, patch e contexto correspondiam a `5751da4`; no GitHub, `main` em `b2d9c18` e a branch `etapa-03-alunos` ausente (`git ls-remote`). Nenhuma escrita remota.
@@ -187,3 +188,27 @@ Sequência restante (a Etapa 3 **não está concluída**):
 
 **Limitações**
 - O texto do aviso nativo é do navegador. Alguns navegadores, em especial no iPhone/iPad, podem não mostrá-lo; não testado em aparelho real.
+
+## 17. Tarefa 8: interface de pausa e reativação
+**Implementado**
+- Botões **Pausar** (alunos ativos) e **Reativar** (pausados) em `StudentCard`, repassados por `StudentResults` a `StudentsView`, que abre `features/students/StudentStatusDrawer.vue` (`BaseDrawer`: painel lateral no desktop e folha inferior no celular). A confirmação volta como aviso `role="status"` na lista ("Fechar aviso" o dispensa).
+- **Pausa:** data efetiva (padrão = hoje em São Paulo; recusa vazia, inválida e passada, com mensagem e botão desabilitado). Prévia: aulas futuras removidas (5 primeiras + "e mais N"), aulas que continuam normalmente até a data (pausa futura), aulas preservadas com o motivo (cancelada, reposição, com relatório, já tem reposição, situação especial). Pausa futura mostra "Pausa programada para DD/MM/AAAA" e explica que o aluno aparece como pausado agora, mas as aulas continuam até lá.
+- **Reativação:** data de retorno (padrão = hoje). Prévia: quantas aulas serão geradas (primeira e última), aulas preservadas e, se o retorno for futuro, "Retorno programado para DD/MM/AAAA". **Conflitos:** alerta no topo do painel com aluno, data, horário e duração dos dois lados (5 primeiros + "e mais N") e botão de confirmar desabilitado; nada é salvo. Se a pausa ainda não começou, a data fica travada em hoje e o painel diz que a pausa programada será cancelada. Retorno além de 90 dias avisa que as aulas surgem quando a data entrar na janela.
+- Cartões: "Pausa programada para…" e "Retorno programado para…" substituíram "Pausa a partir de" e "Retorna em" (`weeklyPlan`; cobre também pausa futura com retorno futuro).
+- **Domínio:** `planPause`/`planResume` devolvem `ok: false` e `blocked: 'already_paused' | 'already_active'` sem alterar nada; aluno inexistente lança erro. `store.pauseStudent` agora só confirma se `plan.ok`. Nenhuma regra de recorrência, conflito, janela de 90 dias ou proteção de aulas foi alterada.
+- `domain/studentStatus.ts` (puro): `validateEffectiveDate`, `pauseTiming`, `preserveReason`, `describeStatusImpact`, `statusMessage`. `features/students/useStatusDialog.ts`: lógica do painel sem DOM, sobre `previewPause/previewResume/pauseStudent/resumeStudent` (nenhuma regra repetida). Confirmar duas vezes não repete a ação (a situação do aluno muda e o composable ignora o segundo envio).
+
+**Arquivos (commit `42259c4`)** — criados: `domain/studentStatus.ts` (+teste), `features/students/StudentStatusDrawer.vue`, `useStatusDialog.ts` (+teste). Alterados: `domain/{dateKey,studentList,studentPlan}.ts`, `domain/studentList.test.ts`, `features/students/{StudentCard,StudentResults}.vue`, `labels.ts`, `stores/data.ts`, `stores/students.test.ts`, `views/StudentsView.vue`.
+**Testes alterados de propósito:** `studentList.test.ts` (novo texto das datas) e `students.test.ts` (reativar quem já está ativo agora é `ok: false, blocked: 'already_active'`).
+
+**Validação executada (Node 22, sem alterar o lockfile)**
+- `npm run lint`, `npm run typecheck` e `npm run build`: sem erros. `npm test`: **564/564 (30 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles` (antes: 535/535, 28 arquivos; +29 testes).
+- Chromium automatizado (roteiro temporário fora do repositório, 32 passos, sem erros de console): Pausar hoje e com data futura, data passada, Esc (foco volta ao botão), duplo clique, filtros Ativos/Pausados, calendário (aulas da aluna pausada somem a partir da data; histórico e aulas até a data continuam), reativação hoje e futura, cancelamento de pausa programada, conflito real criado pelo formulário (alerta com nomes, data e horário; confirmar desabilitado), Tab preso no painel e nenhuma rolagem horizontal em 375, 768 e 1440 px.
+
+**Limitações e pendências**
+- Não há perfil individual (itens 11 e 12); depois de salvar, o formulário ainda volta para a lista.
+- Os dados vivem em memória: **recarregar a página repõe os mocks**. Em QA, navegue pelos links do app (um `goto` por URL zera as pausas).
+- Aluno pausado: conflitos só aparecem na reativação (limitação anterior); o painel mostra o bloqueio e o motivo.
+- Aluno ativo com retorno programado ainda aparece com "Pausar"; pausar nesse caso cria uma nova pausa aberta sobreposta à anterior. Não coberto por teste de interface.
+- O campo de data usa o formato do navegador (dd/mm/aaaa em pt-BR); não há `min` no campo, a validação é por mensagem.
+- Não há "desfazer": a correção é pausar/reativar de novo. Não testado em aparelho real nem com leitor de tela; o QA visual manual é da responsável.

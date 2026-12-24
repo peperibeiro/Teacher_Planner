@@ -97,12 +97,12 @@ Não iniciar uma etapa futura antes de concluir a atual.
 - Componentes reutilizáveis: `BaseField`, `BaseSelect`, `BaseTextarea`, `FieldError`, `ColorPicker` e `colorUsage`.
 - Rotas: `/alunos`, `/alunos/novo`, `/alunos/:id`, `/alunos/:id/editar`; menu ativo nas subrotas; mensagem para ID inexistente.
 - Listagem de alunos: busca instantânea sem diferenciar acentos/maiúsculas, filtros Todos/Ativos/Pausados, ordenação A–Z/Z–A, cartões, valores por aula, programação semanal e estados vazio/sem resultado/carregamento/erro.
+- Pausa e reativação na interface (Tarefa 8): botões Pausar/Reativar nos cartões e `features/students/StudentStatusDrawer.vue` (`BaseDrawer`) com data efetiva/retorno, prévia do impacto (removidas, preservadas com motivo, mantidas até a data), bloqueio por conflito e textos "Pausa programada para"/"Retorno programado para". Lógica sem DOM em `useStatusDialog.ts`; regras de apresentação em `domain/studentStatus.ts`. `planPause`/`planResume` bloqueiam pausar quem já está pausado e reativar quem já está ativo (`plan.blocked`). Ver seção 17 do handoff.
 
 ### Ainda pendente na Etapa 3
-1. Interface de pausa e reativação usando `previewPause`, `previewResume`, `pauseStudent` e `resumeStudent` existentes.
-2. Perfil individual com visão geral, links, estatísticas e calendário próprio.
-3. Integração/regressão completa entre alunos, Home e Calendário.
-4. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
+1. Perfil individual com visão geral, links, estatísticas e calendário próprio.
+2. Integração/regressão completa entre alunos, Home e Calendário.
+3. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 
 Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de aceite.
 
@@ -115,6 +115,7 @@ Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de 
 Executada na Tarefa 7.1 (22/12/2026, Node 22.24, sem alterar o lockfile):
 - Antes da Tarefa 7: 465 testes; depois dela: 507 (27 arquivos).
 - Depois da 7.1: `npm run lint`, `npm run typecheck`, `npm run build` sem erros; `npm test` 535/535 (28 arquivos), também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+- Depois da Tarefa 8 (23/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` **564/564 (30 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Chromium automatizado (32 passos, sem erros de console): pausa hoje/futura, data inválida, Esc e foco, duplo clique, filtros, calendário, reativação, pausa programada cancelada, conflito real bloqueando a reativação, Tab preso no painel e sem rolagem horizontal em 375, 768 e 1440 px.
 - Chromium automatizado (7.1): cancelar, menu, voltar, recarregar, teclado, foco, menu "Mais" no celular e saída após salvar.
 - Chromium automatizado (7): cadastro, validação, conflito, duplo clique, edição com data efetiva; 375, 768, 1024 e 1440 px sem rolagem horizontal; console sem erros.
 
@@ -127,6 +128,9 @@ Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é t
 - O início de um horário aceita qualquer minuto; só a duração é restrita a múltiplos de 30.
 - O aviso nativo ao atualizar/fechar pode não aparecer em alguns navegadores (iPhone/iPad); não testado em aparelho real.
 - Depois de salvar, volta à listagem porque o perfil ainda é temporário.
+- Os dados vivem em memória: recarregar a página repõe os mocks (em QA, navegue pelos links do app).
+- Aluno ativo com retorno programado ainda mostra "Pausar"; pausar nesse caso cria nova pausa aberta sobreposta à anterior (sem teste de interface).
+- O campo de data usa o formato do navegador e não tem `min`; a validação é por mensagem.
 
 ## 8. Histórico Git e reconstrução
 
@@ -138,12 +142,14 @@ Como os objetos dos commits pós-`33c5ce7` não estavam no bundle original e nã
 
 Esses commits são novos commits de reconstrução; não representam nem recriam os hashes históricos ausentes. Consulte `git log` e o bundle para o histórico efetivamente transportado. Nenhum push ou merge foi feito.
 
-A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 é o commit seguinte, HEAD desta exportação.
+A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 (`35d931f`) veio em seguida.
+
+A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e um commit de documentação (handoff, contexto e decisões), que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
 
 Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 
 ## 9. Próxima tarefa recomendada
-Pausa e reativação na interface, **somente depois que a responsável aprovar a Tarefa 7.1**. Reutilizar `previewPause`, `previewResume`, `pauseStudent`, `resumeStudent` e `BaseDrawer`; ver seções 8 (item 8) e 13 de `docs/ETAPA_03_HANDOFF.md`. Não implementar o perfil completo junto, salvo autorização.
+Perfil individual (visão geral, links individuais, estatísticas e calendário próprio, sem integração final nem QA), **somente depois que a responsável aprovar a Tarefa 8**. Reutilizar `MonthCalendar`/`WeekPlanner` com um índice só do aluno (`indexLessonsByDay`), `lessonStats`/`studentFinance` e `BaseButton` com `href`; ver seção 8 (itens 11 e 12) do `docs/ETAPA_03_HANDOFF.md`.
 
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 
