@@ -14,7 +14,7 @@ Scripts: `npm run dev | lint | typecheck | test | build`. Ferramenta de mediçã
 |---|---|
 | 1 Base visual, navegação, calendário mensal e planner semanal na Home | concluída e na `main` |
 | 2 Tarefas, notificações, página Calendário (mês/semana/dia), filtro por aluno, fuso `America/Sao_Paulo`, otimização do calendário (índice de aulas por dia) | concluída e na `main` (PRs #1 e #2) |
-| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição implementados (seção 15). Pausa/reativação (seção 17) e perfil individual (seção 20) implementados. Faltam o calendário individual (9B) e a integração final |
+| 3 Alunos, perfil e agenda recorrente | **em andamento**: domínio, store, mocks, paleta, calendário compacto, componentes reutilizáveis, rotas e listagem com busca/filtros/ordenação implementados. Testes, lint, typecheck, build e fluxo da listagem no Chromium foram reportados como aprovados na Tarefa 6; QA visual/manual fica para o fim da Etapa 3. Cadastro/edição implementados (seção 15). Pausa/reativação (seção 17) perfil individual (seção 20) e calendário do aluno (seção 21) implementados. Falta a integração final |
 | 4 em diante | não iniciadas. **Não começar a Etapa 4.** |
 
 ## 3. Branch e commits
@@ -115,7 +115,7 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 - Toda entrega deve acompanhar projeto completo ZIP, Git bundle, patch único consolidado e `CONTEXTO_PARA_IA.md` autossuficiente, todos correspondentes ao mesmo HEAD. Validar `git bundle verify`, `git apply --check` em base limpa e integridade/comparação do ZIP; aguardar aprovação antes de seguir.
 
 ## 12. Próxima tarefa recomendada
-**Tarefa 9B:** calendário individual no perfil (índice só do aluno; não alterar o filtro global), após aprovação da 9A. Depois, a integração final.
+Integração e regressão final da Etapa 3, somente após a aprovação da Tarefa 9B (seção 21).
 
 ## 13. Comportamento da pausa e da reativação (atualizado na Tarefa 8)
 - Pausar define `status: paused` na hora, mesmo com data futura (as aulas seguem até lá). A interface mostra "Pausa programada para DD/MM/AAAA".
@@ -141,7 +141,7 @@ Cadastro, edição, busca/filtros, pausar/reativar, links individuais, programa�
 **Pendências**
 - QA visual, responsivo, de teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 - Busca, filtro e ordenação voltam ao padrão ao sair da tela; persistir esses controles não é requisito definido até aqui.
-- Cadastro e edição estão completos; o perfil foi feito na Tarefa 9A (seção 20); pausa e reativação já têm interface (seção 17). **A Etapa 3 não está concluída.**
+- Cadastro e edição estão completos; o perfil foi feito na Tarefa 9A (seção 20) e o calendário do aluno na 9B (seção 21); pausa e reativação já têm interface (seção 17). **A Etapa 3 não está concluída.**
 
 ## 15. Tarefa 7: cadastro e edição de alunos
 **Conferência inicial (22/12/2026):** bundle, ZIP, patch e contexto correspondiam a `5751da4`; no GitHub, `main` em `b2d9c18` e a branch `etapa-03-alunos` ausente (`git ls-remote`). Nenhuma escrita remota.
@@ -222,7 +222,22 @@ As duas inconsistências de texto observadas aqui foram corrigidas na Tarefa 8.2
 - `features/students/StudentProfile.vue` (tela) e `useStudentProfile.ts` (dados sem DOM, derivados da store). `StudentDetailView` só liga a rota a eles.
 - Cabeçalho (avatar, nome, nível, status, avisos de pausa/retorno, Editar, Pausar/Reativar com o `StudentStatusDrawer`, voltar), informações, programação, links do aluno, análise (`lessonStats`) e financeiro estimado (`studentFinance`).
 - `pauseNotes` foi extraída de `weeklyPlan` para o cabeçalho; o comportamento da listagem não mudou.
-- Sem as abas de Relatórios e Faltas previstas na especificação (etapas futuras) e sem calendário (Tarefa 9B).
+- Sem as abas de Relatórios e Faltas previstas na especificação (etapas futuras) ; o calendário veio na Tarefa 9B (seção 21).
 - Testes: `StudentProfile.test.ts` (10). `npm test` 597/597 (33 arquivos), também em Tóquio e Los Angeles; lint, typecheck e build sem erros; Chromium em 1440, 1024, 768 e 375 px.
 - Pendência: depois de salvar, o formulário ainda volta para a lista, não para o perfil.
 
+## 21. Tarefa 9B: calendário individual do aluno
+**Implementado**
+- Seção "Calendário de aulas" no fim do perfil, com visões Mensal, Semanal e Diária.
+- `features/students/StudentCalendar.vue` compõe `MonthCalendar`, `TodayLessons` e `WeekPlanner` (nenhum foi alterado). `useStudentCalendar.ts` guarda modo e dia escolhidos, o índice (`indexLessonsByDay`) e a lista do dia, em `computed`.
+- As aulas são as de `useStudentProfile` (`data.lessons` filtradas por `studentId`), com canceladas e reposições. `agenda` não é lida nem alterada (só o tipo `CalendarMode` é importado).
+- Detalhes pelo `LessonDetailDrawer` do `AppShell`, via `ui.openLessonId`.
+- O estado é local: volta a Mensal/hoje ao sair do perfil ou trocar de aluno.
+
+**Validação** (Node 22): lint, typecheck e build sem erros; `npm test` 606/606 (34 arquivos), também em Tóquio e Los Angeles. Chromium automatizado: três modos em 375, 768, 1024 e 1440 px sem rolagem horizontal; meses, "Hoje", setas do teclado, semana, dia, painel por lista e por bloco, Esc e retorno do foco; console sem erros. A navegação de meses e o clique não estão em `npm test` (sem DOM).
+
+**Observações e pendências**
+- Meses além da janela de 90 dias aparecem sem aulas; o aviso de vazio é por dia (e um geral se o aluno não tem nenhuma aula).
+- Os botões de modo repetem a marcação e o estilo de `CalendarView.vue`, que não foi alterada.
+- Já existente no `WeekPlanner`: no modo Diária, o CSS capitaliza "Segunda-Feira, 7 De Dezembro". Não alterado.
+- QA visual manual pela responsável ao final da Etapa 3. **A Etapa 3 não está concluída.**

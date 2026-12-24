@@ -26,5 +26,5 @@ export function useStudentProfile(getStudent: () => Student) {
   const finance = computed(() => studentFinance(student.value, lessons.value, data.now))
   const meet = computed(() => safeLink(student.value.meetUrl))
   const drive = computed(() => safeLink(student.value.driveUrl))
-  return { student, today, paused, suspended, notices, schedule, stats, finance, meet, drive }
+  return { student, lessons, today, paused, suspended, notices, schedule, stats, finance, meet, drive }
 }

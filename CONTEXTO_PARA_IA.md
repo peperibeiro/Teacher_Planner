@@ -24,7 +24,7 @@ A ordem de verificação é:
 
 Antes de modificar:
 - Confira `git status`, branch, `git log --oneline --decorate -10` e `git rev-parse HEAD`.
-- Consulte o GitHub em modo somente leitura e compare branches/commits com o bundle local. A última auditoria em 22/12/2026 (e a de 24/12/2026) encontrou `main` em `b2d9c18` e não encontrou a branch `etapa-03-alunos` no remoto; essa informação é histórica e deve ser verificada novamente.
+- Consulte o GitHub em modo somente leitura e compare branches/commits com o bundle local. A última auditoria em 22/12/2026 (e as de 24/12/2026, inclusive a da Tarefa 9B) encontrou `main` em `b2d9c18` e não encontrou a branch `etapa-03-alunos` no remoto; essa informação é histórica e deve ser verificada novamente.
 - Nunca presuma acesso automático ao GitHub. Se indisponível, diga isso e trabalhe apenas com arquivos fornecidos, sem inventar estado remoto.
 - Não fazer push, merge, force push ou escrita remota sem autorização expressa.
 - Não descartar alterações locais.
@@ -101,11 +101,11 @@ Não iniciar uma etapa futura antes de concluir a atual.
 - Tarefa 8.1: com retorno programado, nova pausa só a partir dele (`blocked: 'before_return'`; aviso e `min` no painel). Handoff, seção 18.
 - Tarefa 8.2: cartão em ordem cronológica e textos corretos ao cancelar uma nova pausa com retorno programado. Handoff, seção 19.
 - Tarefa 9A: perfil individual em `/alunos/:id` (dados, links, análise, financeiro estimado, pausar/reativar). Handoff, seção 20.
+- Tarefa 9B: calendário do aluno no perfil (Mensal, Semanal, Diária) em `features/students/{StudentCalendar.vue,useStudentCalendar.ts}`, reutilizando os componentes globais sem alterá-los; estado local, independente de `stores/agenda.ts`. Handoff, seção 21.
 
 ### Ainda pendente na Etapa 3
-1. Calendário individual no perfil (Tarefa 9B).
-2. Integração/regressão completa entre alunos, Home e Calendário.
-3. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
+1. Integração/regressão completa entre alunos, Home e Calendário.
+2. QA visual, responsivo, teclado e acessibilidade manual pela responsável ao final da Etapa 3.
 
 Não marcar a Etapa 3 como concluída até cumprir o handoff e os critérios de aceite.
 
@@ -124,6 +124,7 @@ Executada na Tarefa 7.1 (22/12/2026, Node 22.24, sem alterar o lockfile):
 - Depois da Tarefa 8.1 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 578/578 (31 arquivos), também em Tóquio e Los Angeles; painel de pausa no Chromium em 1440 e 375 px.
 - Depois da Tarefa 8.2 (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 587/587 (32 arquivos), também em Tóquio e Los Angeles; fluxo no Chromium em 1440 e 375 px.
 - Depois da Tarefa 9A (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 597/597 (33 arquivos), também em Tóquio e Los Angeles; perfil no Chromium em 1440, 1024, 768 e 375 px.
+- Depois da Tarefa 9B (24/12/2026, Node 22): lint, typecheck e build sem erros; `npm test` 606/606 (34 arquivos), também em Tóquio e Los Angeles; calendário do perfil no Chromium em 1440, 1024, 768 e 375 px.
 
 Os testes não têm ambiente DOM (só Node e SSR): a lógica do formulário é testada pelo composable `useStudentForm`. O QA visual/manual completo permanece com a responsável no fechamento da Etapa 3.
 
@@ -149,12 +150,12 @@ Esses commits são novos commits de reconstrução; não representam nem recriam
 
 A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 (`35d931f`) veio em seguida.
 
-A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou um commit sobre `6e39744`, que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
+A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou `6c4a192` sobre `6e39744`. A Tarefa 9B acrescentou um commit sobre `6c4a192`, que é o HEAD desta exportação. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
 
 Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
 
 ## 9. Próxima tarefa recomendada
-Tarefa 9B: calendário individual no perfil (`features/students/StudentProfile.vue`), **somente depois que a responsável aprovar a Tarefa 9A**. Reutilizar `MonthCalendar`/`WeekPlanner` com um índice só do aluno (`indexLessonsByDay`), sem alterar o filtro global.
+Integração e regressão final da Etapa 3 (alunos, perfil, Home e Calendário), **somente depois que a responsável aprovar a Tarefa 9B**. Não iniciar a Etapa 4.
 
 ## 10. Protocolo de entrega obrigatório para próximas IAs
 

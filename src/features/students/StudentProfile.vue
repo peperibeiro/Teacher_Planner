@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Perfil individual. O calendário do aluno é uma tarefa à parte (9B).
+// Perfil individual, com o calendário só deste aluno no fim.
 import { ArrowLeft, CircleCheck, CirclePause, FolderOpen, Pause, Pencil, Play, Video } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import BaseAvatar from '@/components/BaseAvatar.vue'
@@ -12,6 +12,7 @@ import type { StatusAction } from '@/domain/studentStatus'
 import type { Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { absenceLabels } from './labels'
+import StudentCalendar from './StudentCalendar.vue'
 import StudentStatusDrawer from './StudentStatusDrawer.vue'
 import { useStudentProfile } from './useStudentProfile'
 
@@ -122,6 +123,8 @@ function onDone(message: string) {
         </dl>
       </BaseCard>
     </div>
+
+    <StudentCalendar :lessons="p.lessons.value" />
 
     <StudentStatusDrawer :mode="dialog ?? 'pause'" :student-id="dialog ? student.id : null" @close="dialog = null" @done="onDone" />
   </div>
