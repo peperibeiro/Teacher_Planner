@@ -3,7 +3,7 @@ import { CalendarDays } from '@lucide/vue'
 import { computed, onMounted } from 'vue'
 import BaseCard from '@/components/BaseCard.vue'
 import DataState from '@/components/DataState.vue'
-import { lessonsForDay } from '@/domain/calendar'
+import { lessonsForDay, continuationsForDay } from '@/domain/calendar'
 import MonthCalendar from '@/features/calendar/MonthCalendar.vue'
 import StudentFilter from '@/features/calendar/StudentFilter.vue'
 import TodayLessons from '@/features/calendar/TodayLessons.vue'
@@ -42,7 +42,7 @@ const dayLessons = computed(() => lessonsForDay(agenda.lessonsByDay, agenda.sele
         <template v-if="agenda.mode === 'month'">
           <MonthCalendar :selected="agenda.selected" :today="data.now" :lessons-by-day="agenda.lessonsByDay" :students-by-id="data.studentsById" @select="agenda.select" />
           <div class="below">
-            <TodayLessons :date="agenda.selected" :today="data.now" :lessons="dayLessons" :students-by-id="data.studentsById" @open="ui.openLessonId = $event" />
+            <TodayLessons :continued="continuationsForDay(agenda.lessonsByDay, agenda.selected)" :date="agenda.selected" :today="data.now" :lessons="dayLessons" :students-by-id="data.studentsById" @open="ui.openLessonId = $event" />
           </div>
         </template>
         <WeekPlanner v-else :mode="agenda.mode" :selected="agenda.selected" :today="data.now" :lessons-by-day="agenda.lessonsByDay" :students-by-id="data.studentsById" @select="agenda.select" @open="ui.openLessonId = $event" />

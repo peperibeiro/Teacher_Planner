@@ -11,7 +11,7 @@ import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { durationLabel, kindLabel, statusInfo, timeRange } from './labels'
 
-const props = defineProps<{ date: Date; today: Date; lessons: Lesson[]; studentsById: Record<string, Student> }>()
+const props = defineProps<{ date: Date; today: Date; lessons: Lesson[]; studentsById: Record<string, Student>; continued?: Lesson[] }>()
 const emit = defineEmits<{ open: [lessonId: string] }>()
 
 const isToday = computed(() => isSameDay(props.date, props.today))
@@ -30,7 +30,11 @@ function student(l: Lesson) { return props.studentsById[l.studentId] }
       <h3 id="today-title">{{ title }}</h3>
       <p class="muted small date">{{ fullDate }}</p>
     </header>
-    <p v-if="lessons.length === 0" class="muted empty">Nenhuma aula neste dia.</p>
+    <p v-for="l in continued" :key="l.id" class="muted small">
+      Continuação da véspera: {{ student(l)?.name }}, {{ timeRange(l) }}.
+      <BaseButton variant="ghost" :aria-label="`Detalhes da aula de ${student(l)?.name} iniciada na véspera`" @click="emit('open', l.id)">Detalhes</BaseButton>
+    </p>
+    <p v-if="lessons.length === 0" class="muted empty">{{ continued?.length ? 'Nenhuma aula começa neste dia.' : 'Nenhuma aula neste dia.' }}</p>
     <ul v-else class="list">
       <li v-for="l in lessons" :key="l.id" class="item" :class="{ cancelled: l.status === 'cancelled' }">
         <span class="time tabular">{{ timeRange(l) }}</span>

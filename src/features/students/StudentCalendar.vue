@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { continuationsForDay } from '@/domain/calendar'
 import BaseCard from '@/components/BaseCard.vue'
 import MonthCalendar from '@/features/calendar/MonthCalendar.vue'
 import TodayLessons from '@/features/calendar/TodayLessons.vue'
@@ -30,7 +31,7 @@ const modes: { key: CalendarMode; label: string }[] = [
     <template v-if="c.mode.value === 'month'">
       <MonthCalendar :selected="c.selected.value" :today="data.now" :lessons-by-day="c.lessonsByDay.value" :students-by-id="data.studentsById" @select="c.select" />
       <div class="below">
-        <TodayLessons :date="c.selected.value" :today="data.now" :lessons="c.dayLessons.value" :students-by-id="data.studentsById" @open="c.open" />
+        <TodayLessons :continued="continuationsForDay(c.lessonsByDay.value, c.selected.value)" :date="c.selected.value" :today="data.now" :lessons="c.dayLessons.value" :students-by-id="data.studentsById" @open="c.open" />
       </div>
     </template>
     <WeekPlanner v-else :mode="c.mode.value" :selected="c.selected.value" :today="data.now" :lessons-by-day="c.lessonsByDay.value" :students-by-id="data.studentsById" @select="c.select" @open="c.open" />
