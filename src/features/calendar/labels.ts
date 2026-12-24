@@ -1,7 +1,7 @@
 import { CircleCheck, CircleX, Clock, UserX } from '@lucide/vue'
 import type { Component } from 'vue'
 import { clock, crossesMidnight, lessonEnd } from '@/domain/calendar'
-import type { CancellationAuthor, Lesson, LessonKind, LessonStatus } from '@/domain/types'
+import type { CancellationAuthor, Lesson, LessonKind, LessonResolution, LessonStatus } from '@/domain/types'
 
 export const statusInfo: Record<LessonStatus, { label: string; icon: Component }> = {
   scheduled: { label: 'Agendada', icon: Clock },
@@ -12,6 +12,8 @@ export const statusInfo: Record<LessonStatus, { label: string; icon: Component }
 }
 
 export const cancellationAuthorLabel: Record<CancellationAuthor, string> = { student: 'Aluno', teacher: 'Professora' }
+
+export const resolutionLabel: Record<LessonResolution, string> = { pending: 'Pendente', makeup_scheduled: 'Reposição agendada', lost: 'Aula perdida' }
 
 export const kindLabel = (kind: LessonKind) => (kind === 'makeup' ? 'Reposição' : 'Aula normal')
 

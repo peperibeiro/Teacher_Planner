@@ -44,7 +44,25 @@ describe('cancelar', () => {
   it('registra motivo, responsável, momento e situação anterior sem mudar o resto', async () => {
     const data = await setup()
     expect(data.cancelLesson('future', { reason: '  Viagem  ', by: 'teacher' }).ok).toBe(true)
-    expect(get('future')).toEqual({ ...future, status: 'cancelled', cancellation: { reason: 'Viagem', by: 'teacher', cancelledAt: expect.any(Date), previousStatus: 'scheduled' } })
+    expect(get('future')).toEqual({ ...future, status: 'cancelled', cancellation: { reason: 'Viagem', by: 'teacher', cancelledAt: expect.any(Date), previousStatus: 'scheduled' }, resolution: 'pending' })
+  })
+
+  it('a resolução da aula e o estado da tarefa são informações separadas', async () => {
+    const data = await setup()
+    data.cancelLesson('future', input)
+    const [created] = resolveTasks('future')
+    expect([get('future').resolution, created!.status]).toEqual(['pending', 'pending'])
+    expect(created).not.toHaveProperty('resolution')
+    data.allTasks = data.allTasks.map((t) => (t.id === created!.id ? { ...t, status: 'done' } : t))
+    expect(get('future').resolution).toBe('pending')
+  })
+
+  it('só a aula cancelada recebe resolução; as outras e o histórico não mudam', async () => {
+    const data = await setup()
+    const others = data.lessons.filter((l) => l.id !== 'future')
+    data.cancelLesson('future', input)
+    data.lessons.filter((l) => l.id !== 'future').forEach((l, i) => expect(l).toBe(others[i]))
+    expect(data.lessons.filter((l) => l.status !== 'cancelled' && l.resolution !== undefined)).toEqual([])
   })
 
   it('cria uma única tarefa pendente, com notificação não lida e prazo no momento do cancelamento', async () => {
@@ -108,6 +126,69 @@ describe('tarefas', () => {
     const before = snapshot()
     data.complete(id)
     expect(snapshot()).toBe(before)
+  })
+})
+
+describe('alerta de falta', () => {
+  const absent = lessonAt('falta', 'maria', spDate(2026, 11, 14, 9, 0), { status: 'student_absence' })
+  const confirmed = { ...input, confirmCorrection: true }
+  const note = { id: 'n:alerta', taskId: 'absence_alert:falta', createdAt: NOW, read: false }
+
+  it('cancela o alerta pendente da aula corrigida, sem apagar a notificação nem criar outra', async () => {
+    const data = await setup(absent)
+    data.allTasks = [...data.allTasks, task('absence_alert', 'falta')]
+    data.allNotifications = [...data.allNotifications, note]
+    const count = data.allNotifications.length
+    data.cancelLesson('falta', confirmed)
+    expect(data.tasksById['absence_alert:falta']!.status).toBe('cancelled')
+    expect(data.notifications.some((n) => n.id === note.id)).toBe(false)
+    expect(data.allNotifications).toContainEqual(note)
+    expect(data.allNotifications).toHaveLength(count + 1) // só a da tarefa de resolução
+    expect(get('falta').cancellation!.previousStatus).toBe('student_absence')
+  })
+
+  it('preserva o alerta já concluído (comunicação feita) e a notificação dele', async () => {
+    const data = await setup(absent)
+    const done = { ...task('absence_alert', 'falta', 'done'), completedAt: NOW }
+    data.allTasks = [...data.allTasks, done]
+    data.allNotifications = [...data.allNotifications, { ...note, read: true }]
+    data.cancelLesson('falta', confirmed)
+    expect(data.tasksById[done.id]).toEqual(done)
+    expect(data.notifications.some((n) => n.id === note.id)).toBe(true)
+  })
+
+  it('não toca alertas de outras aulas ou alunos', async () => {
+    const data = await setup(absent)
+    const others = data.allTasks.filter((t) => t.type === 'absence_alert')
+    expect(others.length).toBeGreaterThan(0) // alerta de Beatriz nos dados de exemplo
+    const sameStudent = task('absence_alert', 'outra-aula')
+    data.allTasks = [...data.allTasks, task('absence_alert', 'falta'), sameStudent]
+    data.cancelLesson('falta', confirmed)
+    for (const t of [...others, sameStudent]) expect(data.allTasks).toContain(t)
+  })
+
+  it.each<LessonStatus>(['scheduled', 'completed', 'teacher_absence'])('cancelar a partir de %s não mexe no alerta', async (status) => {
+    const data = await setup({ ...absent, status })
+    const alert = task('absence_alert', 'falta')
+    data.allTasks = [...data.allTasks, alert]
+    expect(data.cancelLesson('falta', confirmed).ok).toBe(true)
+    expect(data.allTasks).toContain(alert)
+  })
+})
+
+describe('dados de exemplo', () => {
+  it('toda aula cancelada tem registro completo, resolução pendente e tarefa no momento do cancelamento', async () => {
+    const data = useDataStore()
+    await data.load()
+    const cancelled = data.lessons.filter((l) => l.status === 'cancelled')
+    expect(cancelled.length).toBeGreaterThan(0)
+    for (const l of cancelled) {
+      expect(l).toMatchObject({ resolution: 'pending', cancellation: { by: expect.any(String), previousStatus: 'scheduled' } })
+      expect(l.cancellation!.reason).not.toBe('')
+      expect(l.cancellation!.cancelledAt.getTime()).toBeLessThan(NOW.getTime())
+      expect(resolveTasks(l.id).map((t) => t.dueAt.getTime())).toEqual([l.cancellation!.cancelledAt.getTime()])
+    }
+    expect(data.lessons.filter((l) => l.status !== 'cancelled' && (l.resolution || l.cancellation))).toEqual([])
   })
 })
 
@@ -184,12 +265,21 @@ describe('interface', () => {
     expect(f.feedback.value).toContain('criada')
   })
 
+  it('explica as consequências antes de confirmar', async () => {
+    const data = await setup()
+    const f = flow('future')
+    expect(f.consequences.value.join(' ')).toMatch(/histórico como cancelada.*será criada.*remarcar.*perdida.*ainda não/)
+    data.allTasks = [...data.allTasks, task('resolve_cancellation', 'future')]
+    expect(f.consequences.value[1]).toContain('já existe')
+  })
+
   it('oferece cancelar e, depois, mostra o registro', async () => {
     const data = await setup()
     expect(await render(future)).toContain('Cancelar aula')
     data.cancelLesson('future', input)
     const html = await render(get('future'))
-    for (const text of ['Viagem', 'Aluno', 'Agendada']) expect(html).toContain(text)
+    for (const text of ['Viagem', 'Aluno', 'Agendada', 'Resolução', 'Pendente']) expect(html).toContain(text)
+    expect(html).not.toContain('Não registrado')
     expect(html).not.toContain('Cancelar aula')
   })
 })

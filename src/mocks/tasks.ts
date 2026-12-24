@@ -30,7 +30,9 @@ export function buildDemoTasks(lessons: Lesson[], students: Student[], now: Date
         status: done ? 'done' : 'pending', completedAt: done ? addHours(end, 3) : undefined })
     }
     if (l.status === 'cancelled' && ageDays > 0 && ageDays <= 14) {
-      add({ type: 'resolve_cancellation', studentId: l.studentId, lessonId: l.id, createdAt: l.start, dueAt: l.start,
+      // Prazo da especificação (3.5): no momento do cancelamento.
+      const at = l.cancellation?.cancelledAt ?? l.start
+      add({ type: 'resolve_cancellation', studentId: l.studentId, lessonId: l.id, createdAt: at, dueAt: at,
         description: `A aula de ${name.get(l.studentId)} de ${when(l.start)} foi cancelada. Remarcar ou marcar como perdida.`, status: 'pending' })
       add({ type: 'prepare_plan', studentId: l.studentId, lessonId: l.id, createdAt: addDays(l.start, -7), dueAt: addDays(l.start, -3),
         description: `Plano da aula cancelada de ${when(l.start)}.`, status: 'cancelled' })

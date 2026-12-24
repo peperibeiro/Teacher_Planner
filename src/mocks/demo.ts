@@ -1,5 +1,6 @@
 // Dados de exemplo apenas para demonstrar a interface. Substituídos pelo Supabase na Etapa 6.
 // Os alunos têm programação semanal real; as aulas são geradas por `generateOccurrences` (mesma função do cadastro).
+import { subDays } from 'date-fns'
 import { dayKey } from '@/domain/calendar'
 import { addDaysKey } from '@/domain/dateKey'
 import { HORIZON_DAYS } from '@/domain/reconcile'
@@ -51,7 +52,12 @@ export function buildDemoLessons(today: Date, students: Student[]): Lesson[] {
   const lastPast = (studentId: string) => lessons.filter((l) => l.studentId === studentId && l.status === 'completed').at(-1)
   const cancelled = lastPast('pedro')
   const absent = lastPast('beatriz')
-  const out = lessons.map((l) => (l === cancelled ? { ...l, status: 'cancelled' as const } : l === absent ? { ...l, status: 'student_absence' as const } : l))
+  const out = lessons.map((l): Lesson => {
+    if (l === absent) return { ...l, status: 'student_absence' }
+    if (l !== cancelled) return l
+    // Cancelamento de exemplo completo: avisado pelo aluno na véspera, ainda sem resolução.
+    return { ...l, status: 'cancelled', resolution: 'pending', cancellation: { reason: 'Compromisso escolar no horário da aula.', by: 'student', cancelledAt: subDays(l.start, 1), previousStatus: 'scheduled' } }
+  })
   if (cancelled) {
     // Reposição de hoje, às 13:00 (horário livre), apontando para a aula cancelada.
     const [y, m, d] = todayKey.split('-').map(Number)

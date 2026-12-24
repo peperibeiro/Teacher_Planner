@@ -47,10 +47,12 @@ export function planCancellation(
   if (input.by !== 'student' && input.by !== 'teacher') return { ok: false, error: 'responsible_required' }
   if (isCancellationCorrection(target) && !input.confirmCorrection) return { ok: false, error: 'confirmation_required' }
 
-  const cancelled: Lesson = { ...target, status: 'cancelled', cancellation: { reason, by: input.by, cancelledAt: now, previousStatus: target.status } }
-  // Plano e avaliação pendentes perdem a finalidade. Concluídas ficam como histórico.
-  let nextTasks = tasks.map((t): Task =>
-    t.lessonId === id && t.status === 'pending' && (t.type === 'prepare_plan' || t.type === 'review_lesson') ? { ...t, status: 'cancelled' } : t)
+  const cancelled: Lesson = { ...target, status: 'cancelled', resolution: 'pending', cancellation: { reason, by: input.by, cancelledAt: now, previousStatus: target.status } }
+  // Plano e avaliação pendentes perdem a finalidade; o alerta de falta também, se a falta está sendo corrigida.
+  // Concluídas ficam como histórico.
+  const obsolete = new Set<Task['type']>(['prepare_plan', 'review_lesson'])
+  if (target.status === 'student_absence') obsolete.add('absence_alert')
+  let nextTasks = tasks.map((t): Task => (t.lessonId === id && t.status === 'pending' && obsolete.has(t.type) ? { ...t, status: 'cancelled' } : t))
 
   // Uma tarefa de resolução por cancelamento original, em qualquer estado: não recria nem reabre.
   const originalId = originalLessonId(lessons, target)

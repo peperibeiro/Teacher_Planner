@@ -1,5 +1,5 @@
 import { computed, reactive, ref } from 'vue'
-import { isCancellationCorrection, type CancellationError } from '@/domain/cancellation'
+import { isCancellationCorrection, originalLessonId, type CancellationError } from '@/domain/cancellation'
 import type { CancellationAuthor, Lesson } from '@/domain/types'
 import { useDataStore } from '@/stores/data'
 
@@ -21,6 +21,17 @@ export function useLessonCancel(lesson: () => Lesson) {
   const available = computed(() => lesson().status !== 'cancelled')
   const correction = computed(() => isCancellationCorrection(lesson()))
   const message = computed(() => (error.value ? messages[error.value] : ''))
+  /** O que acontece ao confirmar, dito antes da confirmação. */
+  const consequences = computed(() => {
+    const originalId = originalLessonId(data.lessons, lesson())
+    const hasTask = data.allTasks.some((t) => t.type === 'resolve_cancellation' && t.lessonId === originalId)
+    return [
+      'A aula será mantida no histórico como cancelada.',
+      hasTask ? 'A tarefa de resolução da aula original já existe; nenhuma outra será criada.' : 'Uma tarefa "Resolver cancelamento" será criada.',
+      'Depois, a professora poderá decidir entre remarcar a aula ou marcá-la como perdida.',
+      'Essas decisões ainda não são executadas nesta versão.',
+    ]
+  })
 
   function start() {
     Object.assign(form, { reason: '', by: '', confirmCorrection: false })
@@ -37,5 +48,5 @@ export function useLessonCancel(lesson: () => Lesson) {
     feedback.value = result.createdTask ? 'Aula cancelada. Tarefa "Resolver cancelamento" criada.' : 'Aula cancelada. A tarefa de resolução da aula original já existia.'
   }
 
-  return { open, form, error, message, feedback, available, correction, start, close, submit }
+  return { open, form, error, message, consequences, feedback, available, correction, start, close, submit }
 }

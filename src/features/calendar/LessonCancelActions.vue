@@ -5,7 +5,7 @@ import BaseSelect from '@/components/BaseSelect.vue'
 import BaseTextarea from '@/components/BaseTextarea.vue'
 import type { Lesson } from '@/domain/types'
 import { shortDateTime } from '@/utils/format'
-import { cancellationAuthorLabel, statusInfo } from './labels'
+import { cancellationAuthorLabel, resolutionLabel, statusInfo } from './labels'
 import { useLessonCancel } from './useLessonCancel'
 
 const props = defineProps<{ lesson: Lesson }>()
@@ -31,6 +31,7 @@ async function run(action: () => void) {
         <div><dt>Situação anterior</dt><dd>{{ statusInfo[lesson.cancellation.previousStatus].label }}</dd></div>
       </template>
       <div v-else><dt>Motivo do cancelamento</dt><dd>Não registrado.</dd></div>
+      <div v-if="lesson.resolution"><dt>Resolução</dt><dd>{{ resolutionLabel[lesson.resolution] }}</dd></div>
     </dl>
 
     <BaseButton v-if="c.available.value && !c.open.value" variant="ghost" @click="run(c.start)">Cancelar aula</BaseButton>
@@ -46,6 +47,9 @@ async function run(action: () => void) {
         Confirmo a correção para Cancelada
       </label>
       <p v-if="c.error.value && !['reason_required', 'responsible_required'].includes(c.error.value)" role="alert"><strong>{{ c.message.value }}</strong></p>
+      <ul class="consequences small">
+        <li v-for="text in c.consequences.value" :key="text">{{ text }}</li>
+      </ul>
       <div class="buttons">
         <BaseButton variant="secondary" @click="run(c.close)">Voltar</BaseButton>
         <BaseButton type="submit">Confirmar cancelamento</BaseButton>
@@ -63,6 +67,7 @@ async function run(action: () => void) {
 .record dt { font-size: 13px; color: var(--text-muted); }
 .record dd { margin: 0; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
 .form { display: grid; gap: var(--space-3); justify-self: stretch; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--lavender); }
+.consequences { display: grid; gap: var(--space-1); margin: 0; padding-left: var(--space-4); }
 .check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; cursor: pointer; }
 .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }

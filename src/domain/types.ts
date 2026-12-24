@@ -60,6 +60,9 @@ export interface Student {
 
 export type CancellationAuthor = 'student' | 'teacher'
 
+/** Desfecho de uma aula cancelada (enum `resolution` de docs/DATA_MODEL.md). Não é o estado da tarefa. */
+export type LessonResolution = 'pending' | 'makeup_scheduled' | 'lost'
+
 /** Registro do cancelamento de uma aula. */
 export interface Cancellation {
   reason: string
@@ -86,6 +89,8 @@ export interface Lesson {
   makeupForId?: string
   /** Preenchido ao cancelar pelo aplicativo. */
   cancellation?: Cancellation
+  /** Só em aula cancelada: nasce `pending`. Os demais valores são da Etapa 4B. */
+  resolution?: LessonResolution
 }
 
 export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'
