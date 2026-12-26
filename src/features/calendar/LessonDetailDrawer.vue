@@ -15,6 +15,7 @@ import { durationLabel, kindLabel, statusInfo, timeRange } from './labels'
 import LessonCancelActions from './LessonCancelActions.vue'
 import LessonChangeActions from './LessonChangeActions.vue'
 import LessonOutcomeActions from './LessonOutcomeActions.vue'
+import LessonRemoveActions from './LessonRemoveActions.vue'
 
 const props = defineProps<{ lesson: Lesson | null; student: Student | undefined }>()
 const emit = defineEmits<{ close: [] }>()
@@ -63,6 +64,7 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
         </p>
       </div>
       <p class="muted small">Plano de aula e avaliação serão acessados aqui nas próximas etapas.</p>
+      <LessonRemoveActions :key="`remove-${lesson.id}`" :lesson="lesson" />
     </div>
   </BaseDrawer>
 </template>
