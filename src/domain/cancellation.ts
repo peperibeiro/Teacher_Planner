@@ -40,7 +40,7 @@ export function planCancellation(
 ): CancellationResult {
   const { lessons, tasks, students } = state
   const target = lessons.find((l) => l.id === id)
-  if (!target) return { ok: false, error: 'not_found' }
+  if (!target || target.agendaRemoval) return { ok: false, error: 'not_found' }
   if (target.status === 'cancelled') return { ok: false, error: 'already_cancelled' }
   const reason = input.reason.trim()
   if (!reason) return { ok: false, error: 'reason_required' }

@@ -14,7 +14,7 @@ export function planHorizon(students: readonly Student[], lessons: readonly Less
   for (const student of students) {
     const plan = planReconcile({ student, lessons: next, now })
     if (plan.toCreate.length === 0 && plan.toRemove.length === 0) continue
-    const active = indexLessonsByDay(next.filter((l) => l.status !== 'cancelled'))
+    const active = indexLessonsByDay(next.filter((l) => l.status !== 'cancelled' && !l.agendaRemoval))
     const split = splitByConflict(plan.toCreate, active, new Set(plan.toRemove.map((l) => l.id)))
     conflicts.push(...split.conflicts)
     if (split.free.length || plan.toRemove.length) next = applyPlan(next, { toCreate: split.free, toRemove: plan.toRemove })

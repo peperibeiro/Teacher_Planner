@@ -57,7 +57,7 @@ export function planLessonChange(
   const { lessons, tasks, students } = state
   const refuse = (error: LessonChangeError, candidate?: Lesson, conflicts: Conflict[] = []): LessonChangeResult => ({ ok: false, error, candidate, conflicts })
   const target = lessons.find((l) => l.id === id)
-  if (!target) return refuse('not_found')
+  if (!target || target.agendaRemoval) return refuse('not_found') // removida da agenda: tratada como inexistente
   if (target.status === 'cancelled') return refuse('cancelled')
   if (!isValidKey(input.date)) return refuse('invalid_date')
   if (!isValidTime(input.time)) return refuse('invalid_time')
@@ -76,7 +76,7 @@ export function planLessonChange(
 
   const next = lessons.map((l) => (l === target ? candidate : l))
   // A própria ocorrência é ignorada pelo id; canceladas não bloqueiam.
-  const agenda = [...next.filter((l) => l.status !== 'cancelled'), ...pendingOccurrences(students, next, candidate, input.date, now)]
+  const agenda = [...next.filter((l) => l.status !== 'cancelled' && !l.agendaRemoval), ...pendingOccurrences(students, next, candidate, input.date, now)]
   const conflicts = detectConflicts([candidate], indexLessonsByDay(agenda))
   if (conflicts.length) return refuse('conflict', candidate, conflicts)
   if (isChangeCorrection(target) && !input.confirmCorrection) return refuse('confirmation_required', candidate)

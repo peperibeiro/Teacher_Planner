@@ -35,7 +35,7 @@ export function detectConflicts(candidates: Lesson[], existing: LessonIndex, ign
     const keys = new Set([dayKey(new Date(c.start.getTime() - DAY_MS)), dayKey(c.start), dayKey(new Date(endMs(c) - 1))])
     for (const key of keys) {
       for (const o of existing.get(key) ?? []) {
-        if (o.status === 'cancelled' || ignoreIds.has(o.id) || o.id === c.id) continue
+        if (o.status === 'cancelled' || o.agendaRemoval || ignoreIds.has(o.id) || o.id === c.id) continue
         if (overlaps(c, o)) push(c, o)
       }
     }

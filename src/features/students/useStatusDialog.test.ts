@@ -139,7 +139,7 @@ describe('reativar', () => {
 
   it('conflito bloqueia a confirmação e informa aluno, data e horário', async () => {
     const { data, dialog } = await setup('resume', 'rafael')
-    data.lessons = [...data.lessons, lessonAt('ocupado', 'joana', spDate(2026, 11, 23, 14, 0), { durationMinutes: 60 })] // quarta 14:00–15:00
+    data.allLessons = [...data.lessons, lessonAt('ocupado', 'joana', spDate(2026, 11, 23, 14, 0), { durationMinutes: 60 })] // quarta 14:00–15:00
     expect(dialog.conflictTotal.value).toBeGreaterThan(0)
     expect(dialog.canConfirm.value).toBe(false)
     expect(dialog.conflicts.value[0]).toMatchObject({ candidate: { name: 'Rafael Torres', range: '14:00–14:30' }, other: { name: 'Joana Lima', range: '14:00–15:00', minutes: 60 } })

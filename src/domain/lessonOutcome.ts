@@ -24,6 +24,6 @@ export const isCorrection = (lesson: Pick<Lesson, 'status'>): boolean => lesson.
  */
 export function applyOutcome(lessons: Lesson[], id: string, outcome: LessonOutcome, now: Date): Lesson[] {
   const target = lessons.find((l) => l.id === id)
-  if (!target || !availableOutcomes(target, now).includes(outcome)) return lessons
+  if (!target || target.agendaRemoval || !availableOutcomes(target, now).includes(outcome)) return lessons
   return lessons.map((l) => (l === target ? { ...l, status: outcome } : l))
 }

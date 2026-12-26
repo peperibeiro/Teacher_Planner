@@ -29,7 +29,7 @@ const future = lessonAt('future', 'maria', spDate(2026, 11, 21, 11, 0))
 async function setup(...extra: Lesson[]) {
   const data = useDataStore()
   await data.load()
-  data.lessons = [...data.lessons, ...(extra.length ? extra : [past, running, future])]
+  data.allLessons = [...data.lessons, ...(extra.length ? extra : [past, running, future])]
   return data
 }
 const flow = (id: string) => {

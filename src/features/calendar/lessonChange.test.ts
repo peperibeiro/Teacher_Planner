@@ -31,7 +31,7 @@ const move: LessonChangeInput = { date: TUESDAY, time: '16:30', durationMinutes:
 async function setup(...extra: Lesson[]) {
   const data = useDataStore()
   await data.load()
-  if (extra.length) data.lessons = [...data.lessons, ...extra]
+  if (extra.length) data.allLessons = [...data.lessons, ...extra]
   return data
 }
 const get = (id: string) => useDataStore().lessons.find((l) => l.id === id)!
@@ -59,7 +59,7 @@ describe('alteração', () => {
     const data = await setup()
     const lesson = nextMonday()
     // 480 min às 07:43 encostaria em outras aulas de terça: deixa a terça livre.
-    data.lessons = data.lessons.filter((l) => dayKey(l.start) !== TUESDAY)
+    data.allLessons = data.lessons.filter((l) => dayKey(l.start) !== TUESDAY)
     data.students = data.students.map((s) => (s.id === 'maria' ? s : { ...s, status: 'paused', pauses: [{ from: '2026-12-21' }] }))
     const students = data.students
     const result = data.changeLesson(lesson.id, { date: MONDAY, time: '09:00', durationMinutes: 60, ...over })
@@ -112,7 +112,7 @@ describe('estados', () => {
     const data = await setup({ ...done, status: 'completed' })
     expect(data.changeLesson('feita', { ...fix, date: TUESDAY })).toMatchObject({ error: 'not_ended' })
     expect(data.changeLesson('feita', { ...fix, date: '2026-12-21', time: '09:31' })).toMatchObject({ error: 'not_ended' })
-    data.lessons = data.lessons.filter((l) => l.id === 'feita' || dayKey(l.start) !== '2026-12-21')
+    data.allLessons = data.lessons.filter((l) => l.id === 'feita' || dayKey(l.start) !== '2026-12-21')
     expect(data.changeLesson('feita', { ...fix, date: '2026-12-21', time: '09:00' }).ok).toBe(true) // termina agora
   })
 
@@ -292,7 +292,7 @@ describe('tarefas, notificações e telas', () => {
   it('a aula aparece só na nova data e o resumo acompanha', async () => {
     const data = await setup()
     const today = lessonAt('hoje', 'maria', spDate(2026, 11, 21, 7, 0))
-    data.lessons = [...data.lessons, today]
+    data.allLessons = [...data.lessons, today]
     const lessonsToday = data.summary.lessonsToday
     data.changeLesson('hoje', move)
     expect(data.summary.lessonsToday).toBe(lessonsToday - 1)

@@ -185,7 +185,7 @@ const expectSame = (now: readonly unknown[], before: readonly unknown[]) => now.
 /** Dá à Maria aulas com histórico em várias datas futuras (substituindo a lista, como a store exige). */
 function protect(data: Data) {
   const set = (day: string, over: Partial<Lesson>) => (l: Lesson): Lesson => (l.studentId === 'maria' && dayKey(l.start) === day ? { ...l, ...over } : l)
-  data.lessons = [
+  data.allLessons = [
     ...data.lessons.map(set('2027-01-04', { status: 'cancelled' })).map(set('2027-01-07', { hasReport: true })).map(set('2027-01-14', { status: 'completed' })),
     lessonAt('repo', 'maria', spDate(2027, 0, 13, 16, 0), { kind: 'makeup', makeupForId: mine(data, 'maria').find((l) => dayKey(l.start) === '2027-01-11')!.id }),
   ]
@@ -350,7 +350,7 @@ describe('reativação', () => {
   it('aula cancelada de outro aluno não bloqueia o retorno', async () => {
     const { data } = await paused()
     const { student } = data.saveStudent(draft({ startDate: '2027-01-18', endDate: '2027-03-15', slots: [{ weekday: 1, startTime: '09:00', durationMinutes: 30 }] }))
-    data.lessons = data.lessons.map((l) => (l.studentId === student.id ? { ...l, status: 'cancelled' } : l))
+    data.allLessons = data.lessons.map((l) => (l.studentId === student.id ? { ...l, status: 'cancelled' } : l))
     expect(data.resumeStudent('maria', '2027-02-01').ok).toBe(true)
   })
 

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type RemovalBlock, type RemovalResult, type RestoreResult } from '@/domain/agendaRemoval'
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
@@ -26,10 +27,15 @@ export const useDataStore = defineStore('data', () => {
   const error = ref<string | null>(null)
   const teacherName = ref('')
   const students = shallowRef<Student[]>([])
-  const lessons = shallowRef<Lesson[]>([])
+  // FONTE ÚNICA das aulas, inclusive as removidas da agenda (4A.4): a recorrência precisa vê-las para não recriá-las.
+  // Toda escrita é aqui, substituindo a lista inteira. `lessons` (abaixo) é a visão operacional e a que as telas leem.
+  const allLessons = shallowRef<Lesson[]>([])
   const allTasks = shallowRef<Task[]>([])
   const allNotifications = shallowRef<AppNotification[]>([])
   const now = ref<Date>(nowSP())
+
+  // Visão operacional: sem as aulas removidas da agenda. Calendários, resumos, listas e conflitos usam esta.
+  const lessons = computed(() => allLessons.value.filter(isOperational))
 
   // Editar a programação ou pausar remove aulas futuras. Uma tarefa PENDENTE de aula que não existe mais fica oculta,
   // junto com a notificação dela. Nada é apagado: se a mesma aula voltar (pausa cancelada), a tarefa reaparece.
@@ -53,7 +59,7 @@ export const useDataStore = defineStore('data', () => {
   // a hora nova não é gravada aqui porque as prévias rodam dentro de `computed`.
   const planContext = (): PlanContext => {
     void now.value
-    return { students: students.value, lessons: lessons.value, activeIndex: activeIndex.value, now: nowSP() }
+    return { students: students.value, lessons: allLessons.value, activeIndex: activeIndex.value, now: nowSP() }
   }
   /** Atualiza o relógio reativo. Na virada do dia, a janela de aulas futuras avança junto. */
   function refreshNow() {
@@ -65,9 +71,9 @@ export const useDataStore = defineStore('data', () => {
   }
 
   function commit(plan: StudentPlan) {
-    const next = applyStudentPlan(students.value, lessons.value, plan)
+    const next = applyStudentPlan(students.value, allLessons.value, plan)
     students.value = next.students // substituição imutável (shallowRef)
-    lessons.value = next.lessons
+    allLessons.value = next.lessons
     extendHorizon() // um horário liberado pode permitir criar o que estava em conflito
   }
   type SaveOptions = { id?: string; apply?: ScheduleApply; priceFrom?: DateKey }
@@ -98,9 +104,9 @@ export const useDataStore = defineStore('data', () => {
   /** Registra ou corrige o resultado de uma aula terminada. Devolve `false` se a mudança não é permitida. */
   function setLessonOutcome(id: string, outcome: LessonOutcome): boolean {
     refreshNow()
-    const next = applyOutcome(lessons.value, id, outcome, nowSP())
-    if (next === lessons.value) return false
-    lessons.value = next // substituição imutável (shallowRef)
+    const next = applyOutcome(allLessons.value, id, outcome, nowSP())
+    if (next === allLessons.value) return false
+    allLessons.value = next // substituição imutável (shallowRef)
     return true
   }
 
@@ -108,9 +114,9 @@ export const useDataStore = defineStore('data', () => {
   function cancelLesson(id: string, input: CancellationInput): CancellationResult {
     refreshNow()
     const at = nowSP()
-    const result = planCancellation({ lessons: lessons.value, tasks: allTasks.value, students: students.value }, id, input, at)
+    const result = planCancellation({ lessons: allLessons.value, tasks: allTasks.value, students: students.value }, id, input, at)
     if (!result.ok) return result
-    lessons.value = result.lessons
+    allLessons.value = result.lessons
     allTasks.value = result.tasks
     const task = result.createdTask
     if (task) allNotifications.value = [...allNotifications.value, { id: `n:${task.id}`, taskId: task.id, createdAt: at, read: false }]
@@ -118,7 +124,7 @@ export const useDataStore = defineStore('data', () => {
     return result
   }
 
-  const changeState = () => ({ lessons: lessons.value, tasks: allTasks.value, students: students.value })
+  const changeState = () => ({ lessons: allLessons.value, tasks: allTasks.value, students: students.value })
   /** Prévia sem efeitos da alteração individual de uma aula. */
   const previewLessonChange = (id: string, input: LessonChangeInput): LessonChangeResult => {
     void now.value
@@ -129,9 +135,35 @@ export const useDataStore = defineStore('data', () => {
     refreshNow()
     const result = planLessonChange(changeState(), id, input, nowSP())
     if (!result.ok) return result
-    lessons.value = result.lessons
+    allLessons.value = result.lessons
     allTasks.value = result.tasks
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
+    return result
+  }
+
+  /** Por que a aula não pode ser removida da agenda (ou `null`). Reativo: serve à interface. */
+  const lessonRemovalBlock = (id: string): RemovalBlock | null => removalBlock(allLessons.value, id)
+  /**
+   * Remove a ocorrência da agenda (remoção lógica, sem apagar). Recusado, nada muda. As tarefas pendentes dela são
+   * canceladas e a recorrência não a recria, nem na data original nem na atual.
+   */
+  function removeLessonFromAgenda(id: string): RemovalResult {
+    refreshNow()
+    const result = planAgendaRemoval({ lessons: allLessons.value, tasks: allTasks.value }, id, nowSP())
+    if (!result.ok) return result
+    allLessons.value = result.lessons
+    allTasks.value = result.tasks
+    extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
+    return result
+  }
+  /** Desfaz a remoção: a mesma ocorrência volta como estava. Conflito surgido depois: continua removida. */
+  function restoreLessonToAgenda(id: string): RestoreResult {
+    refreshNow()
+    const result = planAgendaRestore({ lessons: allLessons.value, tasks: allTasks.value }, id)
+    if (!result.ok) return result
+    allLessons.value = result.lessons
+    allTasks.value = result.tasks
+    extendHorizon()
     return result
   }
 
@@ -139,8 +171,8 @@ export const useDataStore = defineStore('data', () => {
   const horizonConflicts = shallowRef<Conflict[]>([])
   /** Completa a janela de 90 dias de todos os alunos. Idempotente: sem novidade, não altera as aulas. */
   function extendHorizon() {
-    const result = planHorizon(students.value, lessons.value, nowSP())
-    if (result.lessons !== lessons.value) lessons.value = [...result.lessons]
+    const result = planHorizon(students.value, allLessons.value, nowSP())
+    if (result.lessons !== allLessons.value) allLessons.value = [...result.lessons]
     horizonConflicts.value = result.conflicts
   }
 
@@ -152,7 +184,7 @@ export const useDataStore = defineStore('data', () => {
       const data = await loadAppData(now.value)
       teacherName.value = data.teacher.name
       students.value = data.students
-      lessons.value = data.lessons
+      allLessons.value = data.lessons
       allTasks.value = data.tasks
       allNotifications.value = data.notifications
       extendHorizon()
@@ -173,5 +205,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, previewLessonChange, changeLesson, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

@@ -71,6 +71,19 @@ export interface Cancellation {
   previousStatus: Exclude<LessonStatus, 'cancelled'>
 }
 
+/**
+ * Remoção lógica da agenda (Tarefa 4A.4). A aula continua armazenada, intacta (mesmo id, `origin`, preço, vínculos),
+ * mas não é operacional: não aparece nas visões, não bloqueia horários e não conta em resumos. Não é cancelamento
+ * nem falta, e `Lesson.status` não muda. Desfazer apaga este registro.
+ */
+export interface AgendaRemoval {
+  removedAt: Date
+  /** Estado antes da remoção (hoje sempre `scheduled`, único elegível). */
+  previousStatus: LessonStatus
+  /** Tarefas pendentes que a remoção cancelou; só elas voltam a `pending` ao desfazer. */
+  taskIds: string[]
+}
+
 export interface Lesson {
   id: string
   studentId: string
@@ -96,6 +109,8 @@ export interface Lesson {
   cancellation?: Cancellation
   /** Só em aula cancelada: nasce `pending`. Os demais valores são da Etapa 4B. */
   resolution?: LessonResolution
+  /** Presente enquanto a aula está removida da agenda. */
+  agendaRemoval?: AgendaRemoval
 }
 
 export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'

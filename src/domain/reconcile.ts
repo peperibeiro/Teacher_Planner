@@ -27,11 +27,11 @@ export const heldInstants = (l: Lesson): number[] => (l.ruleId !== undefined && 
 
 /**
  * Só pode ser substituída uma aula futura, ainda agendada, gerada por recorrência, sem relatório e sem reposição.
- * Concluídas, canceladas, com falta, com relatório, reposições, originais de reposição e aulas alteradas
- * individualmente nunca são alteradas.
+ * Concluídas, canceladas, com falta, com relatório, reposições, originais de reposição, aulas alteradas
+ * individualmente e aulas removidas da agenda nunca são alteradas (a removida continua segurando o seu instante).
  */
 export function isEditableFuture(l: Lesson, now: Date, origins: ReadonlySet<string>): boolean {
-  return l.ruleId !== undefined && l.kind === 'normal' && l.status === 'scheduled' && !l.hasReport && !l.origin && l.start.getTime() > now.getTime() && !origins.has(l.id)
+  return l.ruleId !== undefined && l.kind === 'normal' && l.status === 'scheduled' && !l.hasReport && !l.origin && !l.agendaRemoval && l.start.getTime() > now.getTime() && !origins.has(l.id)
 }
 
 /**
@@ -58,9 +58,9 @@ export function planReconcile(input: { student: Student; lessons: readonly Lesso
   const removing = new Set(toRemove.map((l) => l.id))
   const staying = mine.filter((l) => !removing.has(l.id))
   const occupied = new Set(staying.flatMap(heldInstants))
-  const makeups = new Set(staying.filter((l) => l.kind === 'makeup' && l.status !== 'cancelled').map((l) => l.start.getTime()))
+  const makeups = new Set(staying.filter((l) => l.kind === 'makeup' && l.status !== 'cancelled' && !l.agendaRemoval).map((l) => l.start.getTime()))
   const missing = desired.filter((l) => !existingIds.has(l.id))
-  const preserved = mine.filter((l) => dayKey(l.start) >= from && l.start.getTime() > now.getTime() && !isEditableFuture(l, now, origins) && !desiredIds.has(l.id) && l.status !== 'completed')
+  const preserved = mine.filter((l) => !l.agendaRemoval && dayKey(l.start) >= from && l.start.getTime() > now.getTime() && !isEditableFuture(l, now, origins) && !desiredIds.has(l.id) && l.status !== 'completed')
   return {
     toCreate: missing.filter((l) => !occupied.has(l.start.getTime())),
     toRemove,
@@ -83,7 +83,7 @@ export function applyPlan(lessons: readonly Lesson[], plan: Pick<ReconcilePlan, 
 export function planReprice(student: Student, lessons: readonly Lesson[], now: Date, from: DateKey): Lesson[] {
   const origins = makeupOrigins(lessons)
   return lessons.flatMap((l) => {
-    if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || origins.has(l.id)) return []
+    if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || l.agendaRemoval || origins.has(l.id)) return []
     const key = dayKey(l.start)
     if (l.start.getTime() <= now.getTime() || key < from) return []
     const priceCents = priceOn(student, key)

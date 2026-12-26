@@ -134,7 +134,7 @@ describe('índice compartilhado na store da agenda', () => {
     const first = agenda.lessonsByDay
     data.lessons[0]!.status = 'cancelled' // mutação direta: NÃO é detectada
     expect(agenda.lessonsByDay).toBe(first)
-    data.lessons = data.lessons.slice(1) // substituição imutável: é detectada
+    data.allLessons = data.lessons.slice(1) // substituição imutável: é detectada
     expect(agenda.lessonsByDay).not.toBe(first)
     expect([...agenda.lessonsByDay.values()].flat()).toHaveLength(data.lessons.length)
   })

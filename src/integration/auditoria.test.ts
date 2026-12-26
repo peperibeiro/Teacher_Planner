@@ -280,10 +280,10 @@ describe('M-02: horizonte parcial e conflitos além de 90 dias', () => {
   it('a store expõe os conflitos e os limpa quando o horário é liberado', async () => {
     const data = await loaded()
     const blocker = lessonAt('x', 'outro', spDate(2026, 11, 24, 9), { durationMinutes: 60 })
-    data.lessons = [...data.lessons.filter((l) => !(l.studentId === 'maria' && dayKey(l.start) === '2026-12-24')), blocker]
+    data.allLessons = [...data.lessons.filter((l) => !(l.studentId === 'maria' && dayKey(l.start) === '2026-12-24')), blocker]
     data.extendHorizon()
     expect(data.horizonConflicts).toHaveLength(1)
-    data.lessons = data.lessons.filter((l) => l !== blocker)
+    data.allLessons = data.lessons.filter((l) => l !== blocker)
     data.extendHorizon()
     expect(data.horizonConflicts).toEqual([])
     expect(data.lessons.some((l) => l.studentId === 'maria' && dayKey(l.start) === '2026-12-24')).toBe(true)

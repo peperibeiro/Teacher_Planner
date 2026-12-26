@@ -50,7 +50,7 @@ function findStudent(ctx: PlanContext, id: string): Student {
 }
 
 /** Gera um índice de aulas ativas a partir de uma lista (para a store e para testes). */
-export const activeIndexOf = (lessons: readonly Lesson[]): LessonIndex => indexLessonsByDay(lessons.filter((l) => l.status !== 'cancelled'))
+export const activeIndexOf = (lessons: readonly Lesson[]): LessonIndex => indexLessonsByDay(lessons.filter((l) => l.status !== 'cancelled' && !l.agendaRemoval))
 
 export function nextStudentId(students: readonly Student[]): string {
   const max = students.reduce((n, s) => Math.max(n, Number(/^student-(\d+)$/.exec(s.id)?.[1] ?? 0)), 0)
