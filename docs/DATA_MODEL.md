@@ -107,3 +107,12 @@ Para o banco (Etapa 6): `price_snapshot` corresponde a `Lesson.priceCents`; falt
 `origin` só existe em aula alterada, é gravado uma vez e não muda. A identidade continua sendo `id` (no banco, `schedule_rule_id` + `occurrence_date`): nunca é recalculada a partir dos valores atuais.
 
 A resolução é da aula; `tasks.status` é da tarefa "Resolver cancelamento". Em reposição cancelada, a tarefa fica ligada à aula original.
+
+### Remoção da agenda (Etapa 4A, em memória)
+| Campo no aplicativo | Coluna em `lessons` (planejada) |
+|---|---|
+| `Lesson.agendaRemoval?.removedAt` | `agenda_removed_at` (nulo = na agenda) |
+| `Lesson.agendaRemoval?.previousStatus` | `agenda_removed_previous_status` |
+| `Lesson.agendaRemoval?.taskIds` | tarefas canceladas pela remoção (tabela auxiliar ou coluna), para o desfazer |
+
+A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `schedule_rule_id`, preço e vínculos intactos, e `status` **não muda**. Aula removida não aparece na agenda, não ocupa horário, não conta em resumos e não é cancelamento nem falta. Só aula `scheduled` sem relatório é elegível; reposição ligada a aula cancelada é bloqueada até a 4B. Desfazer apaga o registro (a mesma linha volta). Toda consulta operacional filtra `agenda_removed_at is null`; a geração de recorrência consulta também as removidas.

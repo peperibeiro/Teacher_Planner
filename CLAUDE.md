@@ -16,6 +16,8 @@ Antes de qualquer etapa, ler `docs/`. Projeto: gestão de aulas de inglês EAD p
 - Composition API com `<script setup>`, TypeScript estrito.
 - Regras de negócio em `src/domain/`, com testes.
 - Manter Vue. Nova dependência exige justificativa.
+- Listas da store com fonte única e visão derivada: `allLessons`, `allTasks` e `allNotifications` são graváveis (substituir a lista inteira); `lessons`, `tasks` e `notifications` são visões somente leitura. As telas leem as visões; recorrência e regras de ação recebem as listas completas.
+- Aula removida da agenda (4A.4) fica em `allLessons` com `agendaRemoval` e **não** aparece em `lessons`: não é cancelamento nem falta, não bloqueia horário e a recorrência não a recria.
 - Chave secreta nunca no frontend; RLS em toda tabela; migrations versionadas, sem editar as já aplicadas.
 
 ## Regras que não podem quebrar
@@ -47,4 +49,3 @@ Cancelada permanece no histórico; reposição não cobra de novo; tarefas não 
 - Só usar `KeepAlive` ou cache se o profiling mostrar ganho (ver `docs/PERFORMANCE.md` e `tools/perf/`).
 - As listas de `stores/data.ts` (`students`, `lessons`, `tasks`, `notifications`) são `shallowRef`: **atualizar sempre substituindo a lista inteira** (`tasks.value = tasks.value.map(...)`). Mudar um elemento por dentro ou usar `push` não atualiza a interface nem o índice por dia.
 - `lessonsOnDay` é O(n) e não pode aparecer em `.vue` (há um teste que falha se aparecer).
-

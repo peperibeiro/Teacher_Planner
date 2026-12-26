@@ -9,7 +9,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-04-05-desenvolvimento` (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: Tarefa 4A.3 (seção 6.4) implementada sobre a 4A.2 aprovada, aguardando auditoria. Commits de referência na seção 8.1. Nada publicado: a branch não existia no GitHub em 24/12/2026.
+- Último estado: Tarefa 4A.4 (seção 6.5) implementada sobre a 4A.3 aprovada, **aguardando a auditoria geral do Bloco 4A**. Commits de referência na seção 8.1. Nada publicado: a branch não existia no GitHub em 24/12/2026 (`main` e a tag `v0.3.0-alpha.1` em `4175ec8`; `etapa-03-alunos` em `eb2dc77`).
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -75,7 +75,7 @@ Antes de modificar:
 - Etapa 1 — estrutura inicial e interface: concluída.
 - Etapa 2 — calendário, tarefas e notificações: concluída.
 - Etapa 3 — gestão de alunos: concluída (em `main`, `v0.3.0-alpha.1`).
-- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1 e 4A.2 aprovadas; 4A.3 implementada, aguardando auditoria; 4A.4 e 4B não iniciadas).
+- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1, 4A.2 e 4A.3 aprovadas; 4A.4 implementada, aguardando a auditoria geral do Bloco 4A; 4B não iniciada).
 - Etapa 5 — relatórios, análises e financeiro: não iniciada.
 - Etapa 6 — Supabase e persistência: não iniciada.
 - Etapa 7 — documentos DOCX: não iniciada.
@@ -111,7 +111,7 @@ Regras em `domain/cancellation.ts`; ação `cancelLesson` na store; interface em
 - No exemplo, a aula cancelada de Pedro já tem uma reposição marcada, mas a resolução é `pending` (pedido desta tarefa). Na 4B ela deve passar a `makeup_scheduled`.
 - Se a falta for antes corrigida para "concluída" ou "falta da professora" e só depois cancelada, o alerta de falta continua pendente (a regra vale para a situação anterior imediata).
 - Reposição e aula perdida não existem (4B); "Resolver cancelamento" não pode ser concluída.
-- `CLAUDE.md` ainda descreve `tasks` e `notifications` como listas graváveis; a escrita é em `allTasks` e `allNotifications`.
+- `CLAUDE.md` agora descreve a convenção `all*` (fonte) e visões derivadas (corrigido na 4A.4).
 - QA visual e manual pela responsável.
 
 A 4A.2 corrigida foi aprovada pela responsável (`ea9a11a`).
@@ -133,11 +133,33 @@ Regras em `domain/lessonChange.ts` (`planLessonChange`); ações `previewLessonC
 - Notificações refletem o texto da tarefa: a de uma pendente passa a mostrar a nova data; tarefas concluídas mantêm o texto antigo.
 - Testes sem DOM; o formulário foi conferido no Chromium em 1440 e 375 px. QA manual pela responsável.
 
-**Próxima tarefa:** 4A.4, **não iniciada**. Só começar após a auditoria e a aprovação da responsável, com o enunciado dela.
+## 6.5. Tarefa 4A.4 (24/12/2026): remover da agenda, com desfazer
+Regras em `domain/agendaRemoval.ts` (`removalBlock`, `planAgendaRemoval`, `planAgendaRestore`, `isOperational`); ações `lessonRemovalBlock`, `removeLessonFromAgenda` e `restoreLessonToAgenda` na store; aviso em `stores/toast.ts` + `components/ToastHost.vue`; fluxo em `features/calendar/{lessonRemoval.ts,useLessonRemoval.ts,LessonRemoveActions.vue}`, no painel de detalhes. Testes: `domain/agendaRemoval.test.ts` (25) e `features/calendar/lessonRemoval.test.ts` (34).
+
+- **Modelo:** `Lesson.agendaRemoval {removedAt, previousStatus, taskIds}`. `status` **não muda** (não existe `removed` em `LessonStatus`); `id`, `origin`, `ruleId`, `priceCents`, `kind`, `makeupForId` ficam como estavam. Não é cancelamento (sem `resolution`, sem tarefa de resolução), nem falta, nem exclusão física.
+- **Fonte única:** `store.allLessons` guarda todas, inclusive as removidas; `store.lessons` é a visão operacional (sem removidas), no padrão de `allTasks`/`tasks`. Calendários, planner, perfil, resumos, estimativas e o índice por dia usam `lessons`; recorrência, `planContext` e as regras de ação recebem `allLessons`. Escrever sempre em `allLessons`, substituindo a lista.
+- **Elegibilidade:** só `scheduled` sem `hasReport`, futura ou passada. Bloqueadas: concluída, cancelada, falta do aluno e da professora, com relatório, já removida e **reposição cuja original está cancelada** (`makeup_of_cancelled`, mensagem aponta a Etapa 4B). A interface esconde a seção quando a aula não é elegível, e mostra o motivo no caso da reposição.
+- **Recorrência:** a removida nunca é editável pelo reconciliador (`isEditableFuture`), segura o instante atual e o de origem (`heldInstants`), e fica fora de prévias (`preserved`), do aviso de reposição, do horizonte, do índice de conflitos e do reajuste de preço (`planReprice`; o preço congelado não muda). Não reaparece ao ampliar a janela, repetir a reconciliação, mudar duração ou horário da programação, remover a regra, nem para aula movida pela 4A.3 (nem na data original nem na nova).
+- **Cancelar, alterar e registrar resultado** tratam a removida como inexistente (`not_found`).
+- **Tarefas e notificações:** as tarefas **pendentes** da aula (exceto "Resolver cancelamento") viram `cancelled` e seus ids ficam em `agendaRemoval.taskIds`; concluídas e canceladas antigas não mudam; nada é criado ou apagado. Ao desfazer só essas voltam a `pending` (mesmo id, prazo e notificação, sem duplicar). Tarefas canceladas aparecem na aba "Canceladas".
+- **Desfazer:** apaga o registro e a **mesma** aula volta como estava. Desfazer de novo é recusado (`not_removed`). Se surgiu conflito depois da remoção, a aula continua removida e o aviso diz com quem. Funciona depois que o painel fecha (o aviso guarda uma função das stores).
+- **Interface:** o botão "Remover da agenda" fica separado das outras ações, sem modal. Ao remover, o painel fecha e aparece o aviso "Aula removida da agenda." com "Desfazer" (~6 s, `TOAST_MS`). O foco vai para "Desfazer"; o aviso pausa com o mouse ou com foco que a pessoa move; um aviso por vez; região ao vivo (`role="status"`, erros `alert`).
+- **Arquivos:** novos `domain/agendaRemoval.ts`, `stores/toast.ts`, `components/ToastHost.vue`, `features/calendar/{lessonRemoval.ts,useLessonRemoval.ts,LessonRemoveActions.vue}` e os dois arquivos de teste; alterados `domain/{types,reconcile,conflicts,horizon,studentPlan,lessonChange,cancellation,lessonOutcome}.ts`, `stores/data.ts`, `layout/AppShell.vue`, `features/calendar/LessonDetailDrawer.vue`, a escrita de 9 testes existentes (`data.lessons =` → `data.allLessons =`), `CLAUDE.md` e docs. Dependências e lockfile inalterados.
+
+### Limitações da 4A.4
+- Um aviso por vez: remover outra aula com o aviso ainda visível o substitui e o "Desfazer" da anterior se perde. A remoção continua registrada, mas não há tela para ver ou restaurar aulas removidas (fora do escopo; sem auditoria).
+- Remover libera o horário e a janela pode criar, de outro aluno, uma aula que estava em conflito; se isso acontecer, desfazer é recusado com o motivo.
+- Dados em memória: recarregar repõe os mocks.
+- Testes sem DOM. O aviso e o fluxo foram conferidos no Chromium (1440, 768 e 375 px); a verificação achou e corrigiu dois defeitos (foco automático mantinha o aviso para sempre; token de cor inexistente deixava o aviso ilegível no celular). QA visual e manual pela responsável.
+- O contexto da 4A.3 dizia "aguardando auditoria"; esta entrega a tratou como aprovada pelo enunciado da 4A.4 (registrado em `docs/DECISIONS.md`).
+
+**Próxima atividade:** auditoria geral do Bloco 4A (4A.1 a 4A.4), pela responsável. A 4B (remarcação, aula perdida, reposições) **não foi iniciada** e só começa com o enunciado e a aprovação dela.
 
 ## 7. Validação técnica
 
-**Atual (4A.3, Node 22.24):** `npm ci`, lint, typecheck e build sem erros; `npm test` **731/731 (41 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
+**Atual (4A.4, Node 22.23):** `npm ci`, lint, typecheck e build sem erros; `npm test` **790/790 (43 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Testes de mutação manuais (proteção da recorrência, filtro operacional, conflito, cancelamento de tarefas, reajuste de preço) falharam como deviam e os arquivos foram restaurados.
+
+**4A.3 (Node 22.24):** 731/731 (41 arquivos).
 
 **Correções da 4A.2:** 693/693 (40 arquivos).
 
@@ -184,6 +206,9 @@ A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`a
 | Correções da 4A.2 (código e testes) | `0047be5890c273cd2a82377f84cf0ad7aa480d7c` |
 | 4A.2 aprovada (base da 4A.3) | `ea9a11ad67eab44ce4eb709cd9462c152586d020` |
 | 4A.3 (código e testes) | `255d620a4a7e15764b8eeab4c9c93cdfaa103b4e` |
+| 4A.3 aprovada (base da 4A.4) | `6f8d032e9fa2d750179c73f90af57c5f14a92aff` |
+| 4A.4 (domínio e store) | `e632b0a3f8a146ea39f581a26f9e165cf63f986b` |
+| 4A.4 (aviso e interface) | `550bb842c06dfa76c1237ec53264b648341da34e` |
 
 O HEAD desta entrega é o commit seguinte ao de código e altera **somente documentação** (um arquivo não pode conter o hash do próprio commit).
 
@@ -192,7 +217,7 @@ O HEAD desta entrega é o commit seguinte ao de código e altera **somente docum
 Toda entrega deve manter o projeto fácil de transferir a outra IA sem histórico de conversa. Produzir e conferir, no mesmo HEAD:
 1. `tarefa-<id>.zip`: código completo atualizado (sem `.git`, `node_modules` e temporários), incluindo este contexto.
 2. `tarefa-<id>.bundle`: Git bundle verdadeiro com a branch de trabalho e a branch `main`/referência base quando disponível; validar com `git bundle verify` e `git bundle list-heads`.
-3. `tarefa-<id>.patch`: um único patch consolidado desde a base que o enunciado pedir (nesta entrega, a 4A.2 aprovada, `ea9a11a`); validar com `git apply --check` em uma cópia limpa dessa base.
+3. `tarefa-<id>.patch`: um único patch consolidado desde a base que o enunciado pedir (nesta entrega, a 4A.3 aprovada, `6f8d032`); validar com `git apply --check` em uma cópia limpa dessa base e conferir que o resultado é a árvore do HEAD.
 4. `CONTEXTO_PARA_IA.md`: atualizado, autossuficiente e correspondente ao HEAD.
 
 Os quatro artefatos devem refletir o mesmo HEAD. Registrar o hash do HEAD no relatório e, se possível, SHA-256 dos artefatos. Não inventar histórico, hashes ou resultados de testes. Se não houver fonte Git suficiente, explicar a limitação e preservar as fontes originais.
