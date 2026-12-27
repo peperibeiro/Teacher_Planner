@@ -11,7 +11,7 @@ export const removalBlockMessage: Record<RemovalBlock, string> = {
   already_removed: 'Esta aula já foi removida da agenda.',
   not_scheduled: 'Só aulas agendadas e sem resultado podem ser removidas. Corrija o resultado pela ação própria.',
   has_report: 'Esta aula tem relatório e não pode ser removida da agenda.',
-  makeup_of_cancelled: 'Esta reposição está ligada a um cancelamento ainda não resolvido e será tratada no fluxo próprio de remarcação (Etapa 4B).',
+  makeup_of_cancelled: 'Esta reposição está ligada a uma aula cancelada e não é removida da agenda. Se ela não vai acontecer, cancele-a: a aula original volta a ficar pendente.',
 }
 
 /** Desfaz a remoção e avisa o resultado. Conflito surgido depois: a aula continua removida e o motivo é dito. */

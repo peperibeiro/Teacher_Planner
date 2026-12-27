@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
 import BaseTextarea from '@/components/BaseTextarea.vue'
+import { activeMakeup, originalLessonId } from '@/domain/cancellation'
 import type { Lesson } from '@/domain/types'
+import { useDataStore } from '@/stores/data'
 import { shortDateTime } from '@/utils/format'
 import { cancellationAuthorLabel, resolutionLabel, statusInfo } from './labels'
 import { useLessonCancel } from './useLessonCancel'
 
 const props = defineProps<{ lesson: Lesson }>()
 const c = useLessonCancel(() => props.lesson)
+// Vínculo entre a aula cancelada e a reposição, visto dos dois lados.
+const data = useDataStore()
+const original = computed(() => (props.lesson.makeupForId ? data.lessons.find((l) => l.id === originalLessonId(data.lessons, props.lesson)) : undefined))
+const makeup = computed(() => (props.lesson.status === 'cancelled' && !props.lesson.makeupForId ? activeMakeup(data.lessons, props.lesson.id) : undefined))
+
 const authors = Object.entries(cancellationAuthorLabel).map(([value, label]) => ({ value, label }))
 
 // O botão acionado some da tela: o foco vai para a seção, para não se perder.
@@ -33,6 +40,12 @@ async function run(action: () => void) {
       <div v-else><dt>Motivo do cancelamento</dt><dd>Não registrado.</dd></div>
       <div v-if="lesson.resolution"><dt>Resolução</dt><dd>{{ resolutionLabel[lesson.resolution] }}</dd></div>
     </dl>
+    <p v-if="makeup" class="small">Reposição: <span class="tabular">{{ shortDateTime(makeup.start) }}</span> · {{ statusInfo[makeup.status].label }}.</p>
+    <p v-else-if="lesson.resolution === 'pending'" class="muted small">Para remarcar ou marcar como perdida, abra a tarefa "Resolver cancelamento".</p>
+    <p v-if="original" class="small">
+      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>, sem nova cobrança.
+      <template v-if="original.resolution">Resolução da original: {{ resolutionLabel[original.resolution] }}.</template>
+    </p>
 
     <BaseButton v-if="c.available.value && !c.open.value" variant="ghost" @click="run(c.start)">Cancelar aula</BaseButton>
 

@@ -25,6 +25,16 @@ export const durationOptions = Array.from({ length: MAX_DURATION / MIN_DURATION 
   return { value: String(minutes), label: durationLabel(minutes) }
 })
 
+/** Uma linha por aula conflitante. */
+export function conflictLines(found: readonly Conflict[], data: ReturnType<typeof useDataStore>) {
+  const known = new Set(data.lessons.map((l) => l.id))
+  return found.map((c) => {
+    const t = describeConflict(c, (id) => data.studentsById[id]?.name ?? 'aluno')
+    // Fora das aulas já geradas, o conflito é com a programação semanal.
+    return { id: c.other.id, text: `${t.other.name}, ${t.date}, ${t.other.range}${known.has(c.other.id) ? '' : ' (programação semanal)'}` }
+  })
+}
+
 /** Estado do formulário de alteração individual. A aula continua só na store. */
 export function useLessonChange(lesson: () => Lesson) {
   const data = useDataStore()
@@ -45,16 +55,7 @@ export function useLessonChange(lesson: () => Lesson) {
     return p.error
   })
   const message = computed(() => (error.value ? messages[error.value] : ''))
-  const conflicts = computed(() => {
-    const p = preview.value
-    if (!p || p.ok) return []
-    const known = new Set(data.lessons.map((l) => l.id))
-    return p.conflicts.map((c: Conflict) => {
-      const t = describeConflict(c, (id) => data.studentsById[id]?.name ?? 'aluno')
-      // Fora das aulas já geradas, o conflito é com a programação semanal.
-      return { id: c.other.id, text: `${t.other.name}, ${t.date}, ${t.other.range}${known.has(c.other.id) ? '' : ' (programação semanal)'}` }
-    })
-  })
+  const conflicts = computed(() => (preview.value && !preview.value.ok ? conflictLines(preview.value.conflicts, data) : []))
 
   function start() {
     const now = changeInputOf(lesson())

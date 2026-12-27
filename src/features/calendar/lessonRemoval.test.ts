@@ -446,8 +446,8 @@ describe('interface (renderização sem DOM)', () => {
   it('reposição ligada a cancelamento mostra o motivo no lugar do botão', async () => {
     await setup()
     const out = await html(LessonRemoveActions, { lesson: pick('pedro-makeup') })
-    expect(out).toContain('ainda não resolvido')
-    expect(out).toContain('Etapa 4B')
+    expect(out).toContain('ligada a uma aula cancelada')
+    expect(out).toContain('cancele-a')
     expect(out).not.toMatch(/<button[^>]*>\s*Remover da agenda/)
   })
 
