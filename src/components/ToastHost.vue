@@ -14,10 +14,11 @@ const onFocusIn = () => { if (!programmaticFocus) toast.pause() }
 
 watch(() => toast.current?.id, async (id, old) => {
   if (id !== undefined && old === undefined) previous = document.activeElement as HTMLElement | null
-  if (id !== undefined && toast.current?.action) {
+  // Só um aviso NOVO recebe o foco; voltar a um anterior (porque o último fechou) não.
+  if (id !== undefined && (old === undefined || id > old) && toast.current?.action) {
     await nextTick()
     programmaticFocus = true
-    box.value?.querySelector<HTMLElement>('[data-toast-action]')?.focus()
+    box.value?.querySelector<HTMLElement>(`[data-toast="${id}"] [data-toast-action]`)?.focus()
     programmaticFocus = false
   }
   if (id === undefined && old !== undefined) {
@@ -31,17 +32,17 @@ watch(() => toast.current?.id, async (id, old) => {
 </script>
 
 <template>
-  <div class="toast-region" @mouseenter="toast.pause()" @mouseleave="toast.resume()" @focusin="onFocusIn" @focusout="toast.resume()">
-    <div v-if="toast.current" ref="box" :key="toast.current.id" class="toast" :class="`toast--${toast.current.tone}`" :role="toast.current.tone === 'error' ? 'alert' : 'status'">
-      <span class="msg">{{ toast.current.message }}</span>
-      <BaseButton v-if="toast.current.action" data-toast-action variant="secondary" @click="toast.runAction()">{{ toast.current.action.label }}</BaseButton>
-      <button type="button" class="close" aria-label="Fechar aviso" @click="toast.dismiss()"><X :size="18" aria-hidden="true" /></button>
+  <div ref="box" class="toast-region" @mouseenter="toast.pause()" @mouseleave="toast.resume()" @focusin="onFocusIn" @focusout="toast.resume()">
+    <div v-for="t in toast.items" :key="t.id" :data-toast="t.id" class="toast" :class="`toast--${t.tone}`" :role="t.tone === 'error' ? 'alert' : 'status'">
+      <span class="msg">{{ t.message }}</span>
+      <BaseButton v-if="t.action" data-toast-action variant="secondary" @click="toast.runAction(t.id)">{{ t.action.label }}</BaseButton>
+      <button type="button" class="close" aria-label="Fechar aviso" @click="toast.dismiss(t.id)"><X :size="18" aria-hidden="true" /></button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.toast-region { position: fixed; z-index: 60; left: var(--space-4); right: var(--space-4); bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
+.toast-region { position: fixed; z-index: 60; left: var(--space-4); right: var(--space-4); bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); max-height: 60dvh; overflow-y: auto; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: var(--space-3); max-width: 520px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: 999px; background: var(--nav-dark); color: #fff; box-shadow: var(--shadow); }
 .toast--error { border-radius: var(--radius); align-items: flex-start; padding-block: var(--space-3); }
 .msg { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }

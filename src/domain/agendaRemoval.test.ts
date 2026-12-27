@@ -14,7 +14,7 @@ const base = (): Lesson[] => [
   lessonAt('l2', 'a', spDate(2027, 0, 4, 9, 0), { ruleId: 'slot-1' }),
   lessonAt('b1', 'b', spDate(2026, 11, 28, 15, 0)),
 ]
-const state = (lessons: Lesson[], tasks: Task[] = []) => ({ lessons, tasks })
+const state = (lessons: Lesson[], tasks: Task[] = []) => ({ lessons, tasks, students: [] })
 
 describe('elegibilidade', () => {
   it('permite remover aula agendada, futura ou anterior', () => {
@@ -113,7 +113,7 @@ describe('desfazer', () => {
 
   it('restaura exatamente a mesma ocorrência, sem nenhum rastro da remoção', () => {
     const { lessons, tasks, original } = removed()
-    const r = planAgendaRestore(state(lessons, tasks), 'l1')
+    const r = planAgendaRestore(state(lessons, tasks), 'l1', NOW)
     if (!r.ok) throw new Error('esperava ok')
     expect(r.lesson).toEqual(original)
     expect('agendaRemoval' in r.lesson).toBe(false)
@@ -126,14 +126,14 @@ describe('desfazer', () => {
     const moved = lessonAt('m', 'a', spDate(2026, 11, 29, 16, 30), { ruleId: 'slot-1', durationMinutes: 60, origin: { start: FUTURE, durationMinutes: 60 } })
     const r1 = planAgendaRemoval(state([moved]), 'm', NOW)
     if (!r1.ok) throw new Error('esperava ok')
-    const r2 = planAgendaRestore(state(r1.lessons, r1.tasks), 'm')
+    const r2 = planAgendaRestore(state(r1.lessons, r1.tasks), 'm', NOW)
     expect(r2.ok && r2.lesson).toEqual(moved)
   })
 
   it('devolve só as tarefas que a remoção cancelou, com os mesmos ids', () => {
     const tasks = [task('prep', 'l1'), task('feita', 'l1', 'done'), task('antiga', 'l1', 'cancelled')]
     const { lessons, tasks: after } = removed(tasks)
-    const r = planAgendaRestore(state(lessons, after), 'l1')
+    const r = planAgendaRestore(state(lessons, after), 'l1', NOW)
     if (!r.ok) throw new Error('esperava ok')
     expect(r.tasks).toHaveLength(tasks.length)
     expect(Object.fromEntries(r.tasks.map((t) => [t.id, t.status]))).toEqual({ prep: 'pending', feita: 'done', antiga: 'cancelled' })
@@ -142,16 +142,16 @@ describe('desfazer', () => {
 
   it('desfazer duas vezes é recusado', () => {
     const { lessons, tasks } = removed()
-    const first = planAgendaRestore(state(lessons, tasks), 'l1')
+    const first = planAgendaRestore(state(lessons, tasks), 'l1', NOW)
     if (!first.ok) throw new Error('esperava ok')
-    expect(planAgendaRestore(state(first.lessons, first.tasks), 'l1')).toEqual({ ok: false, error: 'not_removed', conflicts: [] })
-    expect(planAgendaRestore(state(lessons, tasks), 'nada')).toMatchObject({ ok: false, error: 'not_found' })
+    expect(planAgendaRestore(state(first.lessons, first.tasks), 'l1', NOW)).toEqual({ ok: false, error: 'not_removed', conflicts: [] })
+    expect(planAgendaRestore(state(lessons, tasks), 'nada', NOW)).toMatchObject({ ok: false, error: 'not_found' })
   })
 
   it('conflito surgido depois: continua removida e informa o conflito', () => {
     const { lessons, tasks } = removed([task('prep', 'l1')])
     const withOther = [...lessons, lessonAt('novo', 'b', spDate(2026, 11, 28, 9, 15), { durationMinutes: 60 })]
-    const r = planAgendaRestore(state(withOther, tasks), 'l1')
+    const r = planAgendaRestore(state(withOther, tasks), 'l1', NOW)
     expect(r).toMatchObject({ ok: false, error: 'conflict' })
     expect(!r.ok && r.conflicts[0]!.other.id).toBe('novo')
   })
@@ -159,7 +159,7 @@ describe('desfazer', () => {
   it('outra aula removida ou cancelada no mesmo horário não impede a restauração', () => {
     const { lessons, tasks } = removed()
     const others = [...lessons, lessonAt('rem', 'b', FUTURE, { agendaRemoval: { removedAt: NOW, previousStatus: 'scheduled', taskIds: [] } }), lessonAt('can', 'b', FUTURE, { status: 'cancelled' })]
-    expect(planAgendaRestore(state(others, tasks), 'l1').ok).toBe(true)
+    expect(planAgendaRestore(state(others, tasks), 'l1', NOW).ok).toBe(true)
   })
 })
 

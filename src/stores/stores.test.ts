@@ -1,5 +1,6 @@
+import { NOW } from '@/test/helpers'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lessonsOnDay } from '@/domain/calendar'
 import { spDate } from '@/domain/time'
 import { useAgendaStore } from './agenda'
@@ -55,6 +56,9 @@ describe('store de dados (mocks)', () => {
   })
 
   it('os dados cobrem durações de 30 e 60 min, reposição e dias sem aulas', async () => {
+    // Relógio fixo: os mocks são relativos a "hoje" e, num domingo, haveria aula no domingo.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(NOW.getTime()))
     const data = useDataStore()
     await data.load()
     const durations = new Set(data.lessons.map((l) => l.durationMinutes))
@@ -62,6 +66,7 @@ describe('store de dados (mocks)', () => {
     expect(data.lessons.some((l) => l.kind === 'makeup')).toBe(true)
     const sunday = data.lessons.find((l) => l.start.getDay() === 0)
     expect(sunday).toBeUndefined()
+    vi.useRealTimers()
   })
 })
 

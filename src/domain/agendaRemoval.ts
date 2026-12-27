@@ -1,9 +1,10 @@
 // Remover da agenda (e desfazer): remoção LÓGICA de uma ocorrência agendada e sem desfecho. Regras puras.
 // Não é cancelamento (não cria tarefa de resolução), nem falta, nem exclusão física: a aula segue na fonte de dados
 // com a identidade original (`id`, `origin`, `ruleId`) intacta, o que impede a recorrência de recriá-la.
-import { indexLessonsByDay } from './calendar'
+import { dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, type Conflict } from './conflicts'
-import type { Lesson, Task } from './types'
+import { pendingOccurrences } from './lessonChange'
+import type { Lesson, Student, Task } from './types'
 
 /** Aula operacional: a que aparece na agenda, ocupa horário e conta nos resumos. */
 export const isOperational = (l: Pick<Lesson, 'agendaRemoval'>): boolean => !l.agendaRemoval
@@ -56,14 +57,17 @@ export type RestoreResult =
  * que a remoção cancelou voltam a `pending`, com o mesmo id. Se surgiu um conflito depois da remoção, a aula continua
  * removida. Desfazer de novo é recusado (`not_removed`).
  */
-export function planAgendaRestore(state: { lessons: readonly Lesson[]; tasks: readonly Task[] }, id: string): RestoreResult {
+export function planAgendaRestore(state: { lessons: readonly Lesson[]; tasks: readonly Task[]; students: readonly Student[] }, id: string, now: Date): RestoreResult {
   const target = state.lessons.find((l) => l.id === id)
   if (!target) return { ok: false, error: 'not_found', conflicts: [] }
   if (!target.agendaRemoval) return { ok: false, error: 'not_removed', conflicts: [] }
   const restored: Lesson = { ...target }
   delete restored.agendaRemoval
-  // Removidas e canceladas não bloqueiam; a própria aula está removida, então não entra no índice.
-  const conflicts = detectConflicts([restored], indexLessonsByDay(state.lessons.filter((l) => isOperational(l) && l.status !== 'cancelled')))
+  // Removidas e canceladas não bloqueiam. Entram também as ocorrências das programações ainda não geradas em volta
+  // da data (inclusive além dos 90 dias), respeitando as exceções individuais.
+  const next = state.lessons.map((l) => (l === target ? restored : l))
+  const agenda = [...next.filter((l) => isOperational(l) && l.status !== 'cancelled'), ...pendingOccurrences(state.students, next, dayKey(restored.start), now)]
+  const conflicts = detectConflicts([restored], indexLessonsByDay(agenda))
   if (conflicts.length) return { ok: false, error: 'conflict', conflicts }
   const ids = new Set(target.agendaRemoval.taskIds)
   return {

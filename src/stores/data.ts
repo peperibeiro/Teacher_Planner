@@ -159,7 +159,7 @@ export const useDataStore = defineStore('data', () => {
   /** Desfaz a remoção: a mesma ocorrência volta como estava. Conflito surgido depois: continua removida. */
   function restoreLessonToAgenda(id: string): RestoreResult {
     refreshNow()
-    const result = planAgendaRestore({ lessons: allLessons.value, tasks: allTasks.value }, id)
+    const result = planAgendaRestore(changeState(), id, nowSP())
     if (!result.ok) return result
     allLessons.value = result.lessons
     allTasks.value = result.tasks

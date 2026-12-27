@@ -32,16 +32,17 @@ export const isChangeCorrection = (lesson: Pick<Lesson, 'status'>): boolean => l
 export const changeInputOf = (lesson: Lesson): LessonChangeInput => ({ date: dayKey(lesson.start), time: clock(lesson.start), durationMinutes: lesson.durationMinutes })
 
 /**
+ * Usada também ao desfazer uma remoção da agenda (sem `changed`: a aula restaurada já ocupa os próprios instantes).
  * Ocorrências das programações que ainda não viraram aula em volta da data (por exemplo, depois dos 90 dias).
  * Segue a regra do reconciliador sobre o que ele ainda criaria, com uma exceção: o horário NOVO da própria aula
  * não esconde a ocorrência regular que cai nele (senão a mudança faria essa aula sumir sem aviso).
  */
-function pendingOccurrences(students: readonly Student[], lessons: readonly Lesson[], changed: Lesson, date: DateKey, now: Date): Lesson[] {
+export function pendingOccurrences(students: readonly Student[], lessons: readonly Lesson[], date: DateKey, now: Date, changed?: Lesson): Lesson[] {
   const ids = new Set(lessons.map((l) => l.id))
   return students.flatMap((s) => {
-    const held = new Set(lessons.filter((l) => l.studentId === s.id && l.id !== changed.id).flatMap(heldInstants))
+    const held = new Set(lessons.filter((l) => l.studentId === s.id && l.id !== changed?.id).flatMap(heldInstants))
     // O horário de origem da própria aula continua ocupado por ela: ali não nasce outra.
-    if (changed.studentId === s.id && changed.ruleId !== undefined && changed.origin) held.add(changed.origin.start.getTime())
+    if (changed && changed.studentId === s.id && changed.ruleId !== undefined && changed.origin) held.add(changed.origin.start.getTime())
     return generateOccurrences(s.id, s.schedule, { from: addDaysKey(date, -1), to: addDaysKey(date, 1) }, s.pauses)
       .filter((o) => !ids.has(o.id) && o.start.getTime() > now.getTime() && !held.has(o.start.getTime()))
       .map((o): Lesson => ({ ...o, priceCents: priceOn(s, dayKey(o.start)) }))
@@ -76,7 +77,7 @@ export function planLessonChange(
 
   const next = lessons.map((l) => (l === target ? candidate : l))
   // A própria ocorrência é ignorada pelo id; canceladas não bloqueiam.
-  const agenda = [...next.filter((l) => l.status !== 'cancelled' && !l.agendaRemoval), ...pendingOccurrences(students, next, candidate, input.date, now)]
+  const agenda = [...next.filter((l) => l.status !== 'cancelled' && !l.agendaRemoval), ...pendingOccurrences(students, next, input.date, now, candidate)]
   const conflicts = detectConflicts([candidate], indexLessonsByDay(agenda))
   if (conflicts.length) return refuse('conflict', candidate, conflicts)
   if (isChangeCorrection(target) && !input.confirmCorrection) return refuse('confirmation_required', candidate)
