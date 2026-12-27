@@ -260,3 +260,12 @@ Toda entrega deve manter o projeto fácil de transferir a outra IA sem históric
 Os quatro artefatos devem refletir o mesmo HEAD. Registrar o hash do HEAD no relatório e, se possível, SHA-256 dos artefatos. Não inventar histórico, hashes ou resultados de testes. Se não houver fonte Git suficiente, explicar a limitação e preservar as fontes originais.
 
 Sempre conferir GitHub em modo somente leitura antes de implementar; não presumir que a branch local foi publicada. Não fazer push/merge sem autorização.
+
+## 6.7. Auditoria 4A + 4B (27/12/2026)
+Relatório: `docs/AUDITORIA_4A_4B.md`. Base `8f07bde`; só documentação foi alterada. 824/824 em três fusos; lint, typecheck e build sem erros.
+
+Confirmado: A1 (desfazer remoção apaga a aula após pausa ou mudança de programação), A2 (alerta de falta obsoleto após correção), A3 (conflito com exceções além de 90 dias só aparece depois), B1 (desfazer mantém valor antigo), B2 (reposição pode ser movida para o passado). Nenhum crítico ou alto.
+
+Aguardam decisão: exceção x mudança de recorrência; aula ou reposição em pausa; mover agendada para o passado; avaliação pendente após falta. A "Home vazia em Tóquio" só se reproduz com o relógio simulado do Playwright; não usar `page.clock` nas conferências.
+
+**Próximo passo:** aguardar a responsável; recomendado corrigir A1 e A2 antes do 4C. Não iniciar o 4C sem pedido.
