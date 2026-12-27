@@ -9,7 +9,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-04-05-desenvolvimento` (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: Tarefa 4A.4 (seção 6.5) implementada sobre a 4A.3 aprovada, **aguardando a auditoria geral do Bloco 4A**. Commits de referência na seção 8.1. Nada publicado: a branch não existia no GitHub em 24/12/2026 (`main` e a tag `v0.3.0-alpha.1` em `4175ec8`; `etapa-03-alunos` em `eb2dc77`).
+- Último estado: **Bloco 4B (seção 6.6) implementado** sobre a entrega da 4A.4 (`e699bc5`), aguardando auditoria. Commits na seção 8.1. Nada publicado: em 27/12/2026 a branch de desenvolvimento não existia no GitHub (`main` em `4175ec8`; `etapa-03-alunos` em `eb2dc77`).
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -75,7 +75,7 @@ Antes de modificar:
 - Etapa 1 — estrutura inicial e interface: concluída.
 - Etapa 2 — calendário, tarefas e notificações: concluída.
 - Etapa 3 — gestão de alunos: concluída (em `main`, `v0.3.0-alpha.1`).
-- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1, 4A.2 e 4A.3 aprovadas; 4A.4 implementada, aguardando a auditoria geral do Bloco 4A; 4B não iniciada).
+- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1, 4A.2 e 4A.3 aprovadas; 4A.4 implementada; 4B implementada, aguardando auditoria; 4C e 4D não iniciados).
 - Etapa 5 — relatórios, análises e financeiro: não iniciada.
 - Etapa 6 — Supabase e persistência: não iniciada.
 - Etapa 7 — documentos DOCX: não iniciada.
@@ -156,9 +156,36 @@ Regras em `domain/agendaRemoval.ts` (`removalBlock`, `planAgendaRemoval`, `planA
 
 **Revisão de 27/12/2026 (antes da entrega final):** corrigidos dois pontos em que a implementação não cumpria o enunciado (aviso novo apagava um "Desfazer" válido; desfazer ignorava a recorrência ainda não gerada) e um teste que dependia do dia da execução (falhava aos domingos). Testes: `features/calendar/lessonRemovalAudit.test.ts` (6).
 
-**Próxima atividade:** auditoria geral do Bloco 4A (4A.1 a 4A.4), pela responsável. A 4B (remarcação, aula perdida, reposições) **não foi iniciada** e só começa com o enunciado e a aprovação dela.
+**Próximo passo registrado na 4A.4:** auditoria geral do Bloco 4A. A responsável enviou em seguida o enunciado da 4B (seção 6.6).
+
+## 6.6. Bloco 4B (27/12/2026): reposição e aula perdida
+Regras em `domain/makeup.ts` (`resolutionBlock`, `planMakeup`, `planLost`) e em `domain/cancellation.ts` (`activeMakeup`; cancelamento de reposição); ações `previewMakeup`, `scheduleMakeup` e `markLessonLost` na store; interface em `features/tasks/{CancellationResolution.vue,useCancellationResolution.ts}`, dentro do painel da tarefa; vínculos original/reposição em `features/calendar/LessonCancelActions.vue`. Testes: `features/tasks/cancellationResolution.test.ts`.
+
+- **Reposição:** aula nova `makeup:<idOriginal>:<n>`, `kind: 'makeup'`, `makeupForId` = original, `priceCents: 0`, sem `ruleId`, `scheduled`. Começa depois de agora. Conflito contra qualquer aluno e contra a programação ainda não gerada em volta da data (`pendingOccurrences`). Original vai a `makeup_scheduled`, tarefa a `done`, notificação lida, numa única gravação.
+- **Uma ativa:** qualquer reposição não cancelada (agendada, concluída ou falta) bloqueia outra.
+- **Cancelar a reposição:** fica `cancelled` sem `resolution` própria; a original volta a `pending`; a **mesma** tarefa volta a `pending` (id e `createdAt` mantidos, `dueAt` = novo cancelamento) e a notificação dela a não lida.
+- **Perdida:** confirmação na própria tela; original `cancelled` + `lost`; tarefa concluída; nada criado; sem desfazer.
+- **Intactos:** programação semanal, valores, previsão (reposição não entra), remoção da agenda (reposição de cancelada continua bloqueada, com mensagem nova).
+- **Exemplo:** o cancelamento do Pedro agora é `makeup_scheduled` com a tarefa concluída; cancelar a reposição dele (hoje, 13:00) reabre a tarefa.
+- Decisões em `docs/DECISIONS.md` (27/12/2026).
+
+### Limitações do 4B
+- A reposição não gera tarefa de plano nem de avaliação (aulas novas não geram tarefas; comportamento anterior).
+- Editar ou reativar um aluno compara, além de 90 dias, só programações: uma reposição distante aparece como conflito quando a janela chegar (limitação já registrada na 4A.3).
+- "Aula perdida" não pode ser desfeita; não há efeito financeiro (Etapa 5).
+- QA visual e manual pela responsável; sem teste com leitor de tela ou celular real.
+
+### Defeito pré-existente encontrado (não corrigido)
+- Com o navegador em fuso adiantado em relação a São Paulo (verificado com `Asia/Tokyo`), a Home mostra "Nenhuma aula neste dia" para hoje. Reproduzido igual no build da base `e699bc5`. Contraria a regra de não depender do fuso do navegador; os testes em `TZ=Asia/Tokyo` rodam sem DOM e não o pegam. Investigar `stores/agenda.ts` (`startOfDay`) e a tela.
+
+**Próxima atividade:** auditoria dos Blocos 4A e 4B pela responsável. 4C, 4D e Etapa 5 só com enunciado e aprovação.
 
 ## 7. Validação técnica
+
+**Bloco 4B (27/12/2026, Node 22.24):** ver os resultados na seção 6.7.
+
+### 6.7. Resultados do 4B
+Executados sobre o código final (`a84bcc6`; o commit seguinte altera só documentação): `npm ci`, `npm run lint`, `npm run typecheck` e `npm run build` sem erros; `npm test` **824/824 (45 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Chromium (build de produção, fuso do navegador America/Sao_Paulo, relógio fixo em 21/12/2026), 1440×900 e 375×740: validação de campo, conflito, remarcar com duplo clique, cancelar a reposição, reabrir a tarefa, cancelar a nova e marcar como perdida; sem erros no console e sem rolagem horizontal. Quatro expectativas de testes da 4A foram atualizadas porque a regra mudou (reabrir a tarefa, exemplo com reposição e dois textos).
 
 **Atual (4A.4 revisada, 27/12/2026, Node 22.24):** `npm ci`, lint, typecheck e build sem erros; `npm test` **796/796 (44 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Fluxo com duas remoções e desfazer no Chromium em 1440 e 375 px.
 
@@ -216,6 +243,9 @@ A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`a
 | 4A.4 (aviso e interface) | `550bb842c06dfa76c1237ec53264b648341da34e` |
 | 4A.4 (documentação original) | `3b4ebdc52eeb11f2ef485aa9d5e9f4259adcb927` |
 | 4A.4 (correções da revisão) | `f50a36821bcf046cc0884f199d1235b6aadb8513` |
+| 4A.4 entregue (base do 4B) | `e699bc5d87a1c66e7677b278c9f77d3c424e1452` |
+| 4B (domínio e store) | `1562cd45760e899373294759b07207722ee897ca` |
+| 4B (interface, vínculos e testes) | `a84bcc6df9b843cd94890533b1784dd903a7ca34` |
 
 O HEAD desta entrega é o commit seguinte ao de código e altera **somente documentação** (um arquivo não pode conter o hash do próprio commit).
 
@@ -224,7 +254,7 @@ O HEAD desta entrega é o commit seguinte ao de código e altera **somente docum
 Toda entrega deve manter o projeto fácil de transferir a outra IA sem histórico de conversa. Produzir e conferir, no mesmo HEAD:
 1. `tarefa-<id>.zip`: código completo atualizado (sem `.git`, `node_modules` e temporários), incluindo este contexto.
 2. `tarefa-<id>.bundle`: Git bundle verdadeiro com a branch de trabalho e a branch `main`/referência base quando disponível; validar com `git bundle verify` e `git bundle list-heads`.
-3. `tarefa-<id>.patch`: um único patch consolidado desde a base que o enunciado pedir (nesta entrega, a 4A.3 aprovada, `6f8d032`); validar com `git apply --check` em uma cópia limpa dessa base e conferir que o resultado é a árvore do HEAD.
+3. `tarefa-<id>.patch`: um único patch consolidado desde a base que o enunciado pedir (no 4B, `e699bc5`); validar com `git apply --check` em uma cópia limpa dessa base e conferir que o resultado é a árvore do HEAD.
 4. `CONTEXTO_PARA_IA.md`: atualizado, autossuficiente e correspondente ao HEAD.
 
 Os quatro artefatos devem refletir o mesmo HEAD. Registrar o hash do HEAD no relatório e, se possível, SHA-256 dos artefatos. Não inventar histórico, hashes ou resultados de testes. Se não houver fonte Git suficiente, explicar a limitação e preservar as fontes originais.

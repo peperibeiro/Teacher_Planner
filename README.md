@@ -2,7 +2,7 @@
 
 Aplicação web responsiva para uma professora de inglês particular (EAD) gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. Interface em português do Brasil; fuso padrão `America/Sao_Paulo`.
 
-> **Estado atual:** Etapas 0–3 concluídas (Etapa 3 em `main`, `v0.3.0-alpha.1`). Bloco 4A da Etapa 4 **em andamento**: 4A.1 (conclusão e faltas) feita; 4A.2 (cancelamento) implementada, com correções; 4A.3 (alteração individual de data, horário e duração) implementada, aguardando auditoria; 4A.4 não iniciada. Os dados continuam em memória (persistência é a Etapa 6). Para continuar o trabalho, ver `CONTEXTO_PARA_IA.md`. Orçamento do projeto: **US$ 0 por mês** (ver `CLAUDE.md`).
+> **Estado atual:** Etapas 0–3 concluídas (Etapa 3 em `main`, `v0.3.0-alpha.1`). Etapa 4 **em andamento**: Bloco 4A (conclusão e faltas, cancelamento, alteração individual, remoção com desfazer) implementado; Bloco 4B (reposição e aula perdida, pela tarefa "Resolver cancelamento") implementado, aguardando auditoria. Blocos 4C, 4D e Etapa 5 não iniciados. Dados em memória (mocks), sem persistência.
 
 ## Tecnologias
 Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, date-fns, `@date-fns/tz` (fuso America/Sao_Paulo) e `@lucide/vue` (ícones). Testes com Vitest. Backend previsto: Supabase (Etapa 6 em diante).

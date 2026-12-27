@@ -94,3 +94,12 @@
 | 2026-12-24 | A 4A.3 foi tratada como aprovada com base no enunciado da 4A.4; o contexto dela ainda dizia "aguardando auditoria" e não há registro de auditoria no repositório | Registrado para a auditoria geral conferir |
 | 2026-12-27 | Avisos com "Desfazer" se empilham e nunca são substituídos; cada um vence no seu prazo | O enunciado exige que outro aviso não apague um desfazer válido |
 | 2026-12-27 | Desfazer verifica também as ocorrências recorrentes ainda não geradas em volta da data | A conferência não pode depender só da janela de 90 dias |
+| 2026-12-27 | A reposição precisa começar **depois de agora**; não se registra reposição retroativa | O enunciado do 4B manda impedir datas e horários inválidos; para o que já passou há a alteração individual (4A.3). Implementação, para revisão |
+| 2026-12-27 | Conflito da reposição vale contra aulas de **qualquer aluno** e contra a programação semanal ainda não gerada em volta da data | A professora é uma só; mesma regra da alteração individual |
+| 2026-12-27 | Reposição concluída ou com falta conta como **ativa**: não se cria outra sem antes cancelá-la | No máximo uma reposição ativa; falta não gera reposição automática |
+| 2026-12-27 | Cancelar a reposição não grava `resolution` nela; a resolução é sempre da original | Uma única fonte para o desfecho do cancelamento |
+| 2026-12-27 | Ao reabrir, a tarefa mantém id e data de criação, recebe prazo no momento do novo cancelamento e a notificação volta a não lida | Volta a exigir ação sem duplicar tarefa nem aviso. Implementação, para revisão |
+| 2026-12-27 | "Aula perdida" não tem desfazer nesta versão; a tela avisa antes de confirmar | Não pedido no 4B |
+| 2026-12-27 | Reposição ligada a aula cancelada continua sem "Remover da agenda": cancela-se a reposição | Remover deixaria a original como `makeup_scheduled` sem reposição |
+| 2026-12-27 | Aluno pausado pode receber reposição | A pausa só suspende a geração recorrente; a reposição é manual. Implementação, para revisão |
+| 2026-12-27 | No exemplo, o cancelamento do Pedro (que já tinha reposição) passa a `makeup_scheduled` com a tarefa concluída | Coerência pedida para o 4B no contexto da 4A.2 |

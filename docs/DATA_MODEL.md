@@ -95,7 +95,7 @@ Para o banco (Etapa 6): `price_snapshot` corresponde a `Lesson.priceCents`; falt
 | `Lesson.cancellation.by` | `cancelled_by` |
 | `Lesson.cancellation.cancelledAt` | `cancelled_at` |
 | `Lesson.cancellation.previousStatus` | `status_before_cancel` |
-| `Lesson.resolution?` | `resolution` (hoje só `pending`; os demais chegam na 4B) |
+| `Lesson.resolution?` | `resolution` (só na aula original cancelada; reposição cancelada não tem resolução própria) |
 
 ### Alteração individual (Etapa 4A, em memória)
 | Campo no aplicativo | Coluna em `lessons` (planejada) |
@@ -115,4 +115,4 @@ A resolução é da aula; `tasks.status` é da tarefa "Resolver cancelamento". E
 | `Lesson.agendaRemoval?.previousStatus` | `agenda_removed_previous_status` |
 | `Lesson.agendaRemoval?.taskIds` | tarefas canceladas pela remoção (tabela auxiliar ou coluna), para o desfazer |
 
-A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `schedule_rule_id`, preço e vínculos intactos, e `status` **não muda**. Aula removida não aparece na agenda, não ocupa horário, não conta em resumos e não é cancelamento nem falta. Só aula `scheduled` sem relatório é elegível; reposição ligada a aula cancelada é bloqueada até a 4B. Desfazer apaga o registro (a mesma linha volta). Toda consulta operacional filtra `agenda_removed_at is null`; a geração de recorrência consulta também as removidas.
+A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `schedule_rule_id`, preço e vínculos intactos, e `status` **não muda**. Aula removida não aparece na agenda, não ocupa horário, não conta em resumos e não é cancelamento nem falta. Só aula `scheduled` sem relatório é elegível; reposição ligada a aula cancelada não é removida (cancela-se a reposição). Desfazer apaga o registro (a mesma linha volta). Toda consulta operacional filtra `agenda_removed_at is null`; a geração de recorrência consulta também as removidas.
