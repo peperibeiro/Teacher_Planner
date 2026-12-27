@@ -55,8 +55,8 @@ export function buildDemoLessons(today: Date, students: Student[]): Lesson[] {
   const out = lessons.map((l): Lesson => {
     if (l === absent) return { ...l, status: 'student_absence' }
     if (l !== cancelled) return l
-    // Cancelamento de exemplo completo: avisado pelo aluno na véspera, ainda sem resolução.
-    return { ...l, status: 'cancelled', resolution: 'pending', cancellation: { reason: 'Compromisso escolar no horário da aula.', by: 'student', cancelledAt: subDays(l.start, 1), previousStatus: 'scheduled' } }
+    // Cancelamento de exemplo completo: avisado pelo aluno na véspera, já com a reposição abaixo marcada.
+    return { ...l, status: 'cancelled', resolution: 'makeup_scheduled', cancellation: { reason: 'Compromisso escolar no horário da aula.', by: 'student', cancelledAt: subDays(l.start, 1), previousStatus: 'scheduled' } }
   })
   if (cancelled) {
     // Reposição de hoje, às 13:00 (horário livre), apontando para a aula cancelada.

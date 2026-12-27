@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type RemovalBlock, type RemovalResult, type RestoreResult } from '@/domain/agendaRemoval'
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
+import { planLost, planMakeup, type LostResult, type MakeupInput, type MakeupResult } from '@/domain/makeup'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
 import { summarize } from '@/domain/summary'
 import { canCompleteManually, completeTask } from '@/domain/tasks'
@@ -120,8 +121,17 @@ export const useDataStore = defineStore('data', () => {
     allTasks.value = result.tasks
     const task = result.createdTask
     if (task) allNotifications.value = [...allNotifications.value, { id: `n:${task.id}`, taskId: task.id, createdAt: at, read: false }]
+    if (result.reopenedTaskId) notifyAgain(result.reopenedTaskId, at)
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
     return result
+  }
+
+  /** Tarefa reaberta volta a avisar, reaproveitando a notificação dela (sem duplicar). */
+  function notifyAgain(taskId: string, at: Date) {
+    const known = allNotifications.value.some((n) => n.taskId === taskId)
+    allNotifications.value = known
+      ? allNotifications.value.map((n) => (n.taskId === taskId ? { ...n, createdAt: at, read: false } : n))
+      : [...allNotifications.value, { id: `n:${taskId}`, taskId, createdAt: at, read: false }]
   }
 
   const changeState = () => ({ lessons: allLessons.value, tasks: allTasks.value, students: students.value })
@@ -138,6 +148,33 @@ export const useDataStore = defineStore('data', () => {
     allLessons.value = result.lessons
     allTasks.value = result.tasks
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
+    return result
+  }
+
+  /** Grava de uma só vez a aula, a tarefa e a notificação de um cancelamento resolvido. */
+  function commitResolution(result: { lessons: Lesson[]; tasks: Task[]; completedTaskIds: string[] }) {
+    allLessons.value = result.lessons
+    allTasks.value = result.tasks
+    const done = new Set(result.completedTaskIds)
+    allNotifications.value = allNotifications.value.map((n) => (done.has(n.taskId) ? { ...n, read: true } : n))
+  }
+  /** Prévia sem efeitos da reposição de uma aula cancelada. */
+  const previewMakeup = (originalId: string, input: MakeupInput): MakeupResult => {
+    void now.value
+    return planMakeup(changeState(), originalId, input, nowSP())
+  }
+  /** Cria a reposição e conclui "Resolver cancelamento". Recusado (inclusive repetição), nada muda. */
+  function scheduleMakeup(originalId: string, input: MakeupInput): MakeupResult {
+    refreshNow()
+    const result = planMakeup(changeState(), originalId, input, nowSP())
+    if (result.ok) commitResolution(result)
+    return result
+  }
+  /** Encerra o cancelamento sem reposição. */
+  function markLessonLost(originalId: string): LostResult {
+    refreshNow()
+    const result = planLost(changeState(), originalId, nowSP())
+    if (result.ok) commitResolution(result)
     return result
   }
 
@@ -205,5 +242,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

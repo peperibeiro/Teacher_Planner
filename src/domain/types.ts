@@ -107,7 +107,7 @@ export interface Lesson {
   makeupForId?: string
   /** Preenchido ao cancelar pelo aplicativo. */
   cancellation?: Cancellation
-  /** Só em aula cancelada: nasce `pending`. Os demais valores são da Etapa 4B. */
+  /** Só em aula original cancelada: nasce `pending`; a reposição ou a perda mudam o valor. Reposição cancelada não tem. */
   resolution?: LessonResolution
   /** Presente enquanto a aula está removida da agenda. */
   agendaRemoval?: AgendaRemoval

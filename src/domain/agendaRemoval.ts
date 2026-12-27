@@ -13,7 +13,7 @@ export type RemovalBlock = 'not_found' | 'already_removed' | 'not_scheduled' | '
 
 /**
  * Por que a aula NÃO pode ser removida, ou `null` se pode. Só vale `scheduled` sem relatório (a data pode ser
- * passada: aula que ficou agendada e não aconteceu). Reposição ligada a uma aula cancelada depende do fluxo da 4B.
+ * passada: aula que ficou agendada e não aconteceu). Reposição ligada a uma aula cancelada não é removida: cancela-se a reposição.
  */
 export function removalBlock(lessons: readonly Lesson[], id: string): RemovalBlock | null {
   const target = lessons.find((l) => l.id === id)

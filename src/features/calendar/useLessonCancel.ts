@@ -25,11 +25,13 @@ export function useLessonCancel(lesson: () => Lesson) {
   const consequences = computed(() => {
     const originalId = originalLessonId(data.lessons, lesson())
     const hasTask = data.allTasks.some((t) => t.type === 'resolve_cancellation' && t.lessonId === originalId)
+    const isMakeup = originalId !== lesson().id && data.lessons.some((l) => l.id === originalId && l.status === 'cancelled')
     return [
       'A aula será mantida no histórico como cancelada.',
-      hasTask ? 'A tarefa de resolução da aula original já existe; nenhuma outra será criada.' : 'Uma tarefa "Resolver cancelamento" será criada.',
-      'Depois, a professora poderá decidir entre remarcar a aula ou marcá-la como perdida.',
-      'Essas decisões ainda não são executadas nesta versão.',
+      isMakeup
+        ? 'A aula original voltará a ficar com a resolução pendente, e a tarefa "Resolver cancelamento" dela será reaberta.'
+        : hasTask ? 'A tarefa de resolução da aula original já existe; nenhuma outra será criada.' : 'Uma tarefa "Resolver cancelamento" será criada.',
+      'Pela tarefa, você poderá remarcar a aula ou marcá-la como perdida.',
     ]
   })
 
@@ -45,7 +47,9 @@ export function useLessonCancel(lesson: () => Lesson) {
     const result = data.cancelLesson(lesson().id, { ...form })
     if (!result.ok) { error.value = result.error; return }
     close()
-    feedback.value = result.createdTask ? 'Aula cancelada. Tarefa "Resolver cancelamento" criada.' : 'Aula cancelada. A tarefa de resolução da aula original já existia.'
+    feedback.value = result.createdTask ? 'Aula cancelada. Tarefa "Resolver cancelamento" criada.'
+      : result.reopenedTaskId ? 'Aula cancelada. A tarefa "Resolver cancelamento" da aula original foi reaberta.'
+        : 'Aula cancelada. A tarefa de resolução da aula original já existia.'
   }
 
   return { open, form, error, message, consequences, feedback, available, correction, start, close, submit }

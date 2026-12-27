@@ -177,13 +177,13 @@ describe('alerta de falta', () => {
 })
 
 describe('dados de exemplo', () => {
-  it('toda aula cancelada tem registro completo, resolução pendente e tarefa no momento do cancelamento', async () => {
+  it('toda aula cancelada tem registro completo, reposição marcada e tarefa no momento do cancelamento', async () => {
     const data = useDataStore()
     await data.load()
     const cancelled = data.lessons.filter((l) => l.status === 'cancelled')
     expect(cancelled.length).toBeGreaterThan(0)
     for (const l of cancelled) {
-      expect(l).toMatchObject({ resolution: 'pending', cancellation: { by: expect.any(String), previousStatus: 'scheduled' } })
+      expect(l).toMatchObject({ resolution: 'makeup_scheduled', cancellation: { by: expect.any(String), previousStatus: 'scheduled' } })
       expect(l.cancellation!.reason).not.toBe('')
       expect(l.cancellation!.cancelledAt.getTime()).toBeLessThan(NOW.getTime())
       expect(resolveTasks(l.id).map((t) => t.dueAt.getTime())).toEqual([l.cancellation!.cancelledAt.getTime()])
@@ -196,12 +196,12 @@ describe('reposições', () => {
   const original = lessonAt('orig', 'maria', spDate(2026, 11, 14, 9, 0), { status: 'cancelled' })
   const makeup = lessonAt('mk', 'maria', spDate(2026, 11, 22, 16, 0), { kind: 'makeup', makeupForId: 'orig', priceCents: 0 })
 
-  it.each<Task['status']>(['pending', 'done'])('não duplica nem mexe na tarefa %s da original', async (status) => {
+  it.each<Task['status']>(['pending', 'done'])('não duplica a tarefa %s da original: ela volta a ficar pendente', async (status) => {
     const data = await setup(original, makeup)
     data.allTasks = [...data.allTasks, task('resolve_cancellation', 'orig', status)]
     const result = data.cancelLesson('mk', input)
     expect(result).toMatchObject({ ok: true, createdTask: undefined })
-    expect(resolveTasks('orig')).toEqual([expect.objectContaining({ status })])
+    expect(resolveTasks('orig')).toEqual([expect.objectContaining({ id: 'resolve_cancellation:orig', status: 'pending' })])
     expect(resolveTasks('mk')).toEqual([])
     expect(get('mk').makeupForId).toBe('orig')
   })
@@ -268,7 +268,7 @@ describe('interface', () => {
   it('explica as consequências antes de confirmar', async () => {
     const data = await setup()
     const f = flow('future')
-    expect(f.consequences.value.join(' ')).toMatch(/histórico como cancelada.*será criada.*remarcar.*perdida.*ainda não/)
+    expect(f.consequences.value.join(' ')).toMatch(/histórico como cancelada.*será criada.*remarcar.*perdida/)
     data.allTasks = [...data.allTasks, task('resolve_cancellation', 'future')]
     expect(f.consequences.value[1]).toContain('já existe')
   })
