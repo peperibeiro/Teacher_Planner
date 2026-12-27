@@ -142,22 +142,27 @@ Regras em `domain/agendaRemoval.ts` (`removalBlock`, `planAgendaRemoval`, `planA
 - **Recorrência:** a removida nunca é editável pelo reconciliador (`isEditableFuture`), segura o instante atual e o de origem (`heldInstants`), e fica fora de prévias (`preserved`), do aviso de reposição, do horizonte, do índice de conflitos e do reajuste de preço (`planReprice`; o preço congelado não muda). Não reaparece ao ampliar a janela, repetir a reconciliação, mudar duração ou horário da programação, remover a regra, nem para aula movida pela 4A.3 (nem na data original nem na nova).
 - **Cancelar, alterar e registrar resultado** tratam a removida como inexistente (`not_found`).
 - **Tarefas e notificações:** as tarefas **pendentes** da aula (exceto "Resolver cancelamento") viram `cancelled` e seus ids ficam em `agendaRemoval.taskIds`; concluídas e canceladas antigas não mudam; nada é criado ou apagado. Ao desfazer só essas voltam a `pending` (mesmo id, prazo e notificação, sem duplicar). Tarefas canceladas aparecem na aba "Canceladas".
-- **Desfazer:** apaga o registro e a **mesma** aula volta como estava. Desfazer de novo é recusado (`not_removed`). Se surgiu conflito depois da remoção, a aula continua removida e o aviso diz com quem. Funciona depois que o painel fecha (o aviso guarda uma função das stores).
-- **Interface:** o botão "Remover da agenda" fica separado das outras ações, sem modal. Ao remover, o painel fecha e aparece o aviso "Aula removida da agenda." com "Desfazer" (~6 s, `TOAST_MS`). O foco vai para "Desfazer"; o aviso pausa com o mouse ou com foco que a pessoa move; um aviso por vez; região ao vivo (`role="status"`, erros `alert`).
+- **Desfazer:** apaga o registro e a **mesma** aula volta como estava. Desfazer de novo é recusado (`not_removed`). Se surgiu conflito depois da remoção, a aula continua removida e o aviso diz com quem; a verificação inclui ocorrências das programações ainda não geradas em volta da data (`pendingOccurrences`, também além dos 90 dias), com as exceções individuais. Funciona depois que o painel fecha (o aviso guarda uma função das stores).
+- **Interface:** o botão "Remover da agenda" fica separado das outras ações, sem modal. Ao remover, o painel fecha e aparece o aviso "Aula removida da agenda." com "Desfazer" (~6 s, `TOAST_MS`). O foco vai para "Desfazer"; o aviso pausa com o mouse ou com foco que a pessoa move; os avisos com "Desfazer" se empilham e nenhum aviso os substitui, cada um com o seu prazo (um aviso sem ação só substitui outro sem ação); região ao vivo (`role="status"`, erros `alert`).
 - **Arquivos:** novos `domain/agendaRemoval.ts`, `stores/toast.ts`, `components/ToastHost.vue`, `features/calendar/{lessonRemoval.ts,useLessonRemoval.ts,LessonRemoveActions.vue}` e os dois arquivos de teste; alterados `domain/{types,reconcile,conflicts,horizon,studentPlan,lessonChange,cancellation,lessonOutcome}.ts`, `stores/data.ts`, `layout/AppShell.vue`, `features/calendar/LessonDetailDrawer.vue`, a escrita de 9 testes existentes (`data.lessons =` → `data.allLessons =`), `CLAUDE.md` e docs. Dependências e lockfile inalterados.
 
 ### Limitações da 4A.4
-- Um aviso por vez: remover outra aula com o aviso ainda visível o substitui e o "Desfazer" da anterior se perde. A remoção continua registrada, mas não há tela para ver ou restaurar aulas removidas (fora do escopo; sem auditoria).
+- Avisos de remoções seguidas têm o mesmo texto: visualmente não dizem a qual aula cada "Desfazer" pertence (o texto é o do enunciado).
+- Depois que o aviso vence, não há tela para ver ou restaurar aulas removidas (fora do escopo; sem auditoria).
 - Remover libera o horário e a janela pode criar, de outro aluno, uma aula que estava em conflito; se isso acontecer, desfazer é recusado com o motivo.
 - Dados em memória: recarregar repõe os mocks.
 - Testes sem DOM. O aviso e o fluxo foram conferidos no Chromium (1440, 768 e 375 px); a verificação achou e corrigiu dois defeitos (foco automático mantinha o aviso para sempre; token de cor inexistente deixava o aviso ilegível no celular). QA visual e manual pela responsável.
 - O contexto da 4A.3 dizia "aguardando auditoria"; esta entrega a tratou como aprovada pelo enunciado da 4A.4 (registrado em `docs/DECISIONS.md`).
 
+**Revisão de 27/12/2026 (antes da entrega final):** corrigidos dois pontos em que a implementação não cumpria o enunciado (aviso novo apagava um "Desfazer" válido; desfazer ignorava a recorrência ainda não gerada) e um teste que dependia do dia da execução (falhava aos domingos). Testes: `features/calendar/lessonRemovalAudit.test.ts` (6).
+
 **Próxima atividade:** auditoria geral do Bloco 4A (4A.1 a 4A.4), pela responsável. A 4B (remarcação, aula perdida, reposições) **não foi iniciada** e só começa com o enunciado e a aprovação dela.
 
 ## 7. Validação técnica
 
-**Atual (4A.4, Node 22.23):** `npm ci`, lint, typecheck e build sem erros; `npm test` **790/790 (43 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Testes de mutação manuais (proteção da recorrência, filtro operacional, conflito, cancelamento de tarefas, reajuste de preço) falharam como deviam e os arquivos foram restaurados.
+**Atual (4A.4 revisada, 27/12/2026, Node 22.24):** `npm ci`, lint, typecheck e build sem erros; `npm test` **796/796 (44 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`. Fluxo com duas remoções e desfazer no Chromium em 1440 e 375 px.
+
+**4A.4 antes da revisão:** registrado 790/790; em um domingo, 789/790 pelo teste dependente da data.
 
 **4A.3 (Node 22.24):** 731/731 (41 arquivos).
 
@@ -209,6 +214,8 @@ A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`a
 | 4A.3 aprovada (base da 4A.4) | `6f8d032e9fa2d750179c73f90af57c5f14a92aff` |
 | 4A.4 (domínio e store) | `e632b0a3f8a146ea39f581a26f9e165cf63f986b` |
 | 4A.4 (aviso e interface) | `550bb842c06dfa76c1237ec53264b648341da34e` |
+| 4A.4 (documentação original) | `3b4ebdc52eeb11f2ef485aa9d5e9f4259adcb927` |
+| 4A.4 (correções da revisão) | `f50a36821bcf046cc0884f199d1235b6aadb8513` |
 
 O HEAD desta entrega é o commit seguinte ao de código e altera **somente documentação** (um arquivo não pode conter o hash do próprio commit).
 

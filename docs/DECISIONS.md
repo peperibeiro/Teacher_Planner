@@ -92,3 +92,5 @@
 | 2026-12-24 | Sem modal de confirmação: o aviso temporário de ~6 s com "Desfazer" é a proteção. O aviso pausa com o mouse ou o foco movido pela pessoa; o foco automático no "Desfazer" não pausa. Um aviso por vez (o novo substitui o anterior) | Pedido da responsável; corrigido na verificação em navegador (foco automático mantinha o aviso para sempre) |
 | 2026-12-24 | O ZIP desta entrega mantém o formato da 4A.3 (arquivos direto na raiz, sem pasta `teacher-planner/`) | O enunciado da 4A.4 manda preservar o formato aprovado nas entregas anteriores |
 | 2026-12-24 | A 4A.3 foi tratada como aprovada com base no enunciado da 4A.4; o contexto dela ainda dizia "aguardando auditoria" e não há registro de auditoria no repositório | Registrado para a auditoria geral conferir |
+| 2026-12-27 | Avisos com "Desfazer" se empilham e nunca são substituídos; cada um vence no seu prazo | O enunciado exige que outro aviso não apague um desfazer válido |
+| 2026-12-27 | Desfazer verifica também as ocorrências recorrentes ainda não geradas em volta da data | A conferência não pode depender só da janela de 90 dias |
