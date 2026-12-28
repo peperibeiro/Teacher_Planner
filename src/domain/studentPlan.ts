@@ -4,7 +4,7 @@ import { addDaysKey, isValidKey, maxKey, type DateKey } from './dateKey'
 import { farConflicts } from './horizon'
 import { overlapsPause } from './pauses'
 import { changePrice, priceOn } from './price'
-import { applyPlan, heldInstants, HORIZON_DAYS, isEditableFuture, makeupOrigins, planReconcile, planReprice, type ReconcilePlan } from './reconcile'
+import { applyPlan, heldInstants, HORIZON_DAYS, isEditableFuture, makeupOrigins, planReconcile, planReprice, silentlyHolds, type ReconcilePlan } from './reconcile'
 import { applyScheduleChange, generateOccurrences, openSlots, slotKey } from './schedule'
 import type { StudentDraft } from './studentValidation'
 import type { Lesson, Student } from './types'
@@ -69,9 +69,9 @@ type Extra = Pick<StudentPlan, 'isNew' | 'scheduleChanged' | 'effectiveFrom'>
 function knownFarConflicts(ctx: PlanContext, student: Student, removing: ReadonlySet<string>): Conflict[] {
   const limit = addDaysKey(dayKey(ctx.now), HORIZON_DAYS)
   const ids = new Set(ctx.lessons.map((l) => l.id))
-  const held = new Set(ctx.lessons.filter((l) => l.studentId === student.id && !removing.has(l.id)).flatMap(heldInstants))
+  const held = new Set(ctx.lessons.filter((l) => l.studentId === student.id && !removing.has(l.id) && silentlyHolds(l)).flatMap(heldInstants))
   return ctx.lessons
-    .filter((l) => l.status !== 'cancelled' && !l.agendaRemoval && !removing.has(l.id) && dayKey(l.start) > limit)
+    .filter((l) => l.status !== 'cancelled' && !l.agendaRemoval && !removing.has(l.id) && dayKey(l.start) >= limit)
     .flatMap((l) => {
       const key = dayKey(l.start)
       const pending = generateOccurrences(student.id, student.schedule, { from: addDaysKey(key, -1), to: addDaysKey(key, 1) }, student.pauses)

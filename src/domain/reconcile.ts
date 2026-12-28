@@ -27,6 +27,12 @@ export const makeupOrigins = (lessons: readonly Lesson[]) => new Set(lessons.fla
 export const heldInstants = (l: Lesson): number[] => (l.ruleId !== undefined && l.origin ? [l.start.getTime(), l.origin.start.getTime()] : [l.start.getTime()])
 
 /**
+ * A aula impede a recorrência de criar outra no mesmo instante, em silêncio. A avulsa ativa não: ali a ocorrência
+ * regular segue como candidata, para a verificação de conflitos apontar a sobreposição (4C.1).
+ */
+export const silentlyHolds = (l: Lesson): boolean => !isOneOff(l) || l.status === 'cancelled' || !!l.agendaRemoval
+
+/**
  * Só pode ser substituída uma aula futura, ainda agendada, gerada por recorrência, sem relatório e sem reposição.
  * Concluídas, canceladas, com falta, com relatório, reposições, originais de reposição, aulas alteradas
  * individualmente e aulas removidas da agenda nunca são alteradas (a removida continua segurando o seu instante).
@@ -58,7 +64,7 @@ export function planReconcile(input: { student: Student; lessons: readonly Lesso
   // canceladas: o cancelamento protege o aluno naquela data e hora de início.
   const removing = new Set(toRemove.map((l) => l.id))
   const staying = mine.filter((l) => !removing.has(l.id))
-  const occupied = new Set(staying.flatMap(heldInstants))
+  const occupied = new Set(staying.filter(silentlyHolds).flatMap(heldInstants))
   const makeups = new Set(staying.filter((l) => l.kind === 'makeup' && l.status !== 'cancelled' && !l.agendaRemoval).map((l) => l.start.getTime()))
   const missing = desired.filter((l) => !existingIds.has(l.id))
   const preserved = mine.filter((l) => !l.agendaRemoval && dayKey(l.start) >= from && l.start.getTime() > now.getTime() && !isEditableFuture(l, now, origins) && !desiredIds.has(l.id) && l.status !== 'completed')

@@ -1,5 +1,8 @@
 import { computed, reactive, ref } from 'vue'
 import { dayKey } from '@/domain/calendar'
+import { isValidKey } from '@/domain/dateKey'
+import { formatCents } from '@/domain/money'
+import { priceOn } from '@/domain/price'
 import type { OneOffError, OneOffInput } from '@/domain/oneOffLesson'
 import { useDataStore } from '@/stores/data'
 import { useToastStore } from '@/stores/toast'
@@ -35,6 +38,11 @@ export function useOneOffLesson() {
   })
   const message = computed(() => (error.value ? messages[error.value] : ''))
   const conflicts = computed(() => (preview.value && !preview.value.ok ? conflictLines(preview.value.conflicts, data) : []))
+  /** Valor que a aula terá: o vigente na data escolhida, mesmo antes de o horário ser informado. */
+  const price = computed(() => {
+    const student = data.studentsById[form.studentId]
+    return student && isValidKey(form.date) ? formatCents(priceOn(student, form.date)) : ''
+  })
   const today = computed(() => dayKey(data.now))
 
   /** A data selecionada só é sugerida quando ainda pode receber aula (hoje ou depois). */
@@ -56,5 +64,5 @@ export function useOneOffLesson() {
     return result.lesson.start
   }
 
-  return { open, form, preview, candidate, error, message, conflicts, today, start, close, submit }
+  return { open, form, preview, candidate, error, message, conflicts, price, today, start, close, submit }
 }

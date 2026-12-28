@@ -110,3 +110,4 @@
 | 2026-12-27 | Falta não deixa avaliação pendente; concluir cria ou reabre a avaliação | Decisão da responsável |
 | 2026-12-27 | Aula avulsa mantém o valor do agendamento: o reajuste do aluno não a altera | O enunciado do 4C pede o valor congelado. Exceção à regra das aulas regulares futuras; para revisão |
 | 2026-12-27 | Aula avulsa é a aula `normal` sem `ruleId` e sem `makeupForId`; alterá-la não grava `origin` | Sem campo novo no modelo |
+| 2026-12-27 | Programação que sobrepõe uma avulsa ativa, inclusive no mesmo início, é bloqueada; a ocorrência regular não é mais omitida em silêncio | Pedido do 4C.1. Avulsa cancelada ou removida continua protegendo o instante, como as demais aulas |

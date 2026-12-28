@@ -9,7 +9,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-04-05-4c` (criada de `86b2dc8`; anterior: `etapa-04-05-desenvolvimento`) (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: **Bloco 4C implementado** (seção 6.9) sobre `86b2dc8`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
+- Último estado: **4C implementado e corrigido (4C.1, seção 6.10)** sobre `2e06bb3`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -287,5 +287,11 @@ A1, A2, A3 e B2 corrigidos; B1 resolvido por decisão (valor original mantido); 
 - **Ações existentes:** as mesmas das demais aulas. Concluir cria a tarefa de avaliação e cancelar cria "Resolver cancelamento" (regras já existentes).
 - **Duplo clique:** `MonthCalendar.vue` + `features/calendar/dayActivation.ts`; vale o dia do primeiro clique (a grade pode trocar de mês). Uma aula emite `open` (a tela grava `ui.openLessonId`); zero ou várias emitem `reveal` e a tela rola até `TodayLessons` (na Home, a lista dentro do planner).
 - **Validação:** `npm test` ver relatório da entrega; lint, typecheck e build sem erros; Chromium 1440 e 375 px (toque emulado, sem celular real nem leitor de tela).
-- **Limitações:** o botão de cadastro não existe na Home; se uma programação editada passar a começar no mesmo instante de uma avulsa do próprio aluno, a aula regular daquele dia não é criada e a prévia não avisa (mesma regra das aulas alteradas individualmente); os testes de duplo clique são sem DOM; dados em memória.
+- **Limitações:** o botão de cadastro não existe na Home; os testes de duplo clique são sem DOM; dados em memória.
+
+## 6.10. Correções 4C.1 (27/12/2026)
+- **Preço no formulário:** `useOneOffLesson.price` (`priceOn` na data, em BRL), atualizado com aluno e data; a criação grava o mesmo valor, congelado.
+- **Programação x avulsa:** `silentlyHolds` (`domain/reconcile.ts`) faz a avulsa ativa não ocupar o instante em silêncio, na janela e em `knownFarConflicts`; a ocorrência regular chega a `detectConflicts` e bloqueia a mudança. `describeConflict` devolve `oneOffDate`, exibido na prévia da edição e na reativação. Avulsa cancelada ou removida segue protegendo o instante. `knownFarConflicts` passou a olhar também o último dia da janela (virada da meia-noite).
+- **Limitação:** aulas regulares alteradas individualmente mantêm a regra anterior (no mesmo instante, a nova ocorrência é omitida sem aviso).
+- **Validação:** testes de `integration`, `domain`, `calendar`, `students` e `stores` (749, em São Paulo), lint, typecheck e build sem erros; Chromium 1440 e 375 px. Testes novos: `src/integration/correcoes4c.test.ts`. A suíte completa não foi repetida.
 

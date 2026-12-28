@@ -37,6 +37,7 @@ function submit() {
       <p v-if="c.candidate.value" class="small tabular">
         <strong>Aula:</strong> {{ shortDateTime(c.candidate.value.start).slice(0, -5) }}{{ timeRange(c.candidate.value) }} · {{ durationLabel(c.candidate.value.durationMinutes) }}
       </p>
+      <p v-if="c.price.value" class="small tabular"><strong>Valor desta aula:</strong> {{ c.price.value }}</p>
       <p class="small">Somente esta aula. A programação semanal do aluno não muda.</p>
       <div v-if="c.error.value && !c.error.value.startsWith('invalid_') && c.error.value !== 'student_required'" role="alert">
         <strong>{{ c.message.value }}</strong>

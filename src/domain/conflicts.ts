@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { clock, dayKey, lessonEnd, type LessonIndex } from './calendar'
 import { toSP } from './time'
+import { isOneOff } from './oneOff'
 import type { Lesson } from './types'
 
 const DAY_MS = 86_400_000
@@ -54,12 +55,15 @@ export interface ConflictText {
   candidate: { name: string; range: string; minutes: number }
   other: { name: string; range: string; minutes: number }
   sameStudent: boolean
+  /** Data da outra aula, só quando ela é avulsa (pode diferir da data da candidata, pela meia-noite). */
+  oneOffDate?: string
 }
 
 /** Dados prontos para exibir: aluno, data, horário e duração de cada lado. */
 export function describeConflict(c: Conflict, nameOf: (studentId: string) => string): ConflictText {
   const side = (l: Lesson) => ({ name: nameOf(l.studentId), range: `${clock(l.start)}–${clock(lessonEnd(l))}`, minutes: l.durationMinutes })
-  return { date: format(toSP(c.candidate.start), "EEE, d 'de' MMM", { locale: ptBR }), candidate: side(c.candidate), other: side(c.other), sameStudent: c.sameStudent }
+  const day = (l: Lesson) => format(toSP(l.start), "EEE, d 'de' MMM", { locale: ptBR })
+  return { date: day(c.candidate), candidate: side(c.candidate), other: side(c.other), sameStudent: c.sameStudent, ...(isOneOff(c.other) && { oneOffDate: day(c.other) }) }
 }
 
 /**
