@@ -1,8 +1,8 @@
 # Visão e roadmap
 
-Referência central do produto. Atualizada em 28/12/2026 sobre `f0b5db7` (branch `etapa-04-05-4d`).
+Resumo do estado e do roteiro. Atualizado em 28/12/2026. Versão documental: o commit seguinte a `53937e8` (confira com `git rev-parse HEAD`); último código alterado em `2779b57`.
 
-> **Fonte ausente:** o `Teacher_Planner_Documento_Mestre.md`, fonte oficial dos requisitos, **não estava disponível** nesta sincronização. O roteiro abaixo vem do enunciado da responsável e da documentação existente. O que depende do Documento-Mestre está marcado como **a detalhar** e não deve ser inventado. Quando ele for fornecido, prevalece sobre este arquivo.
+Referência oficial dos requisitos: [Documento-Mestre](Teacher_Planner_Documento_Mestre.md). Este arquivo o resume; uma decisão posterior e datada em [DECISIONS.md](DECISIONS.md) prevalece.
 
 ## Visão
 Um Teacher Planner completo para **uma única professora de inglês** (Livia), em pt-BR, fuso `America/Sao_Paulo`, BRL, orçamento de US$ 0/mês.
@@ -30,10 +30,10 @@ Não generalizar o produto nem implementar multiusuário agora. A arquitetura de
 | 3 | Alunos, perfil, recorrência, preços | sim | em `main` (`v0.3.0-alpha.1`); sem registro de QA com leitor de tela ou celular real |
 | 4A | Conclusão, faltas, cancelamento, alteração individual, remoção com desfazer | sim | auditada e corrigida (853 testes, lint, typecheck e build registrados) |
 | 4B | Reposição e aula perdida | sim | auditada junto da 4A |
-| 4C | Aulas avulsas e duplo clique (4C.1, 4C.2) | sim | **PENDENTE:** revisão da responsável; na 4C.2 a suíte completa não foi repetida e não houve conferência visual |
-| 4D | Arquivar e restaurar alunos (4D.1) | sim | **PENDENTE:** 4D.1 aprovado funcionalmente nas regras, mas sem Vitest, ESLint, `vue-tsc`, build oficial nem **validação manual confirmada pela usuária** |
+| 4C | Aulas avulsas e duplo clique (4C.1, 4C.2) | sim | **PENDENTE:** revisão humana; sem conferência visual registrada na 4C.2 |
+| 4D | Arquivar e restaurar alunos (4D.1) | sim | `npm ci`, lint, typecheck, Vitest e build **aprovados (confirmado pela usuária)**; **validação manual PENDENTE** (iniciada, sem confirmação de todos os cenários) |
 
-Nesta sincronização nenhum teste foi executado. Os resultados acima são os registrados em [HISTORICO.md](HISTORICO.md).
+A aprovação técnica do 4D foi informada pela usuária; a atualização documental não executou testes. Os demais resultados são os registrados em [HISTORICO.md](HISTORICO.md). Cenários do checklist manual: Documento-Mestre, seção 3.5.
 
 **Só marcar a validação manual do 4D como concluída após confirmação da usuária.**
 
@@ -42,45 +42,47 @@ Ainda não existem: persistência, login, avaliações, análise, menu Aulas, ta
 ## Roadmap oficial (PLANEJADO)
 Uma etapa por vez, só quando pedida.
 
-### 4E: refinamento visual
-- Refinar os detalhes da aula, com botões compactos inspirados na referência enviada pela responsável.
-- Duração de **15 em 15 minutos, de 15 a 120**. Até a 4E ser implementada, vale a regra atual (30 a 480, de 30 em 30).
-- Modo escuro.
-- **A detalhar:** a imagem de referência (não está no repositório); o destino de aulas e programações existentes com mais de 120 min; como o planner de blocos de 30 min mostra 15 min; se o tema segue o sistema, é escolhido na interface ou ambos.
+### 4E: refinamento visual e duração
+- Ações dos detalhes da aula em linhas compactas: fundo discreto, borda suave, cantos arredondados, ícone à esquerda, texto alinhado no centro, seta quando abrir outra tela, ação destrutiva diferenciada, com foco e responsividade. Referências: [tela atual](assets/ref-detalhes-aula.png) e [estilo pretendido](assets/ref-botoes-configuracoes.png).
+- Duração de 15 a 120 min, de 15 em 15, em novos agendamentos, recorrências, avulsas, reposições e edições. **Registros antigos são preservados**, sem invalidação retroativa.
+- Botão de modo claro/escuro cobrindo toda a interface.
 
-### 5A: avaliações pedagógicas
-- Avaliação individual por aula, observações, evolução e sugestões para a próxima aula.
-- Regras já registradas em `PRODUCT_SPEC.md` 3.8.
+### 5A: avaliação pedagógica por aula
+- Uma avaliação por ocorrência ministrada: participação, compreensão, leitura, escrita, pronúncia e engajamento (Bom, Mediano, Insuficiente); conteúdo completo/incompleto; evolução sim/não com descrição; observações; sugestões.
+- Sugestões aparecem na próxima aula do aluno. Cancelada ou falta não é avaliada; sem avaliação não é insuficiente; sem relatório duplicado.
 
 ### 5B: análise individual
-- Níveis de fala, compreensão, leitura e escrita; frequência, métricas e gráficos.
-- Gráficos só com avaliações registradas (`PRODUCT_SPEC.md` 3.9).
-- **A detalhar:** escala dos níveis e como se relacionam com os critérios de 3.8.
+- Aba Análise: histórico, frequência, faltas, gráficos por período, com quantidade de avaliações.
+- Níveis atuais editáveis de fala, compreensão, leitura e escrita (Básico, Intermediário, Avançado), separados das notas por aula. Depende da 5A.
 
 ### 5C: menu Aulas
-- Novo menu Aulas, planejamento individual por ocorrência e quadro de cinco colunas.
-- **A detalhar:** os nomes e as regras das cinco colunas estão apenas no Documento-Mestre.
+- **Preparar aula** nos detalhes, no perfil e no menu Aulas; um planejamento por ocorrência. Só conclui com link ou recurso anexado.
+- Quadro: Planejamento pendente, Planejamento concluído, Aula concluída, Aula cancelada, Aula reagendada; transições automáticas e ordem por data. O plano antigo é preservado e a nova ocorrência tem o seu.
+- [Referência visual](assets/ref-menu-aulas.png).
 
 ### 5D: tarefas e lembretes
-- Tarefas personalizadas e lembretes configuráveis de preparação.
-- **A detalhar:** convivência com o prazo automático atual de preparação (início − 3 dias).
+- Tarefas manuais (título, descrição, data, prazo, categoria, estado; aluno ou aula opcional), sem confundir com as automáticas.
+- Antecedência configurável do lembrete de preparação (3 dias é o exemplo); geração idempotente.
 
 ### 5E: temporizador
-- Temporizador de aula, alertas de término e avisos personalizados.
-- **A detalhar:** comportamento com a aba em segundo plano ou fechada.
+- Menu próprio; sugere a aula atual ou a próxima; início manual; pausar, retomar, reiniciar, encerrar.
+- Aviso 10 min antes e no fim, alertas personalizados, cálculo por timestamps, sem duplicar alertas e sem concluir a aula sozinho.
 
 ### 5F: financeiro
-- Controle financeiro. Regras registradas em `PRODUCT_SPEC.md` 3.6 (previsto, faturável, recebido).
-- **A detalhar:** o que é cobrável em cancelamento, falta e aula perdida.
+- Previsão, recebimentos, faturáveis e não faturáveis, resumos. Definir as regras de cobrança antes de codificar.
 
 ### 6: persistência e acesso
-- Supabase, persistência, autenticação e perfil protegido da professora. RLS em todas as tabelas.
+- Supabase, migrações, autenticação de uma professora, RLS, perfil (nome, foto, credenciais), backup e migração dos mocks.
 
-### 7: planos de aula
-- Planos de aula e documentos DOCX, preservando o modelo original.
+### 7: planos de aula e DOCX
+- Modelos, geração, download e histórico, ligados à ocorrência; depende do planejamento da 5C.
 
 ### 8: lançamento
-- PWA, notificações avançadas, segurança, QA e lançamento.
+- PWA, service worker, notificações do sistema e push, segurança, QA e lançamento.
+- **A confirmar:** o Documento-Mestre separa QA, lançamento e uso real numa **etapa 9**; o roteiro adotado em 28/12 os junta na 8.
+
+## Decisões pendentes (Documento-Mestre, seção 10)
+Cobrança de faltas e cancelamentos; repetição de tarefas; escopo dos alertas do timer e alertas vencidos durante a pausa; conteúdo mínimo do planejamento; modelos DOCX; antecedência inicial do lembrete; provedor de IA; modelos de generalização e comercial.
 
 ## Futuro (não implementar agora)
 - Planners configuráveis para outras disciplinas, como teclado.

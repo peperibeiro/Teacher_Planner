@@ -2,7 +2,7 @@
 
 Aplicação web responsiva para uma professora de inglês particular (EAD) gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. Interface em português do Brasil; fuso padrão `America/Sao_Paulo`.
 
-> **Estado atual:** etapas 0–4D **implementadas**, com dados em memória (mocks), sem persistência nem login. Estão **pendentes** a revisão do 4C e a validação oficial e manual do 4D. `main` contém as etapas 0–3 (`v0.3.0-alpha.1`); a Etapa 4 está em branch de trabalho. Próximas: 4E a 8, em [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
+> **Estado atual:** etapas 0–4D **implementadas**, com dados em memória (mocks), sem persistência nem login. `npm ci`, lint, typecheck, Vitest e build do 4D **aprovados, conforme confirmação da usuária**. Estão **pendentes** a validação manual do 4D e a revisão humana do 4C. `main` contém as etapas 0–3 (`v0.3.0-alpha.1`); a Etapa 4 está em branch de trabalho. Próximas: 4E a 8, em [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
 
 Prioridade do produto: **Aluno → Agenda → Planejamento → Aula → Avaliação → Análise da evolução → Continuidade do ensino.** Feito para uma única professora.
 
@@ -44,6 +44,7 @@ docs/           especificação, modelo de dados, design, arquitetura, decisões
 ```
 
 ## Documentação
+- [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md): referência oficial dos requisitos.
 - [CONTEXTO_PARA_IA.md](CONTEXTO_PARA_IA.md): ponto de partida para qualquer IA.
 - [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md): visão, estado e próximas etapas.
 - `docs/`: `PRODUCT_SPEC`, `BUILD_ROADMAP`, `DATA_MODEL`, `TECHNICAL_ARCHITECTURE`, `DESIGN_SYSTEM`, `DECISIONS`, `HISTORICO` e `PERFORMANCE`.

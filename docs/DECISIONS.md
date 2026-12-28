@@ -124,3 +124,5 @@
 | 2026-12-28 | Na 4E a duração passará a 15–120 min, de 15 em 15. Até lá vale 30–480, de 30 em 30 | Planejado; não altera o código nem o histórico |
 | 2026-12-28 | Modo escuro na 4E; temas avançados, outras disciplinas, multiusuário e agente de IA ficam para o futuro | Definido pela responsável |
 | 2026-12-28 | Histórico cronológico movido de `CONTEXTO_PARA_IA.md` para `docs/HISTORICO.md` | O contexto passa a descrever só o estado atual |
+| 2026-12-28 | `docs/Teacher_Planner_Documento_Mestre.md` é a referência oficial permanente dos requisitos; decisões posteriores datadas neste arquivo prevalecem | Pedido da responsável |
+| 2026-12-28 | `npm ci`, lint, typecheck, Vitest e build do 4D aprovados; validação manual do 4D e revisão do 4C continuam pendentes | Confirmação da usuária |

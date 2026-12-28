@@ -1,7 +1,7 @@
 # Especificação do produto
 
 Marcações: **[R]** requisito informado; **[P]** proposta desta especificação, a confirmar; **[?]** dúvida em aberto (lista no fim).
-Em caso de conflito, vale o Documento-Mestre (quando disponível) e a decisão mais recente em `DECISIONS.md`. O que está implementado e o que é planejado: `VISAO_E_ROADMAP.md`. Requisitos de telas e funções ainda não implementadas são **PLANEJADOS**.
+Em caso de conflito, vale o [Documento-Mestre](Teacher_Planner_Documento_Mestre.md) e a decisão mais recente em `DECISIONS.md`. O que está implementado e o que é planejado: `VISAO_E_ROADMAP.md`. Requisitos de telas e funções ainda não implementadas são **PLANEJADOS**.
 
 ## 1. Visão
 Aplicação web responsiva para **uma professora** de inglês particular EAD gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. [R]
@@ -173,4 +173,4 @@ Cada aula tem sua cópia, anexada e disponível para download. Preenche aluno, n
 - Fora da Etapa 2: cadastro, recorrência, criação, cancelamento, falta e reposição funcionais, relatórios, financeiro funcional, banco, autenticação, DOCX e automações.
 
 ## 7. Requisitos planejados (sem código)
-Ver `VISAO_E_ROADMAP.md`: 4E (visual, 15–120 min, modo escuro), 5A (avaliações, seção 3.8), 5B (análise, 3.9), 5C (menu Aulas e quadro), 5D (tarefas personalizadas), 5E (temporizador), 5F (financeiro, 3.6), 6 (persistência e login), 7 (DOCX, 3.11) e 8 (PWA e lançamento).
+Requisitos completos no [Documento-Mestre](Teacher_Planner_Documento_Mestre.md), seção 4; resumo em `VISAO_E_ROADMAP.md`: 4E (visual, 15–120 min, modo escuro), 5A (avaliações, seção 3.8), 5B (análise, 3.9), 5C (menu Aulas e quadro), 5D (tarefas personalizadas), 5E (temporizador), 5F (financeiro, 3.6), 6 (persistência e login), 7 (DOCX, 3.11) e 8 (PWA e lançamento).

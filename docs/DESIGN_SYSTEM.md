@@ -116,7 +116,7 @@ Respeitar áreas seguras do aparelho.
 - **Calendário:** alternador Mensal, Semanal e Diária; o planner no modo dia usa uma única coluna em qualquer largura.
 
 ## Planejado: 4E (ainda sem código)
-- **Detalhes da aula:** ações em botões compactos, inspirados na referência enviada pela responsável. A imagem **não está no repositório**; pedir antes de desenhar. Manter alvos de toque de 44 px.
+- **Detalhes da aula:** ações em linhas compactas (fundo discreto, borda suave, cantos arredondados, ícone à esquerda, texto alinhado no centro, seta quando abrir outra tela, ação destrutiva diferenciada). Manter alvos de 44 px e foco visível. Referências: [tela atual](assets/ref-detalhes-aula.png), [estilo pretendido](assets/ref-botoes-configuracoes.png) e, para a 5C, [menu Aulas](assets/ref-menu-aulas.png). Adaptar, sem copiar literalmente.
 - **Modo escuro:** novo conjunto de valores para os mesmos tokens em `tokens.css`, sem cor fixa em componente. Preservar a identidade roxo/lilás, as oito cores de aluno e contraste AA; a cor continua nunca sendo a única informação.
-- **A definir:** seguir o sistema, escolher na interface ou ambos.
+- **Controle:** botão claro/escuro.
 - **FUTURO:** temas avançados inspirados no Notion.

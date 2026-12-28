@@ -1,6 +1,6 @@
 # Roteiro
 
-Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, typecheck, testes e build sem erros e aprovação antes da próxima. Escopo detalhado e pontos a detalhar: [VISAO_E_ROADMAP.md](VISAO_E_ROADMAP.md).
+Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, typecheck, testes e build sem erros e aprovação antes da próxima. Escopo: [VISAO_E_ROADMAP.md](VISAO_E_ROADMAP.md) e [Documento-Mestre](Teacher_Planner_Documento_Mestre.md).
 
 | Etapa | Entrega | Estado | Aceite | Não fazer |
 |---|---|---|---|---|
@@ -11,16 +11,18 @@ Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, ty
 | 4A | Estados, faltas, cancelamento, alteração, remoção | implementada e auditada | Motivo obrigatório; tarefas sem duplicar | Push |
 | 4B | Reposição e aula perdida | implementada e auditada | Uma reposição ativa; sem nova cobrança | — |
 | 4C | Aulas avulsas, duplo clique | implementada; **revisão pendente** | Conflito bloqueado; valor congelado | — |
-| 4D | Arquivamento e restauração | implementada; **validação oficial e manual pendentes** | Histórico preservado; nada retroativo | — |
+| 4D | Arquivamento e restauração | implementada; testes, lint, typecheck e build aprovados (usuária); **validação manual pendente** | Histórico preservado; nada retroativo | — |
 | 4E | Detalhes da aula, botões compactos, 15–120 min, modo escuro | planejada | Novas durações sem quebrar o histórico; contraste AA nos dois temas | Mudar regras de negócio não pedidas |
 | 5A | Avaliações por aula e sugestões | planejada | Sugestões na próxima aula; "não avaliado" sem nota | Gráficos |
 | 5B | Análise individual e gráficos | planejada | Só dados registrados | — |
-| 5C | Menu Aulas, planejamento, quadro de 5 colunas | planejada (colunas a detalhar) | Conforme Documento-Mestre | DOCX |
+| 5C | Menu Aulas, planejamento, quadro de 5 colunas | planejada | Cinco colunas com transições automáticas; um plano por ocorrência | DOCX |
 | 5D | Tarefas personalizadas e lembretes | planejada | Sem duplicar tarefa | — |
-| 5E | Temporizador e avisos | planejada | A detalhar | — |
+| 5E | Temporizador e avisos | planejada | Alertas únicos; não conclui a aula | — |
 | 5F | Financeiro | planejada | Três valores separados; reposição não cobra | Cobrança online |
 | 6 | Supabase, persistência, autenticação, perfil | planejada | Outro usuário não lê nada; constraints testadas | Multiusuário |
 | 7 | Planos de aula e DOCX | planejada | Só os campos previstos mudam; abre no Word | Alterar o modelo original |
 | 8 | PWA, notificações avançadas, segurança, QA, lançamento | planejada | Rotinas sem duplicar; checklist e backup verificados | Declarar pronto sem testar |
 
 Numeração anterior a 28/12/2026 (usada no histórico): Etapa 5 = relatórios, análise e financeiro (agora 5A, 5B, 5F); Etapa 8 = automações e PWA e Etapa 9 = QA e lançamento (agora juntas na 8).
+
+A confirmar: o Documento-Mestre mantém QA e lançamento como etapa 9 separada.

@@ -127,4 +127,4 @@ A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `s
 `Lesson` com `kind: 'normal'`, sem `ruleId`, `origin` nem `makeupForId`; id `single:<aluno>:<data>:<HHmm>:<n>`; valor congelado no agendamento.
 
 ### Ainda sem modelo (planejado)
-Níveis e métricas (5B), planejamento por ocorrência e quadro (5C), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. A 4E mudará a restrição de duração para 15–120, de 15 em 15; o tratamento de dados acima de 120 min está a definir, e o histórico não deve ser reescrito.
+Níveis e métricas (5B), planejamento por ocorrência e quadro (5C), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. A 4E mudará a restrição de duração para 15–120, de 15 em 15; registros antigos (inclusive acima de 120 min) são preservados e continuam válidos.

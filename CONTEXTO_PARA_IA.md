@@ -1,6 +1,6 @@
 # CONTEXTO DO PROJETO — TEACHER PLANNER
 
-Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026 sobre `f0b5db7`.
+Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026. Versão documental: o commit seguinte a `53937e8` (confira com `git rev-parse HEAD`); último código alterado em `2779b57`.
 
 ## 1. Propósito
 Planner de uma única professora de inglês particular EAD (Livia).
@@ -9,15 +9,16 @@ Não implementar multiusuário nem generalizar agora.
 
 ## 2. Estado atual
 - **IMPLEMENTADO:** etapas 0–4D (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento e restauração). Dados em memória com mocks: recarregar repõe tudo.
-- **PENDENTE:** revisão do 4C; validação oficial (`npm ci`, lint, typecheck, testes, build) e **validação manual do 4D**, que só conta com confirmação da usuária; QA com leitor de tela e celular real.
+- **VALIDAÇÃO TÉCNICA:** `npm ci`, lint, typecheck, Vitest e build do 4D **aprovados, conforme confirmação da usuária**.
+- **PENDENTE:** validação manual do 4D (só conta com confirmação da usuária), revisão humana do 4C, QA com leitor de tela e celular real.
 - **PLANEJADO:** 4E → 5A → 5B → 5C → 5D → 5E → 5F → 6 → 7 → 8.
-- **Próximo passo:** fechar as validações pendentes do 4D; depois 4E, somente quando pedida.
-- **Falta:** `Teacher_Planner_Documento_Mestre.md` (fonte oficial) não foi fornecido; pedir antes da 4E.
+- **Próximo passo:** concluir o checklist manual do 4D; depois 4E, somente quando pedida.
+- **Requisitos oficiais:** [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md).
 
 Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
 
 ## 3. Fontes e como começar
-1. Documento-Mestre (quando disponível) para requisitos e visão.
+1. [Documento-Mestre](docs/Teacher_Planner_Documento_Mestre.md) para requisitos e visão.
 2. Código e `package.json` para o que existe de fato.
 3. `CLAUDE.md`, `docs/` e este arquivo.
 4. O pedido da tarefa atual define o que fazer.
