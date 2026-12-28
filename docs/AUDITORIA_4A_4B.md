@@ -1,5 +1,7 @@
 # Auditoria técnica e funcional: blocos 4A.1 a 4B (27/12/2026)
 
+> **Documento histórico** (Auditoria 4A/4B). Estado atual em [VISAO_E_ROADMAP.md](VISAO_E_ROADMAP.md).
+
 Somente auditoria: nenhum código, teste, regra ou dependência foi alterado.
 
 ## 1. Resumo executivo

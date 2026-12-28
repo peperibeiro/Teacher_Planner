@@ -114,3 +114,9 @@ Respeitar áreas seguras do aparelho.
 - **Estados:** `ErrorState` (alerta, botão "Tentar novamente"), `EmptyState` e `LoadingState` são reunidos em `DataState`.
 - **Drawers:** Esc fecha mesmo que o foco se perca; Tab fica preso no painel; o foco volta ao elemento que abriu.
 - **Calendário:** alternador Mensal, Semanal e Diária; o planner no modo dia usa uma única coluna em qualquer largura.
+
+## Planejado: 4E (ainda sem código)
+- **Detalhes da aula:** ações em botões compactos, inspirados na referência enviada pela responsável. A imagem **não está no repositório**; pedir antes de desenhar. Manter alvos de toque de 44 px.
+- **Modo escuro:** novo conjunto de valores para os mesmos tokens em `tokens.css`, sem cor fixa em componente. Preservar a identidade roxo/lilás, as oito cores de aluno e contraste AA; a cor continua nunca sendo a única informação.
+- **A definir:** seguir o sistema, escolher na interface ou ambos.
+- **FUTURO:** temas avançados inspirados no Notion.

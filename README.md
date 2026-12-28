@@ -2,10 +2,12 @@
 
 Aplicação web responsiva para uma professora de inglês particular (EAD) gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. Interface em português do Brasil; fuso padrão `America/Sao_Paulo`.
 
-> **Estado atual:** Etapas 0–3 concluídas (Etapa 3 em `main`, `v0.3.0-alpha.1`). Etapa 4 **em andamento**: Bloco 4A (conclusão e faltas, cancelamento, alteração individual, remoção com desfazer) implementado; Bloco 4B (reposição e aula perdida, pela tarefa "Resolver cancelamento") implementado, aguardando auditoria. Blocos 4C, 4D e Etapa 5 não iniciados. Dados em memória (mocks), sem persistência.
+> **Estado atual:** etapas 0–4D **implementadas**, com dados em memória (mocks), sem persistência nem login. Estão **pendentes** a revisão do 4C e a validação oficial e manual do 4D. `main` contém as etapas 0–3 (`v0.3.0-alpha.1`); a Etapa 4 está em branch de trabalho. Próximas: 4E a 8, em [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
+
+Prioridade do produto: **Aluno → Agenda → Planejamento → Aula → Avaliação → Análise da evolução → Continuidade do ensino.** Feito para uma única professora.
 
 ## Tecnologias
-Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, date-fns, `@date-fns/tz` (fuso America/Sao_Paulo) e `@lucide/vue` (ícones). Testes com Vitest. Backend previsto: Supabase (Etapa 6 em diante).
+Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, date-fns, `@date-fns/tz` (fuso America/Sao_Paulo) e `@lucide/vue` (ícones). Testes com Vitest. Backend **planejado**: Supabase (Etapa 6).
 
 ## Instalação
 Requisitos: Node.js 22.18 ou superior na linha 22, ou 24.11 ou superior (exigência de `ast-walker-scope`, dependência do Vue Router), e npm.
@@ -42,7 +44,10 @@ docs/           especificação, modelo de dados, design, arquitetura, decisões
 ```
 
 ## Documentação
-Leia `CLAUDE.md` e a pasta `docs/` antes de qualquer alteração: `PRODUCT_SPEC.md`, `DATA_MODEL.md`, `DESIGN_SYSTEM.md`, `TECHNICAL_ARCHITECTURE.md`, `BUILD_ROADMAP.md` e `DECISIONS.md`.
+- [CONTEXTO_PARA_IA.md](CONTEXTO_PARA_IA.md): ponto de partida para qualquer IA.
+- [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md): visão, estado e próximas etapas.
+- `docs/`: `PRODUCT_SPEC`, `BUILD_ROADMAP`, `DATA_MODEL`, `TECHNICAL_ARCHITECTURE`, `DESIGN_SYSTEM`, `DECISIONS`, `HISTORICO` e `PERFORMANCE`.
+- `CLAUDE.md`: instruções permanentes.
 
 ## Deploy
 Hoje usa a Vercel (`vercel.json` reescreve as rotas para `index.html`). Atenção: o plano gratuito da Vercel é restrito a uso não comercial; ver `docs/TECHNICAL_ARCHITECTURE.md` antes de publicar com dados reais.

@@ -1,16 +1,18 @@
 # Especificação do produto
 
 Marcações: **[R]** requisito informado; **[P]** proposta desta especificação, a confirmar; **[?]** dúvida em aberto (lista no fim).
-Em caso de conflito, vale o pedido da Etapa 0; a visão geral anterior do projeto o complementa.
+Em caso de conflito, vale o Documento-Mestre (quando disponível) e a decisão mais recente em `DECISIONS.md`. O que está implementado e o que é planejado: `VISAO_E_ROADMAP.md`. Requisitos de telas e funções ainda não implementadas são **PLANEJADOS**.
 
 ## 1. Visão
 Aplicação web responsiva para **uma professora** de inglês particular EAD gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. [R]
 Fuso padrão: `America/Sao_Paulo`. Moeda: BRL. Idioma: pt-BR.
 
-**Fora da primeira versão:** várias professoras ou acesso de alunos, OAuth do Google, envio automático a plataformas externas, cobrança ou pagamento online.
+Prioridade: **Aluno → Agenda → Planejamento → Aula → Avaliação → Análise da evolução → Continuidade do ensino.**
+
+**Fora do escopo atual (FUTURO):** planners de outras disciplinas, plataforma multiusuário com assinaturas, agente de IA opcional, temas avançados; várias professoras ou acesso de alunos, OAuth do Google, envio automático a plataformas externas, cobrança ou pagamento online.
 
 ## 2. Telas
-Navegação: Início, Calendário, Alunos, Tarefas, Financeiro, Configurações. Sidebar no desktop; no celular, barra inferior com Início, Calendário, Alunos, Tarefas e "Mais" (Financeiro, Configurações). [P]
+Navegação: Início, Calendário, Alunos, Tarefas, Financeiro, Configurações (o menu **Aulas** é planejado para a 5C; Financeiro e Configurações ainda são telas provisórias). Sidebar no desktop; no celular, barra inferior com Início, Calendário, Alunos, Tarefas e "Mais" (Financeiro, Configurações). [P]
 
 | Tela | Conteúdo |
 |---|---|
@@ -38,7 +40,7 @@ Navegação: Início, Calendário, Alunos, Tarefas, Financeiro, Configurações.
 ## 3. Requisitos funcionais
 
 ### 3.1 Aluno
-Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **link individual do Google Meet**, **link individual da pasta do Google Drive**, valor por aula, dias da semana, horário e duração. Os dois links são opcionais, editáveis depois e só aceitam URL `https`. Duração em múltiplos de 30 min, de 30 a 480 (decisão da Etapa 3); o início aceita qualquer minuto. Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
+Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **link individual do Google Meet**, **link individual da pasta do Google Drive**, valor por aula, dias da semana, horário e duração. Os dois links são opcionais, editáveis depois e só aceitam URL `https`. Duração em múltiplos de 30 min, de 30 a 480 (vigente; a 4E mudará para 15 a 120, de 15 em 15); o início aceita qualquer minuto. Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
 - Cada dia pode ter horário e duração próprios.
 - A tela (cartão e perfil) mostra o resumo calculado da recorrência, por exemplo "4 encontros por semana, 120 min" (número de encontros e total de minutos da semana).
 - **Valor por aula:** cada aula guarda o próprio valor. Ao editar o valor, há uma data de vigência (padrão: hoje; pode ser futura). Só mudam as aulas normais futuras, agendadas e sem relatório ou reposição, a partir da data. Aulas novas usam o valor vigente na data delas. Reposição nunca gera cobrança.
@@ -48,7 +50,7 @@ Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **li
 ### 3.2 Recorrência
 - Gera ocorrências para os próximos 90 dias; a previsão financeira de meses além disso é calculada a partir das regras, sem criar aulas. [P]
 - Não fixa 16 aulas: a quantidade vem do calendário real. [R]
-- Uma aula **cancelada** protege o aluno naquela data e horário de início: a recorrência não a recria, mesmo que mude a regra ou a duração. Não bloqueia outros alunos.
+- Uma aula **cancelada** protege o aluno naquela data e horário de início: a recorrência não a recria, mesmo que mude a regra ou a duração. Não bloqueia outros alunos. Vale para aulas recorrentes e reposições; avulsa cancelada ou removida não reserva o horário.
 - Se uma reposição do aluno já começa no instante de uma aula regular, a regular não é criada e a prévia avisa. Sobreposição parcial é conflito e impede salvar.
 - A janela cria o que não conflita e informa cada ocorrência recusada. Conflitos entre programações depois dos 90 dias também são verificados ao salvar e reativar. Uma edição que não mexe na programação não fica impedida por conflito que já existia.
 - Uma aula que passa da meia-noite aparece como continuação no dia seguinte, sem virar outra aula.
@@ -69,7 +71,7 @@ Natureza: **normal** ou **reposição**.
 
 O horário passar não conclui a aula; a professora confirma. [P] Correção de estado é permitida com confirmação e recalcula tarefas e financeiro. [P]
 
-Tarefa 4A.1: concluir e registrar falta (aluno ou professora) só após o término da aula, em `America/Sao_Paulo`. Corrigir um resultado entre esses três exige confirmação. Aulas canceladas não podem ser alteradas, e não há volta para "agendada". O registro não altera preço, programação nem tarefas e não gera reposição; o recálculo de tarefas e financeiro na correção continua pendente.
+Tarefa 4A.1: concluir e registrar falta (aluno ou professora) só após o término da aula, em `America/Sao_Paulo`. Corrigir um resultado entre esses três exige confirmação. Aulas canceladas não podem ser alteradas, e não há volta para "agendada". O registro não altera preço nem programação e não gera reposição. Falta não deixa avaliação pendente e concluir cria ou reabre a avaliação; "Verificar faltas" só fica pendente com falta do aluno. O efeito financeiro é da 5F.
 
 Tarefa 4A.2 (cancelamento, decisões da responsável): pode ser cancelada uma aula agendada (inclusive passada), concluída ou com falta; nos três últimos casos é uma correção, com confirmação explícita. Motivo e responsável (aluno ou professora) são obrigatórios. Ficam registrados motivo, responsável, momento e situação anterior; relatórios e valor da aula são preservados. Aula já cancelada não é cancelada de novo. Cria uma tarefa "Resolver cancelamento" por aula original (cancelar uma reposição não cria outra, nem reabre a existente), que não pode ser concluída manualmente. Tarefas pendentes de plano e avaliação da aula passam a canceladas; concluídas ficam. Reposição e aula perdida: 4B. A aula cancelada nasce com resolução `pending`. Se a situação anterior era falta do aluno, o alerta de falta pendente dessa aula é cancelado; alertas concluídos são preservados. Antes de confirmar, a tela explica essas consequências.
 
@@ -82,6 +84,10 @@ Bloco 4C (aula avulsa): cadastrada na tela Calendário ou no perfil do aluno (al
 Bloco 4C (duplo clique no calendário mensal): com uma aula visível no dia, abre os detalhes; com nenhuma ou várias, leva à lista do dia. O clique simples só seleciona. No celular um toque basta para selecionar o dia; a lista e os detalhes não dependem de duplo toque.
 
 Bloco 4D (arquivamento): o perfil oferece **Arquivar**, com confirmação. Ficam registradas a data e a situação anterior (ativo ou pausado). O arquivado sai da lista padrão e do seletor de aula avulsa, é consultado em Situação: Arquivados (com busca) e mantém perfil, histórico, valores, links, aulas, tarefas e notificações. Não recebe aula avulsa, reposição, recorrência, pausa, reativação nem edição. Aulas regulares futuras não alteradas e sem relatório só são retiradas pela opção (desmarcada por padrão), usando a remoção de agenda; sem ela, bloqueiam. Reposição, avulsa, aula alterada e com relatório sempre bloqueiam. **Restaurar** pede confirmação, devolve a situação anterior, mantém pausas e não gera aulas retroativas. Ativo escolhe a data de retorno (padrão hoje): as aulas retiradas pelo arquivamento voltam dessa data em diante, e a recorrência completa o que faltar; as anteriores e as removidas manualmente continuam fora. Aula cujo horário de início já passou não volta, mesmo no dia do retorno. Conflito em qualquer aula a recuperar bloqueia a restauração inteira, sem alteração parcial, e mostra data e horário; é possível escolher uma data posterior ao conflito. Pausado volta pausado, sem recuperar nem gerar aulas.
+
+Bloco 4A.4 (remover da agenda): só aula agendada sem relatório. É remoção lógica: não é cancelamento nem falta, não bloqueia horário e a recorrência não a recria. Há "Desfazer" temporário, recusado se surgir conflito. Reposição de aula cancelada não é removida: cancela-se.
+
+Pausas: nenhuma aula ocorre durante a pausa, inclusive reposição. A pausa é recusada enquanto houver aula agendada no período; só por opção explícita as regulares intocadas são retiradas. A reativação não gera aulas retroativas. Aula agendada não é movida para o passado.
 
 ### 3.4 Cancelamento e reposição
 1. Cancelar, informando motivo. A original fica no histórico.
@@ -165,3 +171,6 @@ Cada aula tem sua cópia, anexada e disponível para download. Preenche aluno, n
 - **Indicadores da Home:** aulas de hoje, tarefas pendentes e previsto do mês são calculados dos dados; o previsto é simulado (aulas normais do mês × valor por aula; reposição não conta).
 - **Calendário:** visões mensal, semanal e diária, filtro por aluno (compartilhado com a Home) e o mesmo drawer de detalhes da aula.
 - Fora da Etapa 2: cadastro, recorrência, criação, cancelamento, falta e reposição funcionais, relatórios, financeiro funcional, banco, autenticação, DOCX e automações.
+
+## 7. Requisitos planejados (sem código)
+Ver `VISAO_E_ROADMAP.md`: 4E (visual, 15–120 min, modo escuro), 5A (avaliações, seção 3.8), 5B (análise, 3.9), 5C (menu Aulas e quadro), 5D (tarefas personalizadas), 5E (temporizador), 5F (financeiro, 3.6), 6 (persistência e login), 7 (DOCX, 3.11) e 8 (PWA e lançamento).

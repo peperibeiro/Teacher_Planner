@@ -119,3 +119,8 @@
 | 2026-12-27 | Restaurar aluno ativo devolve à agenda as aulas retiradas pelo arquivamento da data de retorno em diante; anteriores e remoções manuais continuam removidas. Substitui a decisão do 4D de que as retiradas não voltavam | Pedido do 4D.1 |
 | 2026-12-27 | Aula retirada cujo início já passou não volta, mesmo que seja do dia do retorno; conflito numa aula que voltaria bloqueia a restauração inteira | 4D.1: nada retroativo e nenhum conflito silencioso |
 | 2026-12-27 | **Aprovadas pela responsável:** (1) aula cujo início já passou não é recuperada, mesmo no dia do retorno; (2) conflito em qualquer aula a recuperar bloqueia a restauração inteira, sem alteração parcial, e pode-se escolher data posterior. 4D.1 aprovado funcionalmente | Confirmação da responsável; a validação oficial continua pendente antes da integração |
+| 2026-12-28 | Objetivo: planner completo para **uma única professora**, com a prioridade Aluno → Agenda → Planejamento → Aula → Avaliação → Análise → Continuidade; sem multiusuário agora | Definido pela responsável |
+| 2026-12-28 | Roteiro oficial 0–4D, 4E, 5A–5F, 6, 7, 8. Substitui a numeração anterior (5; 8 e 9) | Definido pela responsável |
+| 2026-12-28 | Na 4E a duração passará a 15–120 min, de 15 em 15. Até lá vale 30–480, de 30 em 30 | Planejado; não altera o código nem o histórico |
+| 2026-12-28 | Modo escuro na 4E; temas avançados, outras disciplinas, multiusuário e agente de IA ficam para o futuro | Definido pela responsável |
+| 2026-12-28 | Histórico cronológico movido de `CONTEXTO_PARA_IA.md` para `docs/HISTORICO.md` | O contexto passa a descrever só o estado atual |

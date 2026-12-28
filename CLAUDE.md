@@ -1,6 +1,6 @@
 # Instruções permanentes
 
-Antes de qualquer etapa, ler `docs/`. Projeto: gestão de aulas de inglês EAD para uma professora (Vue 3 + TypeScript + Supabase). Interface em pt-BR; fuso America/Sao_Paulo.
+Antes de qualquer etapa, ler `CONTEXTO_PARA_IA.md`, `docs/VISAO_E_ROADMAP.md` e os documentos de `docs/` ligados à tarefa. O `Teacher_Planner_Documento_Mestre.md`, quando fornecido, é a fonte oficial dos requisitos. Projeto: gestão de aulas de inglês EAD para uma professora (Vue 3 + TypeScript; Supabase planejado). Interface em pt-BR; fuso America/Sao_Paulo.
 
 ## Escopo
 - Executar só a etapa pedida; nunca iniciar a seguinte sozinho.
@@ -22,7 +22,7 @@ Antes de qualquer etapa, ler `docs/`. Projeto: gestão de aulas de inglês EAD p
 - Chave secreta nunca no frontend; RLS em toda tabela; migrations versionadas, sem editar as já aplicadas.
 
 ## Regras que não podem quebrar
-Cancelada permanece no histórico; reposição não cobra de novo; tarefas não duplicam; preço da aula fica congelado (`Lesson.priceCents`; cálculos nunca usam o valor atual do aluno); aula recorrente ou reposição cancelada protege aluno + data + início contra recriação; aula avulsa cancelada ou removida não reserva horário; previsão não é dinheiro recebido; gráficos só com avaliações registradas; modelo DOCX original intocado.
+Duração vigente: 30 a 480 min, de 30 em 30 (15 a 120, de 15 em 15, só a partir da 4E); cancelada permanece no histórico; reposição não cobra de novo; tarefas não duplicam; preço da aula fica congelado (`Lesson.priceCents`; cálculos nunca usam o valor atual do aluno); aula recorrente ou reposição cancelada protege aluno + data + início contra recriação; aula avulsa cancelada ou removida não reserva horário; previsão não é dinheiro recebido; gráficos só com avaliações registradas; modelo DOCX original intocado.
 
 ## Ao terminar
 1. Rodar typecheck, testes e build; relatar o resultado real, inclusive falhas.
@@ -41,7 +41,7 @@ Cancelada permanece no histórico; reposição não cobra de novo; tarefas não 
 ## Fuso, tarefas e entrega
 - Datas e horas sempre em `America/Sao_Paulo` pelas funções de `src/domain/time.ts` (`toSP`, `nowSP`, `spDate`); nunca `new Date()` solto nem `getHours()` do navegador em regra de negócio.
 - Estado de tarefa: `pending`, `done`, `cancelled`. **Urgência é calculada pelo prazo** (`domain/tasks.ts`), nunca armazenada como estado.
-- Concluir qualquer tarefa na interface é simulação da Etapa 2; as regras reais por tipo estão em `docs/PRODUCT_SPEC.md` (3.5) e valem nas Etapas 4 e 5.
+- Regras por tipo em `docs/PRODUCT_SPEC.md` (3.5). "Resolver cancelamento" já segue a regra real; a conclusão manual das demais ainda é simplificada (planejamento e relatório não existem).
 - Alterações vão em branch própria e pull request; não commitar direto na `main`.
 
 ## Desempenho

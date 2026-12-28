@@ -1,5 +1,7 @@
 # Modelo de dados
 
+**PLANEJADO (Etapa 6):** o esquema abaixo ainda não existe. O modelo implementado, em memória, está nas seções finais.
+
 PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `auth.users`), `created_at`, `updated_at`. Exceção: em `teacher_settings`, `teacher_id` é a chave.
 
 ## Enums
@@ -120,3 +122,9 @@ A resolução é da aula; `tasks.status` é da tarefa "Resolver cancelamento". E
 | `Lesson.agendaRemoval?.taskIds` | tarefas canceladas pela remoção (tabela auxiliar ou coluna), para o desfazer |
 
 A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `schedule_rule_id`, preço e vínculos intactos, e `status` **não muda**. Aula removida não aparece na agenda, não ocupa horário, não conta em resumos e não é cancelamento nem falta. Só aula `scheduled` sem relatório é elegível; reposição ligada a aula cancelada não é removida (cancela-se a reposição). Desfazer apaga o registro (a mesma linha volta). Toda consulta operacional filtra `agenda_removed_at is null`; a geração de recorrência consulta também as removidas.
+
+### Aula avulsa (4C)
+`Lesson` com `kind: 'normal'`, sem `ruleId`, `origin` nem `makeupForId`; id `single:<aluno>:<data>:<HHmm>:<n>`; valor congelado no agendamento.
+
+### Ainda sem modelo (planejado)
+Níveis e métricas (5B), planejamento por ocorrência e quadro (5C), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. A 4E mudará a restrição de duração para 15–120, de 15 em 15; o tratamento de dados acima de 120 min está a definir, e o histórico não deve ser reescrito.
