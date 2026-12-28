@@ -5,7 +5,7 @@ import { activeMakeup } from './cancellation'
 import { detectConflicts, type Conflict } from './conflicts'
 import { isValidKey, parseKey, type DateKey } from './dateKey'
 import { pendingOccurrences } from './lessonChange'
-import { overlapsPause } from './pauses'
+import { isArchivedFor, overlapsPause } from './pauses'
 import { isValidDuration, isValidTime } from './schedule'
 import { spDate } from './time'
 import type { Lesson, Student, Task } from './types'
@@ -19,7 +19,7 @@ export interface MakeupInput {
 
 /** Por que um cancelamento não pode (mais) ser resolvido. */
 export type ResolutionBlock = 'not_found' | 'not_cancelled' | 'not_original' | 'has_makeup' | 'already_lost'
-export type MakeupError = ResolutionBlock | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'past' | 'paused' | 'conflict'
+export type MakeupError = ResolutionBlock | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'past' | 'paused' | 'archived' | 'conflict'
 
 export type MakeupResult =
   | { ok: false; error: MakeupError; conflicts: Conflict[]; candidate?: Lesson }
@@ -81,7 +81,9 @@ export function planMakeup(
     durationMinutes: input.durationMinutes, kind: 'makeup', status: 'scheduled', priceCents: 0, makeupForId: originalId,
   }
   if (makeup.start.getTime() <= now.getTime()) return refuse('past', makeup)
-  if (overlapsPause(makeup, students.find((s) => s.id === original.studentId)?.pauses ?? [])) return refuse('paused', makeup)
+  const student = students.find((s) => s.id === original.studentId)
+  if (student && isArchivedFor(student, makeup)) return refuse('archived', makeup)
+  if (overlapsPause(makeup, student?.pauses ?? [])) return refuse('paused', makeup)
 
   // A professora é uma só: conflita com qualquer aluno. Entram as aulas existentes (também além dos 90 dias) e as
   // ocorrências das programações ainda não geradas em volta da data.

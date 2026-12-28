@@ -4,7 +4,7 @@
 import { dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, type Conflict } from './conflicts'
 import { pendingOccurrences } from './lessonChange'
-import { overlapsPause } from './pauses'
+import { blockedPeriods, isArchivedFor, overlapsPause } from './pauses'
 import { isEditableFuture, makeupOrigins } from './reconcile'
 import { generateOccurrences } from './schedule'
 import type { Lesson, Student, Task } from './types'
@@ -50,7 +50,7 @@ export function planAgendaRemoval(state: { lessons: readonly Lesson[]; tasks: re
   }
 }
 
-export type RestoreError = 'not_found' | 'not_removed' | 'paused' | 'not_in_schedule' | 'conflict'
+export type RestoreError = 'not_found' | 'not_removed' | 'archived' | 'paused' | 'not_in_schedule' | 'conflict'
 export type RestoreResult =
   | { ok: false; error: RestoreError; conflicts: Conflict[] }
   | { ok: true; lessons: Lesson[]; tasks: Task[]; lesson: Lesson }
@@ -68,11 +68,13 @@ export function planAgendaRestore(state: { lessons: readonly Lesson[]; tasks: re
   delete restored.agendaRemoval
   // Revalida a situação de agora: restaurar o que a pausa proíbe ou o que a reconciliação apagaria seria falso sucesso.
   const student = state.students.find((s) => s.id === restored.studentId)
+  if (student?.archive) return { ok: false, error: 'archived', conflicts: [] }
   if (student && restored.status === 'scheduled' && restored.start.getTime() > now.getTime()) {
+    if (isArchivedFor(student, restored)) return { ok: false, error: 'archived', conflicts: [] }
     if (overlapsPause(restored, student.pauses)) return { ok: false, error: 'paused', conflicts: [] }
     const key = dayKey(restored.start)
     if (isEditableFuture(restored, now, makeupOrigins(state.lessons))
-      && !generateOccurrences(student.id, student.schedule, { from: key, to: key }, student.pauses).some((o) => o.id === restored.id)) {
+      && !generateOccurrences(student.id, student.schedule, { from: key, to: key }, blockedPeriods(student)).some((o) => o.id === restored.id)) {
       return { ok: false, error: 'not_in_schedule', conflicts: [] }
     }
   }

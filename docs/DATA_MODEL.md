@@ -57,6 +57,8 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 12. FKs compostas com teacher_id impedem ligar dados de donos diferentes.
 
 ## Links
+**Arquivamento (4D):** `Student.archive {archivedAt, previousStatus}` presente enquanto arquivado (`status` não muda) e `Student.archivedPeriods [{from, to?}]`, períodos sem geração de aulas, além das pausas. No banco: `archived_at?`, `status_before_archive?` e os períodos em tabela própria, como as pausas.
+
 `students.meet_url` e `students.drive_url` são opcionais, individuais e validados como `https` (no app em `src/domain/links.ts`; no banco, por constraint `CHECK (url ~ '^https://')`). Não há link global em `teacher_settings`.
 
 ## Segurança

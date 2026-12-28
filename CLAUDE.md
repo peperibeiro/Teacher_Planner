@@ -17,11 +17,12 @@ Antes de qualquer etapa, ler `docs/`. Projeto: gestão de aulas de inglês EAD p
 - Regras de negócio em `src/domain/`, com testes.
 - Manter Vue. Nova dependência exige justificativa.
 - Listas da store com fonte única e visão derivada: `allLessons`, `allTasks` e `allNotifications` são graváveis (substituir a lista inteira); `lessons`, `tasks` e `notifications` são visões somente leitura. As telas leem as visões; recorrência e regras de ação recebem as listas completas.
+- Aluno arquivado (4D) tem `Student.archive` (o `status` não muda): não recebe agendamento nem recorrência. Geração de aulas usa `blockedPeriods` (pausas + períodos arquivados), nunca só `pauses`.
 - Aula removida da agenda (4A.4) fica em `allLessons` com `agendaRemoval` e **não** aparece em `lessons`: não é cancelamento nem falta, não bloqueia horário e a recorrência não a recria.
 - Chave secreta nunca no frontend; RLS em toda tabela; migrations versionadas, sem editar as já aplicadas.
 
 ## Regras que não podem quebrar
-Cancelada permanece no histórico; reposição não cobra de novo; tarefas não duplicam; preço da aula fica congelado (`Lesson.priceCents`; cálculos nunca usam o valor atual do aluno); cancelada protege aluno + data + início contra recriação; previsão não é dinheiro recebido; gráficos só com avaliações registradas; modelo DOCX original intocado.
+Cancelada permanece no histórico; reposição não cobra de novo; tarefas não duplicam; preço da aula fica congelado (`Lesson.priceCents`; cálculos nunca usam o valor atual do aluno); aula recorrente ou reposição cancelada protege aluno + data + início contra recriação; aula avulsa cancelada ou removida não reserva horário; previsão não é dinheiro recebido; gráficos só com avaliações registradas; modelo DOCX original intocado.
 
 ## Ao terminar
 1. Rodar typecheck, testes e build; relatar o resultado real, inclusive falhas.

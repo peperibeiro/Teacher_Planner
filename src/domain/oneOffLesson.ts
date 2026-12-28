@@ -4,7 +4,7 @@ import { dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, type Conflict } from './conflicts'
 import { isValidKey, parseKey, type DateKey } from './dateKey'
 import { pendingOccurrences } from './lessonChange'
-import { overlapsPause } from './pauses'
+import { isArchivedFor, overlapsPause } from './pauses'
 import { priceOn } from './price'
 import { isValidDuration, isValidTime } from './schedule'
 import { spDate } from './time'
@@ -18,7 +18,7 @@ export interface OneOffInput {
   durationMinutes: number
 }
 
-export type OneOffError = 'student_required' | 'inactive' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'past' | 'paused' | 'conflict'
+export type OneOffError = 'student_required' | 'archived' | 'inactive' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'past' | 'paused' | 'conflict'
 
 export type OneOffResult =
   | { ok: false; error: OneOffError; conflicts: Conflict[]; candidate?: Lesson }
@@ -38,6 +38,7 @@ export function planOneOffLesson(state: { lessons: readonly Lesson[]; students: 
   const refuse = (error: OneOffError, candidate?: Lesson, conflicts: Conflict[] = []): OneOffResult => ({ ok: false, error, candidate, conflicts })
   const student = students.find((s) => s.id === input.studentId)
   if (!student) return refuse('student_required')
+  if (student.archive) return refuse('archived')
   if (student.status !== 'active') return refuse('inactive')
   if (!isValidKey(input.date)) return refuse('invalid_date')
   if (!isValidTime(input.time)) return refuse('invalid_time')
@@ -50,6 +51,7 @@ export function planOneOffLesson(state: { lessons: readonly Lesson[]; students: 
     durationMinutes: input.durationMinutes, kind: 'normal', status: 'scheduled', priceCents: priceOn(student, input.date),
   }
   if (lesson.start.getTime() <= now.getTime()) return refuse('past', lesson)
+  if (isArchivedFor(student, lesson)) return refuse('archived', lesson)
   if (overlapsPause(lesson, student.pauses)) return refuse('paused', lesson)
 
   // Aulas existentes (de qualquer aluno, também além dos 90 dias) e ocorrências das programações ainda não geradas.

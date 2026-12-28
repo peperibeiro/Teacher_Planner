@@ -15,7 +15,7 @@ const props = defineProps<{ date: Date; studentId?: string | null }>()
 const emit = defineEmits<{ created: [start: Date] }>()
 const data = useDataStore()
 const c = useOneOffLesson()
-const students = computed(() => data.students.map((s) => ({
+const students = computed(() => data.students.filter((s) => !s.archive).map((s) => ({
   value: s.id, label: s.status === 'active' ? s.name : `${s.name} (pausado)`, disabled: s.status !== 'active',
 })))
 function submit() {

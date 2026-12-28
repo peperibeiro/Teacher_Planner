@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { CircleCheck, CirclePause, Pause, Pencil, Play, User } from '@lucide/vue'
+import { Archive, ArchiveRestore, CircleCheck, CirclePause, Pause, Pencil, Play, User } from '@lucide/vue'
 import { computed, useId } from 'vue'
 import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
+import { dayKey } from '@/domain/calendar'
 import { formatKeyBr, type DateKey } from '@/domain/dateKey'
 import { pendingPrice, priceOn } from '@/domain/price'
 import { formatCents } from '@/domain/money'
@@ -13,7 +14,7 @@ import type { Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 
 const props = defineProps<{ student: Student; today: DateKey }>()
-defineEmits<{ pause: [id: string]; resume: [id: string] }>()
+defineEmits<{ pause: [id: string]; resume: [id: string]; restore: [id: string] }>()
 const nameId = useId()
 const color = computed(() => colorOf(props.student.colorKey))
 const plan = computed(() => weeklyPlan(props.student, props.today))
@@ -31,7 +32,10 @@ const paused = computed(() => props.student.status === 'paused')
       </div>
     </div>
 
-    <BaseBadge class="status" :tone="paused ? 'neutral' : 'mint'">
+    <BaseBadge v-if="student.archive" class="status" tone="neutral">
+      <Archive :size="14" aria-hidden="true" />Arquivado em {{ formatKeyBr(dayKey(student.archive.archivedAt)) }}
+    </BaseBadge>
+    <BaseBadge v-else class="status" :tone="paused ? 'neutral' : 'mint'">
       <component :is="paused ? CirclePause : CircleCheck" :size="14" aria-hidden="true" />
       {{ paused ? 'Pausado' : 'Ativo' }}
     </BaseBadge>
@@ -55,13 +59,16 @@ const paused = computed(() => props.student.status === 'paused')
       <BaseButton variant="secondary" :to="{ name: 'student-detail', params: { id: student.id } }" :aria-label="`Abrir perfil de ${student.name}`">
         <User :size="18" aria-hidden="true" />Abrir perfil
       </BaseButton>
-      <BaseButton variant="ghost" :to="{ name: 'student-edit', params: { id: student.id } }" :aria-label="`Editar ${student.name}`">
+      <BaseButton v-if="student.archive" variant="ghost" :aria-label="`Restaurar ${student.name}`" @click="$emit('restore', student.id)">
+        <ArchiveRestore :size="18" aria-hidden="true" />Restaurar
+      </BaseButton>
+      <BaseButton v-if="!student.archive" variant="ghost" :to="{ name: 'student-edit', params: { id: student.id } }" :aria-label="`Editar ${student.name}`">
         <Pencil :size="18" aria-hidden="true" />Editar
       </BaseButton>
-      <BaseButton v-if="!paused" variant="ghost" :aria-label="`Pausar ${student.name}`" @click="$emit('pause', student.id)">
+      <BaseButton v-if="!student.archive && !paused" variant="ghost" :aria-label="`Pausar ${student.name}`" @click="$emit('pause', student.id)">
         <Pause :size="18" aria-hidden="true" />Pausar
       </BaseButton>
-      <BaseButton v-else variant="ghost" :aria-label="`Reativar ${student.name}`" @click="$emit('resume', student.id)">
+      <BaseButton v-else-if="!student.archive" variant="ghost" :aria-label="`Reativar ${student.name}`" @click="$emit('resume', student.id)">
         <Play :size="18" aria-hidden="true" />Reativar
       </BaseButton>
     </div>

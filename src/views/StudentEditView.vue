@@ -7,7 +7,11 @@ defineProps<{ id: string }>()
 
 <template>
   <StudentRoute :id="id" v-slot="{ student }">
-    <div class="page">
+    <p v-if="student.archive">
+      {{ student.name }} está arquivado. Restaure o aluno para editar.
+      <RouterLink class="page-link" :to="{ name: 'student-detail', params: { id: student.id } }">Voltar para o perfil</RouterLink>
+    </p>
+    <div v-else class="page">
       <header>
         <RouterLink class="page-link" :to="{ name: 'student-detail', params: { id: student.id } }">Voltar para o perfil</RouterLink>
         <h1>Editar {{ student.name }}</h1>

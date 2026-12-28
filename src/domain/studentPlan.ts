@@ -2,7 +2,7 @@ import { dayKey, indexLessonsByDay, type LessonIndex } from './calendar'
 import { detectConflicts, splitByConflict, type Conflict } from './conflicts'
 import { addDaysKey, isValidKey, maxKey, type DateKey } from './dateKey'
 import { farConflicts } from './horizon'
-import { overlapsPause } from './pauses'
+import { blockedPeriods, overlapsPause } from './pauses'
 import { changePrice, priceOn } from './price'
 import { applyPlan, heldInstants, HORIZON_DAYS, isEditableFuture, makeupOrigins, planReconcile, planReprice, type ReconcilePlan } from './reconcile'
 import { applyScheduleChange, generateOccurrences, openSlots, slotKey } from './schedule'
@@ -20,7 +20,7 @@ export interface PlanContext {
 export type ScheduleApply = { mode: 'from_now' } | { mode: 'from_date'; date: DateKey }
 
 /** Motivo pelo qual uma pausa ou reativação não pode ser feita agora. */
-export type PlanBlock = 'already_paused' | 'already_active' | 'before_return' | 'invalid_date' | 'lessons_in_pause'
+export type PlanBlock = 'already_paused' | 'already_active' | 'before_return' | 'invalid_date' | 'lessons_in_pause' | 'archived' | 'not_archived'
 
 export interface StudentPlan extends ReconcilePlan {
   student: Student
@@ -74,7 +74,7 @@ function knownFarConflicts(ctx: PlanContext, student: Student, removing: Readonl
     .filter((l) => l.status !== 'cancelled' && !l.agendaRemoval && !removing.has(l.id) && dayKey(l.start) >= limit)
     .flatMap((l) => {
       const key = dayKey(l.start)
-      const pending = generateOccurrences(student.id, student.schedule, { from: addDaysKey(key, -1), to: addDaysKey(key, 1) }, student.pauses)
+      const pending = generateOccurrences(student.id, student.schedule, { from: addDaysKey(key, -1), to: addDaysKey(key, 1) }, blockedPeriods(student))
         .filter((o) => dayKey(o.start) > limit && !ids.has(o.id) && !held.has(o.start.getTime()))
         .map((o): Lesson => ({ ...o, priceCents: priceOn(student, dayKey(o.start)) }))
       return detectConflicts(pending, indexLessonsByDay([l]))
@@ -107,6 +107,7 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
   // Um id que não existe é erro: nunca vira um cadastro novo em silêncio.
   const old = opts.id !== undefined ? findStudent(ctx, opts.id) : undefined
   const id = old?.id ?? nextStudentId(ctx.students)
+  if (old?.archive) return blockedPlan(old, 'archived', todayKey)
   const wanted = draft.slots.map((s) => ({ ...s }))
   const oldSlots = old ? openSlots(old.schedule) : []
   const sameSlots = !!old && oldSlots.length === wanted.length && [...oldSlots.map(slotKey)].sort().join() === [...wanted.map(slotKey)].sort().join()
@@ -125,7 +126,7 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
     priceHistory: priceChanged ? changePrice(old, draft.priceCents, priceDate) : old?.priceHistory,
     id, name: draft.name, level: draft.level, age: draft.age, objective: draft.objective, notes: draft.notes, colorKey: draft.colorKey,
     priceCents: draft.priceCents, meetUrl: draft.meetUrl, driveUrl: draft.driveUrl, absencePolicy: draft.absencePolicy,
-    status: old?.status ?? 'active', pauses: old?.pauses ?? [], schedule: { startDate: draft.startDate, endDate: draft.endDate, slots },
+    status: old?.status ?? 'active', pauses: old?.pauses ?? [], archivedPeriods: old?.archivedPeriods, schedule: { startDate: draft.startDate, endDate: draft.endDate, slots },
   }
   // A data escolhida vale para os horários. Se o período também mudou, as aulas são revistas desde hoje; senão,
   // as anteriores a essa data ficariam fora do novo período. A vigência dos horários preserva o que valia antes.
@@ -159,6 +160,7 @@ export function planPause(ctx: PlanContext, id: string, fromKey: DateKey, opts: 
   const old = findStudent(ctx, id)
   if (!isValidKey(fromKey)) return blockedPlan(old, 'invalid_date', dayKey(ctx.now))
   const from = maxKey(fromKey, dayKey(ctx.now))
+  if (old.archive) return blockedPlan(old, 'archived', from)
   if (old.status === 'paused') return blockedPlan(old, 'already_paused', from)
   const returnsOn = scheduledReturn(old, dayKey(ctx.now))
   if (returnsOn && from < returnsOn) return blockedPlan(old, 'before_return', from)
@@ -180,12 +182,33 @@ export function planResume(ctx: PlanContext, id: string, returnKey: DateKey): St
   const old = findStudent(ctx, id)
   if (!isValidKey(returnKey)) return blockedPlan(old, 'invalid_date', dayKey(ctx.now))
   const back = maxKey(returnKey, dayKey(ctx.now))
+  if (old.archive) return blockedPlan(old, 'archived', back)
   if (old.status === 'active') return blockedPlan(old, 'already_active', back)
   const pauses = old.pauses.flatMap((p) => {
     if (p.to !== undefined) return [p]
     return p.from >= back ? [] : [{ from: p.from, to: addDaysKey(back, -1) }]
   })
   const student: Student = { ...old, status: 'active', pauses }
+  const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom: back })
+  return withConflicts(ctx, student, plan, { isNew: false, scheduleChanged: false, effectiveFrom: back })
+}
+
+/**
+ * Restaura um arquivado com a situação que tinha (ativo ou pausado; pausas preservadas). A recorrência volta a partir
+ * de `returnKey`. As aulas retiradas no arquivamento continuam removidas e seguram os seus horários; nada é retroativo.
+ */
+export function planRestoreStudent(ctx: PlanContext, id: string, returnKey: DateKey): StudentPlan {
+  const old = findStudent(ctx, id)
+  const today = dayKey(ctx.now)
+  if (!old.archive) return blockedPlan(old, 'not_archived', today)
+  if (!isValidKey(returnKey)) return blockedPlan(old, 'invalid_date', today)
+  const status = old.archive.previousStatus
+  // Quem estava pausado volta já: quem decide quando as aulas voltam é a pausa.
+  const back = status === 'paused' ? today : maxKey(returnKey, today)
+  const eve = addDaysKey(back, -1)
+  const archivedPeriods = (old.archivedPeriods ?? []).flatMap((p) => (p.from >= back ? [] : [{ from: p.from, to: p.to !== undefined && p.to < eve ? p.to : eve }]))
+  const student: Student = { ...old, status, archivedPeriods }
+  delete student.archive
   const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom: back })
   return withConflicts(ctx, student, plan, { isNew: false, scheduleChanged: false, effectiveFrom: back })
 }

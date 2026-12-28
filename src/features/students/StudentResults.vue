@@ -7,13 +7,21 @@ import type { DateKey } from '@/domain/dateKey'
 import type { Student } from '@/domain/types'
 import StudentCard from './StudentCard.vue'
 
-/** `students` é o resultado filtrado; `total` é o número de alunos cadastrados. */
-defineProps<{ students: readonly Student[]; total: number; today: DateKey }>()
-defineEmits<{ clear: []; pause: [id: string]; resume: [id: string] }>()
+/** `students` é o resultado filtrado; `total` é o número de alunos da visão (cadastrados, ou arquivados). */
+defineProps<{ students: readonly Student[]; total: number; today: DateKey; archived?: boolean; hasArchived?: boolean }>()
+defineEmits<{ clear: []; pause: [id: string]; resume: [id: string]; restore: [id: string] }>()
 </script>
 
 <template>
-  <BaseCard v-if="total === 0">
+  <BaseCard v-if="total === 0 && archived">
+    <EmptyState title="Nenhum aluno arquivado" text="Alunos arquivados aparecem aqui, com o histórico." />
+  </BaseCard>
+  <BaseCard v-else-if="total === 0 && hasArchived">
+    <EmptyState title="Nenhum aluno ativo ou pausado" text="Os demais estão em Situação: Arquivados.">
+      <BaseButton :to="{ name: 'student-create' }">Cadastrar aluno</BaseButton>
+    </EmptyState>
+  </BaseCard>
+  <BaseCard v-else-if="total === 0">
     <EmptyState title="Cadastre seu primeiro aluno" text="Nível, cor, valor por aula e dias de estudo ficam reunidos no perfil.">
       <BaseButton :to="{ name: 'student-create' }">Cadastrar primeiro aluno</BaseButton>
     </EmptyState>
@@ -28,7 +36,7 @@ defineEmits<{ clear: []; pause: [id: string]; resume: [id: string] }>()
       </EmptyState>
     </BaseCard>
     <ul v-else class="grid">
-      <li v-for="s in students" :key="s.id"><StudentCard :student="s" :today="today" @pause="$emit('pause', $event)" @resume="$emit('resume', $event)" /></li>
+      <li v-for="s in students" :key="s.id"><StudentCard :student="s" :today="today" @pause="$emit('pause', $event)" @resume="$emit('resume', $event)" @restore="$emit('restore', $event)" /></li>
     </ul>
   </template>
 </template>

@@ -26,6 +26,8 @@ export function undoRemoval(lessonId: string): boolean {
       tone: 'error',
       message: `Não foi possível desfazer: ${c.date}, ${c.candidate.range}, conflita com ${c.other.name} (${c.other.range}). A aula continua removida da agenda.`,
     })
+  } else if (result.error === 'archived') {
+    toast.show({ tone: 'error', message: 'Não foi possível desfazer: o aluno está arquivado ou ainda não retornou nessa data. A aula continua removida da agenda.' })
   } else if (result.error === 'paused') {
     toast.show({ tone: 'error', message: 'Não foi possível desfazer: o aluno está em pausa nessa data. A aula continua removida da agenda.' })
   } else if (result.error === 'not_in_schedule') {

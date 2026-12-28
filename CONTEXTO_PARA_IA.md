@@ -7,9 +7,9 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 **Teacher Planner** é uma aplicação web para uma professora de inglês (Livia) que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
 
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
-- Branch de trabalho: `etapa-04-05-4c` (criada de `86b2dc8`; anterior: `etapa-04-05-desenvolvimento`) (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
+- Branch de trabalho: `etapa-04-05-4d` (anterior: `etapa-04-05-4c` (criada de `86b2dc8`; anterior: `etapa-04-05-desenvolvimento`) (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: **4C implementado e corrigido (4C.1, seção 6.10)**; **4C.2 (seção 6.11)** sobre `2f8bb6c`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
+- Último estado: **4D implementado (seção 6.12), com validação incompleta**, branch `etapa-04-05-4d` sobre `5553b0d`. Antes: **4C implementado e corrigido (4C.1, seção 6.10)**; **4C.2 (seção 6.11)** sobre `2f8bb6c`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -78,7 +78,7 @@ Antes de modificar:
 - Etapa 1 — estrutura inicial e interface: concluída.
 - Etapa 2 — calendário, tarefas e notificações: concluída.
 - Etapa 3 — gestão de alunos: concluída (em `main`, `v0.3.0-alpha.1`).
-- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A e 4B concluídos; 4C implementado e testado, aguardando revisão; **4D é o próximo bloco**, não iniciado).
+- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A e 4B concluídos; 4C implementado e testado, aguardando revisão; 4D implementado, ver 6.12; **5A é o próximo bloco**, não iniciado).
 - Etapa 5 — relatórios, análises e financeiro: não iniciada.
 - Etapa 6 — Supabase e persistência: não iniciada.
 - Etapa 7 — documentos DOCX: não iniciada.
@@ -303,3 +303,8 @@ Substitui o que a 6.10 diz sobre `silentlyHolds`, avulsa cancelada ou removida e
 - **Atenção:** a frase do `CLAUDE.md` "cancelada protege aluno + data + início" não vale para avulsas (decisão em `docs/DECISIONS.md`).
 - **Validação:** testes de `integration`, `domain`, `calendar`, `students`, `tasks` e `stores` (786, em São Paulo), lint, typecheck e build sem erros. Sem conferência visual nesta correção; a suíte completa não foi repetida.
 
+## 6.12. Bloco 4D (27/12/2026): arquivar e restaurar alunos
+- Regras: `domain/archive.ts` (`planArchive`) e `planRestoreStudent` em `domain/studentPlan.ts`; `blockedPeriods`/`isArchivedFor` em `domain/pauses.ts`. Store: `previewArchive`, `archiveStudent`, `previewRestoreStudent`, `restoreStudent`. UI: `features/students/{StudentArchiveDrawer.vue,useArchiveDialog.ts}`, perfil, cartão e filtro "Arquivados". Testes: `src/integration/arquivamento4d.test.ts`.
+- Aulas retiradas ao arquivar continuam removidas (seguram o horário): logo após restaurar, essas datas ficam vazias. Não há tela para recuperá-las. Para revisão.
+- **Validação incompleta:** sem rede nem dependências, **não foram executados Vitest, ESLint, `vue-tsc`, build nem conferência visual**. Feito: `tsc` estrito em `src/domain` (tipos de `date-fns` substituídos) e os testes sem DOM com `bun test` e substitutos mínimos de Vue, Pinia e date-fns: 17/17 novos passaram; 729 passaram e 90 falharam no total, com o mesmo conjunto de falhas da base `5553b0d` (limites dos substitutos). Os `.vue` não foram compilados.
+- **Antes de integrar:** `npm ci && npm run lint && npm run typecheck && npm test && npm run build` e conferir arquivar/restaurar em 1440 e 375 px.

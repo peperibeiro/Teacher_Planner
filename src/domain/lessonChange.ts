@@ -3,7 +3,7 @@
 import { clock, dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, endMs, type Conflict } from './conflicts'
 import { isOneOff } from './oneOff'
-import { overlapsPause } from './pauses'
+import { blockedPeriods, isArchivedFor, overlapsPause } from './pauses'
 import { addDaysKey, isValidKey, parseKey, type DateKey } from './dateKey'
 import { priceOn } from './price'
 import { heldInstants } from './reconcile'
@@ -22,7 +22,7 @@ export interface LessonChangeInput {
 }
 
 export type LessonChangeError =
-  | 'not_found' | 'cancelled' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'unchanged' | 'not_ended' | 'past' | 'paused' | 'conflict' | 'confirmation_required'
+  | 'not_found' | 'cancelled' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'unchanged' | 'not_ended' | 'past' | 'paused' | 'archived' | 'conflict' | 'confirmation_required'
 
 export type LessonChangeResult =
   | { ok: false; error: LessonChangeError; conflicts: Conflict[]; candidate?: Lesson }
@@ -45,7 +45,7 @@ export function pendingOccurrences(students: readonly Student[], lessons: readon
     const held = new Set(lessons.filter((l) => l.studentId === s.id && l.id !== changed?.id).flatMap(heldInstants))
     // O horário de origem da própria aula continua ocupado por ela: ali não nasce outra.
     if (changed && changed.studentId === s.id && changed.ruleId !== undefined && changed.origin) held.add(changed.origin.start.getTime())
-    return generateOccurrences(s.id, s.schedule, { from: addDaysKey(date, -1), to: addDaysKey(date, 1) }, s.pauses)
+    return generateOccurrences(s.id, s.schedule, { from: addDaysKey(date, -1), to: addDaysKey(date, 1) }, blockedPeriods(s))
       .filter((o) => !ids.has(o.id) && o.start.getTime() > now.getTime() && !held.has(o.start.getTime()))
       .map((o): Lesson => ({ ...o, priceCents: priceOn(s, dayKey(o.start)) }))
   })
@@ -80,7 +80,9 @@ export function planLessonChange(
 
   // Aula agendada não ganha um início que já passou. Mudar só a duração de uma aula passada continua permitido.
   if (target.status === 'scheduled' && start.getTime() !== target.start.getTime() && start.getTime() <= now.getTime()) return refuse('past', candidate)
-  const pauses = students.find((s) => s.id === target.studentId)?.pauses ?? []
+  const student = students.find((s) => s.id === target.studentId)
+  if (target.status === 'scheduled' && start.getTime() > now.getTime() && student && isArchivedFor(student, candidate)) return refuse('archived', candidate)
+  const pauses = student?.pauses ?? []
   if (target.status === 'scheduled' && start.getTime() > now.getTime() && overlapsPause(candidate, pauses)) return refuse('paused', candidate)
 
   const next = lessons.map((l) => (l === target ? candidate : l))

@@ -81,6 +81,8 @@ Bloco 4C (aula avulsa): cadastrada na tela Calendário ou no perfil do aluno (al
 
 Bloco 4C (duplo clique no calendário mensal): com uma aula visível no dia, abre os detalhes; com nenhuma ou várias, leva à lista do dia. O clique simples só seleciona. No celular um toque basta para selecionar o dia; a lista e os detalhes não dependem de duplo toque.
 
+Bloco 4D (arquivamento): o perfil oferece **Arquivar**, com confirmação. Ficam registradas a data e a situação anterior (ativo ou pausado). O arquivado sai da lista padrão e do seletor de aula avulsa, é consultado em Situação: Arquivados (com busca) e mantém perfil, histórico, valores, links, aulas, tarefas e notificações. Não recebe aula avulsa, reposição, recorrência, pausa, reativação nem edição. Aulas regulares futuras não alteradas e sem relatório só são retiradas pela opção (desmarcada por padrão), usando a remoção de agenda; sem ela, bloqueiam. Reposição, avulsa, aula alterada e com relatório sempre bloqueiam. **Restaurar** pede confirmação, devolve a situação anterior, mantém pausas e não recupera aulas retiradas nem gera retroativas. Ativo escolhe a data de retorno (padrão hoje). Conflito bloqueia e mostra data e horário. As datas retiradas continuam vazias; a recorrência aparece nas datas que ainda não tinham aula.
+
 ### 3.4 Cancelamento e reposição
 1. Cancelar, informando motivo. A original fica no histórico.
 2. Surge a tarefa "Remarcar ou marcar como perdida".

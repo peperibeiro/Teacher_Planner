@@ -25,7 +25,7 @@ export function useStatusDialog(getMode: () => StatusAction, getId: () => string
   watch(today, (now, previous) => { if (date.value === previous) date.value = now })
 
   /** Pausar só vale para quem está ativo; reativar, para quem está pausado. */
-  const available = computed(() => !!student.value && student.value.status === (getMode() === 'pause' ? 'active' : 'paused'))
+  const available = computed(() => !!student.value && !student.value.archive && student.value.status === (getMode() === 'pause' ? 'active' : 'paused'))
   const timing = computed(() => (student.value ? pauseTiming(student.value, today.value) : 'none'))
   /** Pausa que ainda não começou: reativar apenas a cancela, então a data de retorno é sempre hoje. */
   const dateLocked = computed(() => getMode() === 'resume' && timing.value === 'scheduled')

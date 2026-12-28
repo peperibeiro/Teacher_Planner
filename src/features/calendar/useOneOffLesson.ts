@@ -15,11 +15,12 @@ const messages: Record<OneOffError, string> = {
   invalid_time: 'Informe um horário válido.',
   invalid_duration: 'A duração deve ser múltipla de 30 minutos, de 30 a 480.',
   past: 'A aula precisa começar depois de agora.',
+  archived: 'O aluno está arquivado ou ainda não retornou nesse período. Nenhuma aula pode ser marcada nele.',
   paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',
   conflict: 'Este horário conflita com outra aula. Nada foi salvo.',
 }
 /** Impedimentos mostrados enquanto se preenche; os demais só depois de tentar confirmar. */
-const LIVE: readonly OneOffError[] = ['inactive', 'past', 'paused', 'conflict']
+const LIVE: readonly OneOffError[] = ['inactive', 'past', 'archived', 'paused', 'conflict']
 
 /** Estado do cadastro de uma aula avulsa. */
 export function useOneOffLesson() {

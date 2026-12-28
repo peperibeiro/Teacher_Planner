@@ -31,6 +31,12 @@ export interface PauseInterval { from: string; to?: string }
 /** Valor por aula em vigor a partir de `from` (até a entrada seguinte). */
 export interface PricePeriod { from: string; priceCents: number }
 
+/** Aluno arquivado (Etapa 4D). `Student.status` não muda enquanto arquivado. */
+export interface StudentArchive {
+  archivedAt: Date
+  previousStatus: StudentStatus
+}
+
 export interface Student {
   id: string
   name: string
@@ -51,6 +57,10 @@ export interface Student {
   schedule: Schedule
   /** Períodos de pausa; nenhuma aula é gerada dentro deles. */
   pauses: PauseInterval[]
+  /** Presente enquanto o aluno está arquivado. */
+  archive?: StudentArchive
+  /** Períodos em que esteve arquivado: como nas pausas, nada é gerado neles. O aberto é o arquivamento atual. */
+  archivedPeriods?: PauseInterval[]
   absencePolicy: AbsencePolicy
   /** Link individual do Google Meet (https). Cadastrado por aluno, nunca global. */
   meetUrl?: string

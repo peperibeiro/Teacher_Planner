@@ -14,11 +14,12 @@ const messages: Record<MakeupError, string> = {
   invalid_time: 'Informe um horário válido.',
   invalid_duration: 'A duração deve ser múltipla de 30 minutos, de 30 a 480.',
   past: 'A reposição precisa começar depois de agora.',
+  archived: 'O aluno está arquivado ou ainda não retornou nesse período. Nenhuma aula pode ser marcada nele.',
   paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',
   conflict: 'Este horário conflita com outra aula. Nada foi salvo.',
 }
 /** Impedimentos mostrados enquanto se preenche; os de campo só depois de tentar confirmar. */
-const LIVE: readonly MakeupError[] = ['past', 'paused', 'conflict']
+const LIVE: readonly MakeupError[] = ['past', 'archived', 'paused', 'conflict']
 
 /** Estado da resolução de um cancelamento: escolher, remarcar ou confirmar a perda. */
 export function useCancellationResolution(originalId: () => string) {

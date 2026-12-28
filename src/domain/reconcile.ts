@@ -1,6 +1,7 @@
 import { dayKey } from './calendar'
 import { addDaysKey, maxKey, type DateKey } from './dateKey'
 import { isOneOff } from './oneOff'
+import { blockedPeriods } from './pauses'
 import { priceOn } from './price'
 import { generateOccurrences } from './schedule'
 import type { Lesson, Student } from './types'
@@ -56,7 +57,7 @@ export function planReconcile(input: { student: Student; lessons: readonly Lesso
   const origins = makeupOrigins(lessons)
   const editable = mine.filter((l) => dayKey(l.start) >= from && isEditableFuture(l, now, origins))
   const to = editable.reduce((m, l) => maxKey(m, dayKey(l.start)), addDaysKey(todayKey, HORIZON_DAYS))
-  const desired: Lesson[] = generateOccurrences(student.id, student.schedule, { from, to }, student.pauses)
+  const desired: Lesson[] = generateOccurrences(student.id, student.schedule, { from, to }, blockedPeriods(student))
     .filter((l) => l.start.getTime() > now.getTime())
     .map((l) => ({ ...l, priceCents: priceOn(student, dayKey(l.start)) }))
   const desiredIds = new Set(desired.map((l) => l.id))

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import { planArchive, type ArchiveResult } from '@/domain/archive'
 import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type RemovalBlock, type RemovalResult, type RestoreResult } from '@/domain/agendaRemoval'
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
@@ -12,7 +13,7 @@ import type { Conflict } from '@/domain/conflicts'
 import { planHorizon } from '@/domain/horizon'
 import { dayKey } from '@/domain/calendar'
 import { applyOutcome, type LessonOutcome } from '@/domain/lessonOutcome'
-import { activeIndexOf, applyStudentPlan, planPause, planResume, planSaveStudent, type PauseOptions, type PlanContext, type ScheduleApply, type StudentPlan } from '@/domain/studentPlan'
+import { activeIndexOf, applyStudentPlan, planPause, planRestoreStudent, planResume, planSaveStudent, type PauseOptions, type PlanContext, type ScheduleApply, type StudentPlan } from '@/domain/studentPlan'
 import type { StudentDraft } from '@/domain/studentValidation'
 import type { DateKey } from '@/domain/dateKey'
 import { nowSP } from '@/domain/time'
@@ -99,6 +100,31 @@ export const useDataStore = defineStore('data', () => {
   function resumeStudent(id: string, back: DateKey): StudentPlan {
     refreshNow()
     const plan = planResume(planContext(), id, back)
+    if (plan.ok) commit(plan)
+    return plan
+  }
+
+  const archiveState = () => ({ students: students.value, lessons: allLessons.value, tasks: allTasks.value })
+  /** Prévia sem efeitos do arquivamento. */
+  const previewArchive = (id: string, opts: PauseOptions = {}): ArchiveResult => {
+    void now.value
+    return planArchive(archiveState(), id, opts, nowSP())
+  }
+  /** Arquiva o aluno. Recusado, nada muda. */
+  function archiveStudent(id: string, opts: PauseOptions = {}): ArchiveResult {
+    refreshNow()
+    const result = planArchive(archiveState(), id, opts, nowSP())
+    if (!result.ok) return result
+    students.value = result.students
+    allLessons.value = result.lessons
+    allTasks.value = result.tasks
+    extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
+    return result
+  }
+  const previewRestoreStudent = (id: string, back: DateKey) => planRestoreStudent(planContext(), id, back)
+  function restoreStudent(id: string, back: DateKey): StudentPlan {
+    refreshNow()
+    const plan = planRestoreStudent(planContext(), id, back)
     if (plan.ok) commit(plan)
     return plan
   }
@@ -261,5 +287,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

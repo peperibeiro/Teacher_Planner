@@ -113,3 +113,6 @@
 | 2026-12-27 | Programação que sobrepõe uma avulsa ativa, inclusive no mesmo início, é bloqueada; a ocorrência regular não é mais omitida em silêncio | Pedido do 4C.1. Avulsa cancelada ou removida continua protegendo o instante, como as demais aulas |
 | 2026-12-27 | Avulsa cancelada ou removida não segura o horário contra a programação. Substitui a parte final da decisão do 4C.1; a proteção de aluno + data + início continua para aulas recorrentes e reposições | Pedido do 4C.2 |
 | 2026-12-27 | Ocorrência deslocada e ativa não omite em silêncio a aula regular no novo horário (há conflito); a origem continua sem ser recriada (D1 mantida) | Pedido do 4C.2 |
+| 2026-12-27 | Arquivamento é um campo próprio (`Student.archive`), sem mudar `status`; o período arquivado bloqueia a geração como uma pausa | 4D: preservar a situação anterior e impedir aulas retroativas sem misturar com o histórico de pausas |
+| 2026-12-27 | Aulas retiradas ao arquivar usam a remoção de agenda e não voltam; os seus horários não são recriados, então um aluno restaurado logo depois fica sem aulas nas datas retiradas | Pedido do 4D. **Para revisão da responsável** |
+| 2026-12-27 | Data de retorno escolhida na restauração de aluno ativo (padrão hoje); pausado restaura na hora e a pausa decide | Mesmo padrão da reativação |

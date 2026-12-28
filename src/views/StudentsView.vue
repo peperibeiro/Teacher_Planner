@@ -7,6 +7,7 @@ import BaseSelect from '@/components/BaseSelect.vue'
 import DataState from '@/components/DataState.vue'
 import { dayKey } from '@/domain/calendar'
 import { listStudents, type NameOrder, type StatusFilter } from '@/domain/studentList'
+import StudentArchiveDrawer from '@/features/students/StudentArchiveDrawer.vue'
 import StudentResults from '@/features/students/StudentResults.vue'
 import StudentStatusDrawer from '@/features/students/StudentStatusDrawer.vue'
 import type { StatusAction } from '@/domain/studentStatus'
@@ -18,10 +19,13 @@ onMounted(() => { if (data.status === 'idle') data.load() })
 const query = ref('')
 const status = ref<StatusFilter>('all')
 const order = ref<NameOrder>('asc')
-const statusOptions = [{ value: 'all', label: 'Todos' }, { value: 'active', label: 'Ativos' }, { value: 'paused', label: 'Pausados' }]
+const statusOptions = [{ value: 'all', label: 'Todos' }, { value: 'active', label: 'Ativos' }, { value: 'paused', label: 'Pausados' }, { value: 'archived', label: 'Arquivados' }]
 const orderOptions = [{ value: 'asc', label: 'Nome A–Z' }, { value: 'desc', label: 'Nome Z–A' }]
 
 const shown = computed(() => listStudents(data.students, { query: query.value, status: status.value, order: order.value }))
+const archivedView = computed(() => status.value === 'archived')
+const total = computed(() => data.students.filter((s) => !!s.archive === archivedView.value).length)
+const restoring = ref<string | null>(null)
 const today = computed(() => dayKey(data.now))
 // Pausa e reativação: o diálogo abre para um aluno por vez; a confirmação volta como mensagem na lista.
 const dialog = ref<{ mode: StatusAction; id: string } | null>(null)
@@ -29,6 +33,7 @@ const notice = ref('')
 function onDone(message: string) {
   notice.value = message
   dialog.value = null
+  restoring.value = null
 }
 function clear() {
   query.value = ''
@@ -53,9 +58,10 @@ function clear() {
         <BaseSelect v-model="status" label="Situação" :options="statusOptions" />
         <BaseSelect v-model="order" label="Ordenação" :options="orderOptions" />
       </div>
-      <StudentResults :students="shown" :total="data.students.length" :today="today" @clear="clear" @pause="dialog = { mode: 'pause', id: $event }" @resume="dialog = { mode: 'resume', id: $event }" />
+      <StudentResults :students="shown" :total="total" :archived="archivedView" :has-archived="data.students.some((s) => !!s.archive)" :today="today" @clear="clear" @pause="dialog = { mode: 'pause', id: $event }" @resume="dialog = { mode: 'resume', id: $event }" @restore="restoring = $event" />
     </DataState>
     <StudentStatusDrawer :mode="dialog?.mode ?? 'pause'" :student-id="dialog?.id ?? null" @close="dialog = null" @done="onDone" />
+    <StudentArchiveDrawer mode="restore" :student-id="restoring" @close="restoring = null" @done="onDone" />
   </div>
 </template>
 
