@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { FolderOpen, Video } from '@lucide/vue'
+import { FolderOpen, Link2, Video } from '@lucide/vue'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { computed } from 'vue'
 import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
-import BaseButton from '@/components/BaseButton.vue'
+import ActionRow from '@/components/ActionRow.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
 import { linkEditTarget } from '@/app/linkTarget'
 import { safeLink } from '@/domain/links'
@@ -52,16 +52,16 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
       <LessonCancelActions :key="`cancel-${lesson.id}`" :lesson="lesson" />
 
       <div class="actions">
-        <BaseButton v-if="meet" :href="meet"><Video :size="18" aria-hidden="true" />Acessar aula (Google Meet)</BaseButton>
+        <ActionRow v-if="meet" :icon="Video" :href="meet">Acessar aula (Google Meet)</ActionRow>
         <p v-else class="muted small">
           Link do Google Meet não cadastrado para este aluno.
-          <RouterLink class="page-link" :to="linkEditTarget(student.id, 'meet')">Cadastrar link<span class="sr-only"> do Google Meet</span></RouterLink>
         </p>
-        <BaseButton v-if="drive" variant="secondary" :href="drive"><FolderOpen :size="18" aria-hidden="true" />Abrir materiais (Google Drive)</BaseButton>
+        <ActionRow v-if="!meet" :icon="Link2" :to="linkEditTarget(student.id, 'meet')">Cadastrar link<span class="sr-only"> do Google Meet</span></ActionRow>
+        <ActionRow v-if="drive" :icon="FolderOpen" :href="drive">Abrir materiais (Google Drive)</ActionRow>
         <p v-else class="muted small">
           Pasta do Google Drive não cadastrada para este aluno.
-          <RouterLink class="page-link" :to="linkEditTarget(student.id, 'drive')">Cadastrar link<span class="sr-only"> do Google Drive</span></RouterLink>
         </p>
+        <ActionRow v-if="!drive" :icon="Link2" :to="linkEditTarget(student.id, 'drive')">Cadastrar link<span class="sr-only"> do Google Drive</span></ActionRow>
       </div>
       <p class="muted small">Plano de aula e avaliação serão acessados aqui nas próximas etapas.</p>
       <LessonRemoveActions :key="`remove-${lesson.id}`" :lesson="lesson" />
@@ -70,12 +70,12 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
 </template>
 
 <style scoped>
-.detail { display: grid; gap: var(--space-5); }
+.detail { display: grid; gap: var(--space-4); }
 .who { display: flex; align-items: center; gap: var(--space-3); }
 .facts { display: grid; gap: var(--space-3); margin: 0; }
 .facts dt { font-size: 13px; color: var(--text-muted); }
 .facts dd { margin: 0; font-weight: 600; }
 .cap::first-letter { text-transform: uppercase; }
 .tags { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-1) !important; }
-.actions { display: grid; gap: var(--space-3); justify-items: start; }
+.actions { display: grid; gap: var(--space-2); justify-items: start; }
 </style>

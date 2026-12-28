@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
+import { CircleCheck, Pencil, UserX, X } from '@lucide/vue'
+import ActionRow from '@/components/ActionRow.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import { lessonEnd } from '@/domain/calendar'
 import type { LessonOutcome } from '@/domain/lessonOutcome'
@@ -16,6 +18,8 @@ const actionLabel: Record<LessonOutcome, string> = {
   student_absence: 'Registrar falta do aluno',
   teacher_absence: 'Registrar falta da professora',
 }
+
+const actionIcon = { completed: CircleCheck, student_absence: UserX, teacher_absence: UserX }
 
 // O botão acionado some da tela: o foco vai para a seção, para não se perder.
 const box = ref<HTMLElement | null>(null)
@@ -41,10 +45,10 @@ async function run(action: () => void) {
     </div>
 
     <template v-else-if="o.options.value.length">
-      <BaseButton v-if="o.correction.value && !o.correcting.value" variant="ghost" @click="run(o.startCorrection)">Corrigir resultado</BaseButton>
-      <div v-else class="buttons">
-        <BaseButton v-for="s in o.options.value" :key="s" :variant="s === 'completed' ? 'primary' : 'secondary'" @click="run(() => o.choose(s))">{{ actionLabel[s] }}</BaseButton>
-        <BaseButton v-if="o.correcting.value" variant="ghost" @click="run(o.cancel)">Cancelar correção</BaseButton>
+      <ActionRow v-if="o.correction.value && !o.correcting.value" :icon="Pencil" @click="run(o.startCorrection)">Corrigir resultado</ActionRow>
+      <div v-else class="rows">
+        <ActionRow v-for="s in o.options.value" :key="s" :icon="actionIcon[s]" @click="run(() => o.choose(s))">{{ actionLabel[s] }}</ActionRow>
+        <ActionRow v-if="o.correcting.value" :icon="X" @click="run(o.cancel)">Cancelar correção</ActionRow>
       </div>
     </template>
 
@@ -56,6 +60,7 @@ async function run(action: () => void) {
 .outcome { display: grid; gap: var(--space-3); justify-items: start; }
 .outcome:focus { outline: none; }
 .confirm { display: grid; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--lavender); justify-self: stretch; }
+.rows { display: grid; gap: var(--space-2); justify-self: stretch; }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 p { margin: 0; }
 .feedback:not(:empty) { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-muted); font-weight: 600; justify-self: stretch; }

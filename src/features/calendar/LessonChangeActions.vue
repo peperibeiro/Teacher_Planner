@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
+import { CalendarClock } from '@lucide/vue'
+import ActionRow from '@/components/ActionRow.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
@@ -28,9 +30,9 @@ async function run(action: () => void) {
       Alterada individualmente. Origem: {{ summary(lesson.origin) }}.
     </p>
 
-    <BaseButton v-if="c.available.value && !c.open.value" variant="ghost" @click="run(c.start)">
+    <ActionRow v-if="c.available.value && !c.open.value" :icon="CalendarClock" @click="run(c.start)">
       {{ c.correction.value ? 'Corrigir data e horário' : 'Alterar data e horário' }}
-    </BaseButton>
+    </ActionRow>
 
     <form v-else-if="c.available.value" class="form" novalidate @submit.prevent="run(c.submit)">
       <p v-if="c.correction.value">

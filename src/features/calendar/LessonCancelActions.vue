@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import { CircleX } from '@lucide/vue'
+import ActionRow from '@/components/ActionRow.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
 import BaseTextarea from '@/components/BaseTextarea.vue'
@@ -47,7 +49,7 @@ async function run(action: () => void) {
       <template v-if="original.resolution">Resolução da original: {{ resolutionLabel[original.resolution] }}.</template>
     </p>
 
-    <BaseButton v-if="c.available.value && !c.open.value" variant="ghost" @click="run(c.start)">Cancelar aula</BaseButton>
+    <ActionRow v-if="c.available.value && !c.open.value" :icon="CircleX" danger @click="run(c.start)">Cancelar aula</ActionRow>
 
     <form v-else-if="c.available.value" class="form" novalidate @submit.prevent="run(c.submit)">
       <p v-if="c.correction.value">
