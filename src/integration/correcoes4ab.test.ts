@@ -230,11 +230,37 @@ describe('D2: nenhuma aula durante a pausa', () => {
     expect(data.lessons.some((l) => l.studentId === 'maria' && dayKey(l.start) === '2027-01-04')).toBe(false)
   })
 
+  it.each<[string, Partial<Lesson>]>([
+    ['reposição', { ruleId: undefined, kind: 'makeup', makeupForId: 'o' }],
+    ['alterada individualmente', { ruleId: 'slot-1', origin: { start: spDate(2027, 0, 4, 9, 0), durationMinutes: 60 } }],
+    ['avulsa (sem regra)', { ruleId: undefined }],
+    ['com relatório', { ruleId: 'slot-1', hasReport: true }],
+  ])('pedir para retirar as regulares não retira aula %s', async (_, over) => {
+    const data = await setup()
+    add(data, lessonAt('ind', 'maria', spDate(2027, 0, 5, 15, 0), over))
+    const before = snapshot(data)
+    const plan = data.pauseStudent('maria', '2027-01-04', withdraw)
+    expect(plan).toMatchObject({ ok: false, blocked: 'lessons_in_pause', toRemove: [] })
+    expect(plan.pauseLessons!.map((l) => l.id)).toEqual(['ind'])
+    unchanged(data, before)
+  })
+
+  it('as retiradas não voltam dentro do período pausado; a geração recomeça no retorno', async () => {
+    const data = await setup()
+    expect(data.pauseStudent('maria', '2026-12-28', withdraw).ok).toBe(true)
+    data.resumeStudent('maria', '2027-01-11')
+    const days = data.lessons.filter((l) => l.studentId === 'maria').map((l) => dayKey(l.start))
+    expect(days.filter((d) => d >= '2026-12-28' && d < '2027-01-11')).toEqual([])
+    expect(days).toContain('2027-01-11')
+  })
+
   it('o painel lista as aulas e só confirma com a escolha explícita', async () => {
     const data = await setup()
     const context: { teleports?: Record<string, string> } = {}
     await renderToString(createSSRApp({ render: () => h(StudentStatusDrawer, { mode: 'pause', studentId: 'maria' }) }).use(pinia), context)
     expect(context.teleports!.body).toContain('Não é possível pausar')
+    expect(context.teleports!.body).toContain('não serão recuperadas dentro do período pausado')
+    expect(context.teleports!.body).not.toMatch(/<input[^>]*type="checkbox"[^>]*checked/)
     const d = effectScope().run(() => useStatusDialog(() => 'pause', () => 'maria'))!
     expect([d.withdraw.value, d.canConfirm.value]).toEqual([false, false])
     expect(d.confirm()).toBeNull()

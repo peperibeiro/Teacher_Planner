@@ -152,7 +152,7 @@ export function scheduledReturn(student: Student, today: DateKey): DateKey | und
 /**
  * Pausa a partir de `fromKey`. Nada é cancelado, removido ou movido automaticamente: enquanto houver aula agendada
  * que ainda não começou e toque o período, a pausa é recusada (`pauseLessons`).
- * `withdrawRegular` é o pedido explícito de retirar as ocorrências regulares ainda intocadas (voltam na reativação);
+ * `withdrawRegular` é o pedido explícito de retirar as ocorrências regulares ainda intocadas (não são recuperadas dentro do período pausado; a reativação só gera a partir do retorno);
  * reposições, aulas alteradas individualmente e com relatório continuam impedindo.
  */
 export function planPause(ctx: PlanContext, id: string, fromKey: DateKey, opts: PauseOptions = {}): StudentPlan {

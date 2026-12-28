@@ -73,7 +73,7 @@ function confirm() {
 
         <label v-if="d.regular.value > 0" class="withdraw">
           <input v-model="d.withdraw.value" type="checkbox" />
-          <span>Retirar {{ plural(d.regular.value, 'aula regular', 'aulas regulares') }} deste período. Elas voltam a ser geradas na reativação.</span>
+          <span>Retirar {{ plural(d.regular.value, 'aula regular', 'aulas regulares') }} deste período. Elas não serão recuperadas dentro do período pausado: na reativação, a programação volta a gerar aulas somente a partir da data de retorno.</span>
         </label>
 
         <section v-if="d.conflictTotal.value > 0" class="conflicts" role="alert" aria-labelledby="conflicts-title">
