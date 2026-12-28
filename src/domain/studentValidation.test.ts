@@ -103,8 +103,8 @@ describe('datas', () => {
 describe('horários', () => {
   const rows = (...slots: Partial<typeof slot>[]) => validate({ slots: slots.map((s) => ({ ...slot, ...s })) }).errors.slots
 
-  it.each([30, 60, 90, 480])('aceita duração de %i min', (durationMinutes) => expect(rows({ durationMinutes })).toBeUndefined())
-  it.each([0, -30, 15, 45, 30.5, 510, NaN])('recusa duração de %s min', (durationMinutes) => expect(rows({ durationMinutes })?.[0]).toMatch(/duração/))
+  it.each([15, 30, 45, 60, 75, 90, 105, 120])('aceita duração de %i min', (durationMinutes) => expect(rows({ durationMinutes })).toBeUndefined())
+  it.each([0, -30, 20, 30.5, 135, 150, 480, NaN])('recusa duração de %s min', (durationMinutes) => expect(rows({ durationMinutes })?.[0]).toMatch(/duração/))
   it.each(['00:00', '23:59'])('aceita início %s', (startTime) => expect(rows({ startTime })).toBeUndefined())
   it.each(['', '9:00', '24:00', '14:60'])('recusa início "%s"', (startTime) => expect(rows({ startTime })?.[0]).toMatch(/hora de início/))
   it.each([0, 8, 1.5, NaN])('recusa dia da semana %s', (weekday) => expect(rows({ weekday })?.[0]).toMatch(/dia da semana/))
@@ -116,7 +116,7 @@ describe('horários', () => {
     expect(rows({}, { startTime: '16:00' }, { weekday: 2 })).toBeUndefined()
   })
   it('indica o erro na linha certa', () => {
-    expect(Object.keys(rows({}, { weekday: 9 }, { weekday: 2 }, { durationMinutes: 45 })!)).toEqual(['1', '3'])
+    expect(Object.keys(rows({}, { weekday: 9 }, { weekday: 2 }, { durationMinutes: 50 })!)).toEqual(['1', '3'])
   })
   // Comportamento atual: a validação do formulário não exige horário.
   it('aceita cadastro sem horários', () => expect(accepted({ slots: [] }).slots).toEqual([]))

@@ -1,7 +1,7 @@
 import { isValidKey } from './dateKey'
 import { isValidDriveUrl, isValidMeetUrl } from './links'
 import { parseMoneyToCents } from './money'
-import { isValidDuration, isValidTime } from './schedule'
+import { DURATION_ERROR, isValidTime, refusedDurations } from './schedule'
 import type { AbsencePolicy, ScheduleSlot } from './types'
 
 export type SlotInput = Pick<ScheduleSlot, 'weekday' | 'startTime' | 'durationMinutes'>
@@ -21,7 +21,7 @@ export interface StudentDraft {
 
 export type FormErrors = Partial<Record<'name' | 'level' | 'age' | 'price' | 'meetUrl' | 'driveUrl' | 'startDate' | 'endDate' | 'colorKey', string>> & { slots?: Record<number, string> }
 
-export function validateStudentForm(f: StudentFormInput, colorKeys: readonly string[]): { errors: FormErrors; draft: StudentDraft | null } {
+export function validateStudentForm(f: StudentFormInput, colorKeys: readonly string[], keptSlots: readonly SlotInput[] = []): { errors: FormErrors; draft: StudentDraft | null } {
   const errors: FormErrors = {}
   const name = f.name.trim(), level = f.level.trim()
   if (name.length < 2) errors.name = 'Informe o nome do aluno.'
@@ -43,10 +43,11 @@ export function validateStudentForm(f: StudentFormInput, colorKeys: readonly str
   else if (f.endDate && isValidKey(f.startDate) && f.endDate < f.startDate) errors.endDate = 'A data final deve ser igual ou posterior à inicial.'
   const rows: Record<number, string> = {}
   const seen = new Set<string>()
+  const refused = refusedDurations(f.slots, keptSlots)
   f.slots.forEach((s, i) => {
     if (!Number.isInteger(s.weekday) || s.weekday < 1 || s.weekday > 7) rows[i] = 'Escolha o dia da semana.'
     else if (!isValidTime(s.startTime)) rows[i] = 'Informe a hora de início.'
-    else if (!isValidDuration(s.durationMinutes)) rows[i] = 'A duração deve ser de 30 em 30 minutos (mínimo 30).'
+    else if (refused.has(i)) rows[i] = DURATION_ERROR
     else {
       const k = `${s.weekday}|${s.startTime}`
       if (seen.has(k)) rows[i] = 'Horário repetido.'

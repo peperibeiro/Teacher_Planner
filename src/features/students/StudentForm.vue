@@ -11,7 +11,7 @@ import BaseSelect from '@/components/BaseSelect.vue'
 import BaseTextarea from '@/components/BaseTextarea.vue'
 import ColorPicker from '@/components/ColorPicker.vue'
 import { colorUsage } from '@/components/colorUsage'
-import { MAX_DURATION, MIN_DURATION, WEEKDAYS } from '@/domain/schedule'
+import { DURATIONS, isValidDuration, openSlots, WEEKDAYS } from '@/domain/schedule'
 import { slotErrorField } from '@/domain/studentForm'
 import type { SlotInput } from '@/domain/studentValidation'
 import type { Student } from '@/domain/types'
@@ -38,15 +38,14 @@ const previewTitle = ref<HTMLHeadingElement>()
 const usedBy = computed(() => colorUsage(data.students, props.student?.id))
 
 const weekdayOptions = WEEKDAYS.map((name, i) => ({ value: String(i + 1), label: name[0]!.toUpperCase() + name.slice(1) }))
-const durationOptions = Array.from({ length: (MAX_DURATION - MIN_DURATION) / 30 + 1 }, (_, i) => {
-  const minutes = MIN_DURATION + i * 30
-  return { value: String(minutes), label: `${minutes} min` }
-})
+// Durações históricas do próprio aluno continuam disponíveis para não obrigar a troca ao editar outros campos.
+const historic = props.student ? openSlots(props.student.schedule).map((s) => s.durationMinutes).filter((m) => !isValidDuration(m)) : []
+const durationOptions = [...DURATIONS, ...new Set(historic)].map((m) => ({ value: String(m), label: isValidDuration(m) ? `${m} min` : `${m} min (atual)` }))
 const policyOptions = Object.entries(absenceLabels).map(([value, label]) => ({ value, label }))
 
 const slotError = (i: number, field: keyof SlotInput) => {
   const message = errors.value.slots?.[i]
-  return message && slotErrorField(form.slots[i]!) === field ? message : undefined
+  return message && slotErrorField(form.slots[i]!, message) === field ? message : undefined
 }
 const brDate = (key: string) => key.split('-').reverse().join('/')
 

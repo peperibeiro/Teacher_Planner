@@ -1,3 +1,4 @@
+import { DURATION_ERROR, isValidDuration } from '@/domain/schedule'
 import { computed, reactive, ref } from 'vue'
 import { clock, dayKey } from '@/domain/calendar'
 import { resolutionBlock, type MakeupError, type MakeupInput } from '@/domain/makeup'
@@ -12,7 +13,7 @@ const messages: Record<MakeupError, string> = {
   already_lost: 'Esta aula já foi marcada como perdida.',
   invalid_date: 'Informe uma data válida.',
   invalid_time: 'Informe um horário válido.',
-  invalid_duration: 'A duração deve ser múltipla de 30 minutos, de 30 a 480.',
+  invalid_duration: DURATION_ERROR,
   past: 'A reposição precisa começar depois de agora.',
   archived: 'O aluno está arquivado ou ainda não retornou nesse período. Nenhuma aula pode ser marcada nele.',
   paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',
@@ -54,7 +55,7 @@ export function useCancellationResolution(originalId: () => string) {
   function startMakeup() {
     const lesson = original.value
     if (!lesson) return
-    Object.assign(form, { date: '', time: clock(lesson.start), duration: String(lesson.durationMinutes) })
+    Object.assign(form, { date: '', time: clock(lesson.start), duration: isValidDuration(lesson.durationMinutes) ? String(lesson.durationMinutes) : '' })
     reset('makeup')
   }
   const startLost = () => reset('lost')

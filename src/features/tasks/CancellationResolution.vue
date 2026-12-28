@@ -5,7 +5,7 @@ import BaseField from '@/components/BaseField.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
 import type { Lesson, Task } from '@/domain/types'
 import { durationLabel, resolutionLabel, timeRange } from '@/features/calendar/labels'
-import { durationOptions } from '@/features/calendar/useLessonChange'
+import { durationChoices } from '@/features/calendar/useLessonChange'
 import { shortDateTime } from '@/utils/format'
 import { useCancellationResolution } from './useCancellationResolution'
 
@@ -39,7 +39,7 @@ async function run(action: () => void) {
       <form v-else-if="r.step.value === 'makeup'" class="form" novalidate @submit.prevent="run(r.confirmMakeup)">
         <BaseField v-model="r.form.date" type="date" label="Data da reposição" :min="r.today.value" :error="r.error.value === 'invalid_date' ? r.message.value : undefined" />
         <BaseField v-model="r.form.time" type="time" label="Horário inicial" :error="r.error.value === 'invalid_time' ? r.message.value : undefined" />
-        <BaseSelect v-model="r.form.duration" label="Duração" :options="durationOptions" :error="r.error.value === 'invalid_duration' ? r.message.value : undefined" />
+        <BaseSelect v-model="r.form.duration" label="Duração" placeholder="Escolha" :options="durationChoices()" :error="r.error.value === 'invalid_duration' ? r.message.value : undefined" />
         <p v-if="r.candidate.value" class="small tabular"><strong>Reposição:</strong> {{ summary(r.candidate.value) }}</p>
         <p class="small">Sem nova cobrança. A programação semanal do aluno continua como está.</p>
         <div v-if="r.error.value && !r.error.value.startsWith('invalid_')" role="alert">

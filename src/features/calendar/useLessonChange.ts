@@ -1,7 +1,7 @@
 import { computed, reactive, ref } from 'vue'
 import { describeConflict, type Conflict } from '@/domain/conflicts'
 import { changeInputOf, isChangeCorrection, type LessonChangeError, type LessonChangeInput } from '@/domain/lessonChange'
-import { MAX_DURATION, MIN_DURATION } from '@/domain/schedule'
+import { DURATION_ERROR, DURATIONS, isValidDuration } from '@/domain/schedule'
 import type { Lesson } from '@/domain/types'
 import { useDataStore } from '@/stores/data'
 import { durationLabel } from './labels'
@@ -11,7 +11,7 @@ const messages: Record<LessonChangeError, string> = {
   cancelled: 'Aulas canceladas não podem ser alteradas.',
   invalid_date: 'Informe uma data válida.',
   invalid_time: 'Informe um horário válido.',
-  invalid_duration: 'A duração deve ser múltipla de 30 minutos, de 30 a 480.',
+  invalid_duration: DURATION_ERROR,
   unchanged: 'Nada mudou: altere a data, o horário ou a duração.',
   not_ended: 'Uma aula concluída ou com falta precisa terminar antes de agora.',
   past: 'O novo início precisa ser depois de agora.',
@@ -23,10 +23,11 @@ const messages: Record<LessonChangeError, string> = {
 /** Impedimentos mostrados enquanto se preenche; os demais só depois de tentar confirmar. */
 const LIVE: readonly LessonChangeError[] = ['not_found', 'cancelled', 'not_ended', 'past', 'archived', 'paused', 'conflict']
 
-export const durationOptions = Array.from({ length: MAX_DURATION / MIN_DURATION }, (_, i) => {
-  const minutes = (i + 1) * MIN_DURATION
-  return { value: String(minutes), label: durationLabel(minutes) }
-})
+/** As durações permitidas e, quando a atual é histórica, também ela, para poder ser mantida. */
+export function durationChoices(current?: number) {
+  const list = DURATIONS.map((m) => ({ value: String(m), label: durationLabel(m) }))
+  return current === undefined || isValidDuration(current) ? list : [...list, { value: String(current), label: `${durationLabel(current)} (atual)` }]
+}
 
 /** Uma linha por aula conflitante. */
 export function conflictLines(found: readonly Conflict[], data: ReturnType<typeof useDataStore>) {

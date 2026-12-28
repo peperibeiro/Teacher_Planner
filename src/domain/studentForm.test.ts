@@ -74,7 +74,7 @@ describe('campo do erro de horário', () => {
   it.each([
     [{ weekday: 0, startTime: '', durationMinutes: 60 }, 'weekday'],
     [{ weekday: 1, startTime: '', durationMinutes: 60 }, 'startTime'],
-    [{ weekday: 1, startTime: '10:00', durationMinutes: 45 }, 'durationMinutes'],
+    [{ weekday: 1, startTime: '10:00', durationMinutes: 50 }, 'durationMinutes'],
     [{ weekday: 1, startTime: '10:00', durationMinutes: 60 }, 'startTime'], // horário repetido
   ])('%o aponta %s', (slot, field) => expect(slotErrorField(slot)).toBe(field))
 })

@@ -6,7 +6,7 @@ import { farConflicts } from './horizon'
 import { blockedPeriods, overlapsPause } from './pauses'
 import { changePrice, priceOn } from './price'
 import { applyPlan, heldInstants, HORIZON_DAYS, isEditableFuture, makeupOrigins, planReconcile, planReprice, type ReconcilePlan } from './reconcile'
-import { applyScheduleChange, generateOccurrences, openSlots, slotKey } from './schedule'
+import { applyScheduleChange, DURATION_ERROR, generateOccurrences, openSlots, refusedDurations, slotKey } from './schedule'
 import type { StudentDraft } from './studentValidation'
 import type { Lesson, Student, Task } from './types'
 
@@ -114,6 +114,7 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
   if (old?.archive) return blockedPlan(old, 'archived', todayKey)
   const wanted = draft.slots.map((s) => ({ ...s }))
   const oldSlots = old ? openSlots(old.schedule) : []
+  if (refusedDurations(wanted, oldSlots).size) throw new Error(DURATION_ERROR)
   const sameSlots = !!old && oldSlots.length === wanted.length && [...oldSlots.map(slotKey)].sort().join() === [...wanted.map(slotKey)].sort().join()
   const chosen = opts.apply?.mode === 'from_date' ? maxKey(opts.apply.date, todayKey) : undefined
   // Mesmos horários só contam como mudança se a data escolhida antecipa algo que ainda ia começar ou terminar.

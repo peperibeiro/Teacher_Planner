@@ -64,7 +64,8 @@ export function planLessonChange(
   if (target.status === 'cancelled') return refuse('cancelled')
   if (!isValidKey(input.date)) return refuse('invalid_date')
   if (!isValidTime(input.time)) return refuse('invalid_time')
-  if (!isValidDuration(input.durationMinutes)) return refuse('invalid_duration')
+  // Manter a duração histórica da própria aula é permitido; só uma duração nova precisa estar na lista.
+  if (input.durationMinutes !== target.durationMinutes && !isValidDuration(input.durationMinutes)) return refuse('invalid_duration')
 
   const [y, m, d] = parseKey(input.date)
   const [hour, minute] = input.time.split(':').map(Number)

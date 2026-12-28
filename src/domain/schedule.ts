@@ -3,13 +3,30 @@ import { addDaysKey, maxKey, minKey, parseKey, weekdayOfKey, type DateKey } from
 import { spDate } from './time'
 import type { Lesson, PauseInterval, Schedule, ScheduleSlot } from './types'
 
-export const MIN_DURATION = 30
-export const MAX_DURATION = 480
+/** Durações oferecidas em qualquer agendamento ou alteração. */
+export const DURATIONS: readonly number[] = [15, 30, 45, 60, 75, 90, 105, 120]
+export const DURATION_ERROR = 'Escolha uma duração de 15 a 120 minutos, de 15 em 15.'
 export const WEEKDAYS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 export const weekdayShort = (iso: number) => WEEKDAYS[iso - 1]!.slice(0, 3)
 
-export const isValidDuration = (m: number) => Number.isInteger(m) && m >= MIN_DURATION && m <= MAX_DURATION && m % 30 === 0
+export const isValidDuration = (m: number) => DURATIONS.includes(m)
 export const isValidTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)
+
+/**
+ * Linhas com duração não permitida. Uma duração histórica é aceita apenas na quantidade em que já existia
+ * (`kept`): editar outros campos não obriga a trocá-la, mas ela não serve para horários novos.
+ */
+export function refusedDurations(slots: readonly Pick<ScheduleSlot, 'durationMinutes'>[], kept: readonly Pick<ScheduleSlot, 'durationMinutes'>[] = []): Set<number> {
+  const spare = kept.map((s) => s.durationMinutes).filter((m) => !isValidDuration(m))
+  const refused = new Set<number>()
+  slots.forEach((s, i) => {
+    if (isValidDuration(s.durationMinutes)) return
+    const at = spare.indexOf(s.durationMinutes)
+    if (at < 0) refused.add(i)
+    else spare.splice(at, 1)
+  })
+  return refused
+}
 
 export const slotKey = (s: Pick<ScheduleSlot, 'weekday' | 'startTime' | 'durationMinutes'>) => `${s.weekday}|${s.startTime}|${s.durationMinutes}`
 

@@ -1,3 +1,4 @@
+import { DURATION_ERROR } from '@/domain/schedule'
 import { computed, reactive, ref } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import { isValidKey } from '@/domain/dateKey'
@@ -13,7 +14,7 @@ const messages: Record<OneOffError, string> = {
   inactive: 'O aluno está pausado. Reative-o para marcar uma aula.',
   invalid_date: 'Informe uma data válida.',
   invalid_time: 'Informe um horário válido.',
-  invalid_duration: 'A duração deve ser múltipla de 30 minutos, de 30 a 480.',
+  invalid_duration: DURATION_ERROR,
   past: 'A aula precisa começar depois de agora.',
   archived: 'O aluno está arquivado ou ainda não retornou nesse período. Nenhuma aula pode ser marcada nele.',
   paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',

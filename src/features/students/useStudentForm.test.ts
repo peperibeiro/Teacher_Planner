@@ -118,14 +118,14 @@ describe('horários', () => {
     expect(keys).not.toContain(f.slotKeys.value[2])
   })
 
-  it.each([[0, false], [15, false], [30, true], [45, false], [60, true], [480, true], [510, false]])('duração de %i min: válida = %s', async (minutes, valid) => {
+  it.each([[0, false], [15, true], [30, true], [45, true], [50, false], [60, true], [120, true], [135, false], [480, false]])('duração de %i min: válida = %s', async (minutes, valid) => {
     await setup()
     const f = useStudentForm()
     fill(f)
     f.form.startDate = '2026-12-22' // terça: o dia inteiro da segunda seguinte está livre para validar só a duração
     Object.assign(f.form.slots[0]!, { weekday: 7, startTime: '00:00', durationMinutes: minutes })
     expect(f.preview()).toBe(valid)
-    expect(f.errors.value.slots?.[0]).toBe(valid ? undefined : 'A duração deve ser de 30 em 30 minutos (mínimo 30).')
+    expect(f.errors.value.slots?.[0]).toBe(valid ? undefined : 'Escolha uma duração de 15 a 120 minutos, de 15 em 15.')
   })
 })
 

@@ -3,7 +3,7 @@
 import { isValidKey, type DateKey } from './dateKey'
 import { centsToInput, parseMoneyToCents } from './money'
 import { pendingPrice } from './price'
-import { isValidDuration, isValidTime, openSlots, slotKey } from './schedule'
+import { DURATION_ERROR, isValidDuration, isValidTime, openSlots, slotKey } from './schedule'
 import type { ScheduleApply } from './studentPlan'
 import { validateStudentForm, type FormErrors, type SlotInput, type StudentFormInput } from './studentValidation'
 import type { Student } from './types'
@@ -80,7 +80,7 @@ export function priceFromOf(form: StudentFormState, student: Student | undefined
 }
 
 export function validateForm(form: StudentFormState, colorKeys: readonly string[], student: Student | undefined, today: DateKey) {
-  const { errors, draft } = validateStudentForm(form, colorKeys)
+  const { errors, draft } = validateStudentForm(form, colorKeys, student ? openSlots(student.schedule) : [])
   const all: StudentFormErrors = { ...errors }
   if (asksApplyDate(form, student, today) && form.applyMode === 'from_date') {
     if (!isValidKey(form.applyDate)) all.applyDate = 'Informe a data em que a mudança passa a valer.'
@@ -110,8 +110,9 @@ export function formSnapshot(form: StudentFormState, student: Student | undefine
 }
 
 /** Campo da linha de horário a que se refere o erro devolvido pela validação. */
-export function slotErrorField(s: SlotInput): 'weekday' | 'startTime' | 'durationMinutes' {
+export function slotErrorField(s: SlotInput, message?: string): 'weekday' | 'startTime' | 'durationMinutes' {
   if (!Number.isInteger(s.weekday) || s.weekday < 1 || s.weekday > 7) return 'weekday'
   if (!isValidTime(s.startTime)) return 'startTime'
+  if (message !== undefined) return message === DURATION_ERROR ? 'durationMinutes' : 'startTime'
   return isValidDuration(s.durationMinutes) ? 'startTime' : 'durationMinutes'
 }

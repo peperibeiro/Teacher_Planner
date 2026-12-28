@@ -90,7 +90,7 @@ describe('reposição', () => {
     [{ date: '' }, 'invalid_date'],
     [{ date: '2026-02-30' }, 'invalid_date'],
     [{ time: '24:00' }, 'invalid_time'],
-    [{ durationMinutes: 45 }, 'invalid_duration'],
+    [{ durationMinutes: 50 }, 'invalid_duration'],
     [{ durationMinutes: 510 }, 'invalid_duration'],
     [{ date: '2026-12-20' }, 'past'],
     [{ date: '2026-12-21', time: '10:00' }, 'past'],
@@ -127,7 +127,7 @@ describe('reposição', () => {
     refused({ date: key, time: '09:30', durationMinutes: 30 }, 'conflict')
     refused({ date: key, time: '08:00', durationMinutes: 90 }, 'conflict')
     // Começa no domingo e atravessa a meia-noite sem chegar à aula de segunda.
-    expect(schedule({ date: addDaysKey(key, -1), time: '23:30', durationMinutes: 480 }).id).toBeTruthy() // termina 07:30: livre
+    expect(schedule({ date: addDaysKey(key, -1), time: '23:30', durationMinutes: 120 }).id).toBeTruthy() // termina 01:30: livre
   })
 
   it('além dos 90 dias: conflita com aula avulsa já marcada lá e aceita horário livre', async () => {

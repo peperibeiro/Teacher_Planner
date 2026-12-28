@@ -7,7 +7,7 @@ import { isOneOff } from '@/domain/oneOff'
 import type { Lesson } from '@/domain/types'
 import { shortDateTime } from '@/utils/format'
 import { durationLabel, statusInfo } from './labels'
-import { durationOptions, useLessonChange } from './useLessonChange'
+import { durationChoices, useLessonChange } from './useLessonChange'
 
 const props = defineProps<{ lesson: Lesson; studentName: string }>()
 const c = useLessonChange(() => props.lesson)
@@ -38,7 +38,7 @@ async function run(action: () => void) {
       </p>
       <BaseField v-model="c.form.date" type="date" label="Data" :error="c.error.value === 'invalid_date' ? c.message.value : undefined" />
       <BaseField v-model="c.form.time" type="time" label="Horário inicial" :error="c.error.value === 'invalid_time' ? c.message.value : undefined" />
-      <BaseSelect v-model="c.form.duration" label="Duração" :options="durationOptions" :error="c.error.value === 'invalid_duration' ? c.message.value : undefined" />
+      <BaseSelect v-model="c.form.duration" label="Duração" :options="durationChoices(lesson.durationMinutes)" :error="c.error.value === 'invalid_duration' ? c.message.value : undefined" />
 
       <dl class="compare">
         <div><dt>Aluno</dt><dd>{{ studentName }}</dd></div>

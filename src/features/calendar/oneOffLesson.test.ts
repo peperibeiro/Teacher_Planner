@@ -81,7 +81,7 @@ describe('cadastro', () => {
     refused({ ...free, studentId: '' }, 'student_required')
     refused({ ...free, date: '' }, 'invalid_date')
     refused({ ...free, time: '25:00' }, 'invalid_time')
-    for (const durationMinutes of [0, 15, 45, 510]) refused({ ...free, durationMinutes }, 'invalid_duration')
+    for (const durationMinutes of [0, 20, 135, 480]) refused({ ...free, durationMinutes }, 'invalid_duration')
   })
 
   it('usa a hora de São Paulo do momento da confirmação', async () => {
