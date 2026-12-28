@@ -125,22 +125,60 @@ describe('arquivado', () => {
 })
 
 describe('restaurar', () => {
-  it('recupera a situação, não traz aulas removidas e não duplica', async () => {
-    const { data, id } = await setup()
-    archive(data, id)
-    const removed = mine(data, id)
-    const tasks = data.allTasks.length
-    const notifications = data.allNotifications.length
-    expect(data.restoreStudent(id, '2026-12-21').ok).toBe(true)
-    expect(data.studentsById[id]).toMatchObject({ status: 'active', archivedPeriods: [] })
-    expect(data.studentsById[id]!.archive).toBeUndefined()
-    expect(mine(data, id)).toEqual(removed)
-    expect(data.restoreStudent(id, '2026-12-21').blocked).toBe('not_archived')
-    expect(data.allTasks).toHaveLength(tasks)
-    expect(data.allNotifications).toHaveLength(notifications)
+  const operational = (data: Data, id: string) => mine(data, id).filter((l) => !l.agendaRemoval)
+  const slotsUnique = (data: Data, id: string) => unique(operational(data, id).map((l) => `${l.start.getTime()}`))
+
+  it('devolve as mesmas aulas e tarefas, sem duplicar', async () => {
+    const { data } = await setup()
+    const lessons = mine(data, 'maria')
+    const tasks = data.allTasks
+    const notifications = data.allNotifications
+    expect(archive(data, 'maria').ok).toBe(true)
+    expect(data.restoreStudent('maria', '2026-12-21').ok).toBe(true)
+    expect(data.studentsById.maria).toMatchObject({ status: 'active', archivedPeriods: [] })
+    expect(data.studentsById.maria!.archive).toBeUndefined()
+    expect(mine(data, 'maria')).toEqual(lessons)
+    expect(data.allTasks).toEqual(tasks)
+    expect(data.allNotifications).toBe(notifications)
+    expect(data.restoreStudent('maria', '2026-12-21').blocked).toBe('not_archived')
+    data.extendHorizon()
+    expect(mine(data, 'maria')).toEqual(lessons)
   })
 
-  it('retoma a recorrência só com aulas futuras novas, sem retroativas', async () => {
+  it('a partir do retorno, inclusive; o período arquivado continua removido', async () => {
+    const { data, id } = await setup()
+    const lessons = mine(data, id)
+    archive(data, id)
+    expect(data.restoreStudent(id, '2027-01-11').ok).toBe(true)
+    expect(mine(data, id).map((l) => l.id)).toEqual(lessons.map((l) => l.id))
+    for (const l of mine(data, id)) expect(!!l.agendaRemoval).toBe(dayKey(l.start) < '2027-01-11')
+    expect(operational(data, id)[0]).toEqual(lessons.find((l) => dayKey(l.start) === '2027-01-11'))
+    data.extendHorizon()
+    expect(operational(data, id).every((l) => dayKey(l.start) >= '2027-01-11')).toBe(true)
+    slotsUnique(data, id)
+  })
+
+  it('remoção manual anterior continua removida', async () => {
+    const { data, id } = await setup()
+    const manual = future(data, id)[2]!
+    expect(data.removeLessonFromAgenda(manual.id).ok).toBe(true)
+    const removed = mine(data, id).find((l) => l.id === manual.id)
+    archive(data, id)
+    expect(data.restoreStudent(id, '2026-12-21').ok).toBe(true)
+    expect(mine(data, id).find((l) => l.id === manual.id)).toBe(removed)
+    expect(operational(data, id).some((l) => l.start.getTime() === manual.start.getTime())).toBe(false)
+  })
+
+  it('aula cujo horário passou durante o arquivamento não volta', async () => {
+    const { data, id } = await setup()
+    archive(data, id)
+    vi.setSystemTime(new Date(spDate(2026, 11, 21, 15, 0).getTime()))
+    expect(data.restoreStudent(id, '2026-12-21').ok).toBe(true)
+    expect(mine(data, id).find((l) => dayKey(l.start) === '2026-12-21')!.agendaRemoval?.byArchive).toBe(true)
+    expect(operational(data, id).every((l) => dayKey(l.start) > '2026-12-21')).toBe(true)
+  })
+
+  it('recorrência completa as ocorrências ausentes, sem retroativas', async () => {
     const { data, id } = await setup()
     archive(data, id)
     const removed = mine(data, id)
@@ -150,10 +188,20 @@ describe('restaurar', () => {
     expect(added.length).toBeGreaterThan(0)
     expect(added.every((l) => dayKey(l.start) >= '2027-06-21')).toBe(true)
     unique(mine(data, id).map((l) => l.id))
-    // A virada do dia não preenche o intervalo anterior ao retorno.
-    vi.setSystemTime(new Date(spDate(2027, 5, 8, 10, 0).getTime()))
-    data.refreshNow()
-    expect(mine(data, id).filter((l) => !l.agendaRemoval).every((l) => dayKey(l.start) >= '2027-06-21')).toBe(true)
+  })
+
+  it('aula que voltaria em conflito bloqueia tudo, com data e horário', async () => {
+    const { data, id } = await setup()
+    archive(data, id)
+    expect(data.createOneOff({ studentId: 'joana', date: '2027-01-11', time: '14:00', durationMinutes: 60 }).ok).toBe(true)
+    const before = snapshot(data)
+    const plan = data.restoreStudent(id, '2026-12-21')
+    expect(plan.ok).toBe(false)
+    expect(plan.conflicts.map((c) => [dayKey(c.candidate.start), c.other.studentId])).toEqual([['2027-01-11', 'joana']])
+    expect(snapshot(data)).toEqual(before)
+    // Depois da data ocupada, a restauração é possível.
+    expect(data.restoreStudent(id, '2027-01-12').ok).toBe(true)
+    slotsUnique(data, id)
   })
 
   it('antes da data de retorno não aceita aula avulsa', async () => {
@@ -171,6 +219,17 @@ describe('restaurar', () => {
     const pauses = data.studentsById[id]!.pauses
     expect(data.restoreStudent(id, '2027-01-11').ok).toBe(true)
     expect(data.studentsById[id]).toMatchObject({ status: 'paused', pauses })
+    expect(future(data, id)).toHaveLength(0)
+  })
+
+  it('pausa programada: volta pausado sem recuperar nem gerar aulas', async () => {
+    const { data, id } = await setup()
+    data.pauseStudent(id, '2027-02-01', { withdrawRegular: true })
+    archive(data, id)
+    const lessons = mine(data, id)
+    expect(data.restoreStudent(id, '2026-12-21').ok).toBe(true)
+    expect(data.studentsById[id]!.status).toBe('paused')
+    expect(mine(data, id)).toEqual(lessons)
     expect(future(data, id)).toHaveLength(0)
   })
 

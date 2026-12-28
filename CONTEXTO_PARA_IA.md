@@ -9,7 +9,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-04-05-4d` (anterior: `etapa-04-05-4c` (criada de `86b2dc8`; anterior: `etapa-04-05-desenvolvimento`) (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: **4D implementado (seção 6.12), com validação incompleta**, branch `etapa-04-05-4d` sobre `5553b0d`. Antes: **4C implementado e corrigido (4C.1, seção 6.10)**; **4C.2 (seção 6.11)** sobre `2f8bb6c`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
+- Último estado: **4D.1 (seção 6.13)** sobre `efbe8bf`, com validação oficial pendente. Antes: **4D implementado (seção 6.12), com validação incompleta**, branch `etapa-04-05-4d` sobre `5553b0d`. Antes: **4C implementado e corrigido (4C.1, seção 6.10)**; **4C.2 (seção 6.11)** sobre `2f8bb6c`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -305,6 +305,11 @@ Substitui o que a 6.10 diz sobre `silentlyHolds`, avulsa cancelada ou removida e
 
 ## 6.12. Bloco 4D (27/12/2026): arquivar e restaurar alunos
 - Regras: `domain/archive.ts` (`planArchive`) e `planRestoreStudent` em `domain/studentPlan.ts`; `blockedPeriods`/`isArchivedFor` em `domain/pauses.ts`. Store: `previewArchive`, `archiveStudent`, `previewRestoreStudent`, `restoreStudent`. UI: `features/students/{StudentArchiveDrawer.vue,useArchiveDialog.ts}`, perfil, cartão e filtro "Arquivados". Testes: `src/integration/arquivamento4d.test.ts`.
-- Aulas retiradas ao arquivar continuam removidas (seguram o horário): logo após restaurar, essas datas ficam vazias. Não há tela para recuperá-las. Para revisão.
+- Aulas retiradas ao arquivar: ver 6.13 (substitui a regra original, em que não voltavam).
 - **Validação incompleta:** sem rede nem dependências, **não foram executados Vitest, ESLint, `vue-tsc`, build nem conferência visual**. Feito: `tsc` estrito em `src/domain` (tipos de `date-fns` substituídos) e os testes sem DOM com `bun test` e substitutos mínimos de Vue, Pinia e date-fns: 17/17 novos passaram; 729 passaram e 90 falharam no total, com o mesmo conjunto de falhas da base `5553b0d` (limites dos substitutos). Os `.vue` não foram compilados.
 - **Antes de integrar:** `npm ci && npm run lint && npm run typecheck && npm test && npm run build` e conferir arquivar/restaurar em 1440 e 375 px.
+
+## 6.13. 4D.1 (27/12/2026): restauração da agenda
+- `agendaRemoval.byArchive` marca a remoção feita pelo arquivamento. `planRestoreStudent` desfaz, via `planAgendaRestore`, as marcadas de aluno antes ativo, ainda não iniciadas e da data de retorno em diante (mesmas aulas, ids e tarefas); a recorrência completa o que faltar. Anteriores e remoções manuais continuam removidas; conflito bloqueia tudo. Aluno antes pausado não recupera nada.
+- **Validação oficial não executada** (sem acesso ao registro npm): Vitest, ESLint, `vue-tsc`, build e conferência visual seguem pendentes. Auxiliar, não oficial: `tsc` estrito em `src/domain` e `bun test` com substitutos (22/22 do arquivamento; 734 passam e 90 falham no total, mesmo conjunto de falhas da base `5553b0d`). Os `.vue` não foram compilados.
+- **Antes de integrar:** `npm ci && npm run lint && npm run typecheck && npm test && npm run build`.

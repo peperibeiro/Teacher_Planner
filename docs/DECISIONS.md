@@ -116,3 +116,5 @@
 | 2026-12-27 | Arquivamento é um campo próprio (`Student.archive`), sem mudar `status`; o período arquivado bloqueia a geração como uma pausa | 4D: preservar a situação anterior e impedir aulas retroativas sem misturar com o histórico de pausas |
 | 2026-12-27 | Aulas retiradas ao arquivar usam a remoção de agenda e não voltam; os seus horários não são recriados, então um aluno restaurado logo depois fica sem aulas nas datas retiradas | Pedido do 4D. **Para revisão da responsável** |
 | 2026-12-27 | Data de retorno escolhida na restauração de aluno ativo (padrão hoje); pausado restaura na hora e a pausa decide | Mesmo padrão da reativação |
+| 2026-12-27 | Restaurar aluno ativo devolve à agenda as aulas retiradas pelo arquivamento da data de retorno em diante; anteriores e remoções manuais continuam removidas. Substitui a decisão do 4D de que as retiradas não voltavam | Pedido do 4D.1 |
+| 2026-12-27 | Aula retirada cujo início já passou não volta, mesmo que seja do dia do retorno; conflito numa aula que voltaria bloqueia a restauração inteira | 4D.1: nada retroativo e nenhum conflito silencioso |

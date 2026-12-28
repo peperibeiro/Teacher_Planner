@@ -92,6 +92,8 @@ export interface AgendaRemoval {
   previousStatus: LessonStatus
   /** Tarefas pendentes que a remoção cancelou; só elas voltam a `pending` ao desfazer. */
   taskIds: string[]
+  /** Retirada pelo arquivamento do aluno: só estas voltam ao restaurá-lo. Ausente nas remoções manuais. */
+  byArchive?: true
 }
 
 export interface Lesson {

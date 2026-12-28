@@ -121,11 +121,13 @@ export const useDataStore = defineStore('data', () => {
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
     return result
   }
-  const previewRestoreStudent = (id: string, back: DateKey) => planRestoreStudent(planContext(), id, back)
+  const previewRestoreStudent = (id: string, back: DateKey) => planRestoreStudent(planContext(), id, back, allTasks.value)
   function restoreStudent(id: string, back: DateKey): StudentPlan {
     refreshNow()
-    const plan = planRestoreStudent(planContext(), id, back)
-    if (plan.ok) commit(plan)
+    const plan = planRestoreStudent(planContext(), id, back, allTasks.value)
+    if (!plan.ok) return plan
+    if (plan.tasks) allTasks.value = plan.tasks
+    commit(plan)
     return plan
   }
 

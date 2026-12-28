@@ -55,7 +55,7 @@ export function useArchiveDialog(getMode: () => ArchiveMode, getId: () => string
     if (!result.ok) { submitting.value = false; return null }
     return result.student.status === 'paused'
       ? `${s.name} foi restaurado e continua pausado.`
-      : `${s.name} foi restaurado. Aulas a partir de ${formatKeyBr(result.effectiveFrom)}.`
+      : `${s.name} foi restaurado. Aulas a partir de ${formatKeyBr(result.effectiveFrom)}.${result.restored?.length ? ` ${result.restored.length} ${result.restored.length === 1 ? 'aula voltou' : 'aulas voltaram'} à agenda.` : ''}`
   }
 
   return { today, student, available, wasPaused, withdraw, date, error, archive, restore, conflicts, conflictTotal, canConfirm, submitting, confirm }

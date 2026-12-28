@@ -14,6 +14,8 @@ const d = useArchiveDialog(() => props.mode, () => props.studentId)
 
 const MAX_ROWS = 5
 const archiving = computed(() => props.mode === 'archive')
+/** Aulas que voltam ou são geradas na restauração. */
+const returning = computed(() => (d.restore.value ? (d.restore.value.restored?.length ?? 0) + d.restore.value.toCreate.length : 0))
 const when = (l: Lesson) => `${shortDateTime(l.start)} · ${l.durationMinutes} min`
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -51,7 +53,7 @@ function confirm() {
             <li v-for="l in d.archive.value.regular.slice(0, MAX_ROWS)" :key="l.id">{{ when(l) }}</li>
             <li v-if="d.archive.value.regular.length > MAX_ROWS" class="muted">e mais {{ d.archive.value.regular.length - MAX_ROWS }}</li>
           </ul>
-          <p class="small">As aulas retiradas não voltam ao restaurar o aluno.</p>
+          <p class="small">Ao restaurar um aluno ativo, voltam as aulas da data de retorno em diante.</p>
         </template>
         <p v-else-if="!d.archive.value.blocking.length">Nenhuma aula futura na agenda.</p>
       </template>
@@ -59,7 +61,7 @@ function confirm() {
       <template v-else-if="!archiving">
         <p class="muted">
           <template v-if="d.wasPaused.value">O aluno estava pausado e continua pausado. Nenhuma aula é recuperada.</template>
-          <template v-else>O aluno volta a ficar ativo. As aulas retiradas não voltam e nada é gerado antes da data de retorno.</template>
+          <template v-else>O aluno volta a ficar ativo. As aulas retiradas no arquivamento voltam a partir da data de retorno; as anteriores continuam fora da agenda.</template>
         </p>
         <BaseField v-if="!d.wasPaused.value" v-model="d.date.value" type="date" :min="d.today.value" label="Data de retorno" :error="d.error.value ?? undefined" />
 
@@ -71,7 +73,7 @@ function confirm() {
           </ul>
         </section>
         <p v-else-if="d.restore.value" role="status">
-          {{ d.restore.value.toCreate.length ? plural(d.restore.value.toCreate.length, 'aula será gerada', 'aulas serão geradas') : 'Nenhuma aula será gerada agora' }}.
+          {{ returning ? plural(returning, 'aula entrará na agenda', 'aulas entrarão na agenda') : 'Nenhuma aula entrará na agenda agora' }}.
         </p>
       </template>
 

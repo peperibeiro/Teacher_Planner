@@ -46,7 +46,8 @@ export function planArchive(
   for (const l of regular) {
     const removal = planAgendaRemoval({ lessons, tasks }, l.id, now)
     if (!removal.ok) return { ok: false, error: 'lessons_pending', regular, blocking: [{ lesson: l, reason: 'other' }] }
-    ;({ lessons, tasks } = removal)
+    tasks = removal.tasks
+    lessons = removal.lessons.map((x) => (x === removal.lesson ? { ...x, agendaRemoval: { ...x.agendaRemoval!, byArchive: true as const } } : x))
   }
   const student: Student = {
     ...old,

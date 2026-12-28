@@ -1,4 +1,5 @@
 import { dayKey, indexLessonsByDay, type LessonIndex } from './calendar'
+import { planAgendaRestore } from './agendaRemoval'
 import { detectConflicts, splitByConflict, type Conflict } from './conflicts'
 import { addDaysKey, isValidKey, maxKey, type DateKey } from './dateKey'
 import { farConflicts } from './horizon'
@@ -7,7 +8,7 @@ import { changePrice, priceOn } from './price'
 import { applyPlan, heldInstants, HORIZON_DAYS, isEditableFuture, makeupOrigins, planReconcile, planReprice, type ReconcilePlan } from './reconcile'
 import { applyScheduleChange, generateOccurrences, openSlots, slotKey } from './schedule'
 import type { StudentDraft } from './studentValidation'
-import type { Lesson, Student } from './types'
+import type { Lesson, Student, Task } from './types'
 
 export interface PlanContext {
   students: readonly Student[]
@@ -41,6 +42,9 @@ export interface StudentPlan extends ReconcilePlan {
   blocked?: PlanBlock
   /** Pausa recusada: aulas agendadas no período, que precisam ser resolvidas antes. */
   pauseLessons?: Lesson[]
+  /** Restauração de arquivado: aulas retiradas pelo arquivamento que voltam, e as tarefas com elas. */
+  restored?: Lesson[]
+  tasks?: Task[]
 }
 
 const blockedPlan = (student: Student, blocked: PlanBlock, effectiveFrom: DateKey): StudentPlan =>
@@ -194,10 +198,12 @@ export function planResume(ctx: PlanContext, id: string, returnKey: DateKey): St
 }
 
 /**
- * Restaura um arquivado com a situação que tinha (ativo ou pausado; pausas preservadas). A recorrência volta a partir
- * de `returnKey`. As aulas retiradas no arquivamento continuam removidas e seguram os seus horários; nada é retroativo.
+ * Restaura um arquivado com a situação que tinha (ativo ou pausado; pausas preservadas). Para quem estava ativo, voltam
+ * à agenda as aulas retiradas pelo arquivamento que ainda não começaram e são da data de retorno em diante, e a
+ * recorrência completa o que faltar. As anteriores e as remoções manuais continuam removidas. Pausado: nada volta.
+ * Uma aula que voltaria em conflito impede a restauração inteira.
  */
-export function planRestoreStudent(ctx: PlanContext, id: string, returnKey: DateKey): StudentPlan {
+export function planRestoreStudent(ctx: PlanContext, id: string, returnKey: DateKey, tasks: readonly Task[] = []): StudentPlan {
   const old = findStudent(ctx, id)
   const today = dayKey(ctx.now)
   if (!old.archive) return blockedPlan(old, 'not_archived', today)
@@ -209,12 +215,34 @@ export function planRestoreStudent(ctx: PlanContext, id: string, returnKey: Date
   const archivedPeriods = (old.archivedPeriods ?? []).flatMap((p) => (p.from >= back ? [] : [{ from: p.from, to: p.to !== undefined && p.to < eve ? p.to : eve }]))
   const student: Student = { ...old, status, archivedPeriods }
   delete student.archive
-  const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom: back })
-  return withConflicts(ctx, student, plan, { isNew: false, scheduleChanged: false, effectiveFrom: back })
+
+  const students = ctx.students.map((s) => (s.id === id ? student : s))
+  const candidates = status === 'paused' ? [] : ctx.lessons.filter((l) => l.studentId === id && l.agendaRemoval?.byArchive && l.start.getTime() > ctx.now.getTime() && dayKey(l.start) >= back)
+  let lessons = ctx.lessons
+  let nextTasks = [...tasks]
+  const restored: Lesson[] = []
+  const restoreConflicts: Conflict[] = []
+  for (const candidate of candidates) {
+    // Mesmas regras de desfazer uma remoção: pausa, programação e conflitos.
+    const result = planAgendaRestore({ lessons, tasks: nextTasks, students }, candidate.id, ctx.now)
+    if (result.ok) {
+      lessons = result.lessons
+      nextTasks = result.tasks
+      restored.push(result.lesson)
+    } else restoreConflicts.push(...result.conflicts) // pausa: continua removida, sem conflito
+  }
+
+  const restoredCtx: PlanContext = { ...ctx, students, lessons, activeIndex: activeIndexOf(lessons) }
+  const reconciled = planReconcile({ student, lessons, now: ctx.now, effectiveFrom: back })
+  const plan = withConflicts(restoredCtx, student, status === 'paused' ? { ...reconciled, toCreate: [] } : reconciled, { isNew: false, scheduleChanged: false, effectiveFrom: back })
+  const conflicts = [...restoreConflicts, ...plan.conflicts]
+  return { ...plan, conflicts, ok: conflicts.length === 0, restored, tasks: nextTasks }
 }
 
 /** Resultado final do plano aplicado às listas (novos arrays; nunca altera os originais). */
 export function applyStudentPlan(students: readonly Student[], lessons: readonly Lesson[], plan: StudentPlan): { students: Student[]; lessons: Lesson[] } {
   const exists = students.some((s) => s.id === plan.student.id)
-  return { students: exists ? students.map((s) => (s.id === plan.student.id ? plan.student : s)) : [...students, plan.student], lessons: applyPlan(lessons, plan) }
+  const restored = new Map((plan.restored ?? []).map((l) => [l.id, l]))
+  const current = restored.size ? lessons.map((l) => restored.get(l.id) ?? l) : lessons
+  return { students: exists ? students.map((s) => (s.id === plan.student.id ? plan.student : s)) : [...students, plan.student], lessons: applyPlan(current, plan) }
 }

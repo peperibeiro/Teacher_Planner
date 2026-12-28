@@ -59,6 +59,8 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 ## Links
 **Arquivamento (4D):** `Student.archive {archivedAt, previousStatus}` presente enquanto arquivado (`status` não muda) e `Student.archivedPeriods [{from, to?}]`, períodos sem geração de aulas, além das pausas. No banco: `archived_at?`, `status_before_archive?` e os períodos em tabela própria, como as pausas.
 
+`Lesson.agendaRemoval.byArchive` (4D.1) marca a remoção feita pelo arquivamento; remoções manuais não têm. No banco: origem da remoção junto de `agenda_removed_at`. Restaurar um aluno que estava ativo desfaz só as marcadas, ainda não iniciadas e da data de retorno em diante.
+
 `students.meet_url` e `students.drive_url` são opcionais, individuais e validados como `https` (no app em `src/domain/links.ts`; no banco, por constraint `CHECK (url ~ '^https://')`). Não há link global em `teacher_settings`.
 
 ## Segurança
