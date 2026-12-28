@@ -56,7 +56,7 @@ Antes de modificar:
 
 ### Alunos
 - Status `active` ou `paused`.
-- **Nenhuma aula acontece durante uma pausa** (sobreposição de qualquer trecho, inclusive pela meia-noite; `domain/pauses.ts`). A pausa não é registrada enquanto houver aula agendada futura no período; nada é cancelado ou removido automaticamente. Só a pedido explícito (`withdrawRegular`) as ocorrências regulares intocadas são retiradas, e voltam na reativação. Reposição, aula alterada ou com relatório precisa ser cancelada, reagendada ou removida antes. Não se repõe nem se move aula para dentro de pausa. Reativação não gera aulas retroativas.
+- **Nenhuma aula acontece durante uma pausa** (sobreposição de qualquer trecho, inclusive pela meia-noite; `domain/pauses.ts`). A pausa não é registrada enquanto houver aula agendada futura no período; nada é cancelado ou removido automaticamente. Só a pedido explícito (`withdrawRegular`) as ocorrências regulares intocadas são retiradas; elas não são recuperadas dentro do período pausado, e a reativação gera aulas somente a partir do retorno. Reposição, aula alterada, avulsa ou com relatório precisa ser cancelada, reagendada ou removida antes. Não se repõe nem se move aula para dentro de pausa. Reativação não gera aulas retroativas.
 - **Aula agendada (normal ou reposição) não ganha início no passado.** Mudar só a duração de uma aula passada continua permitido.
 - **Desfazer remoção** revalida pausa, programação e conflitos; inválido, a aula continua removida. O valor congelado original é mantido.
 - **Tarefas:** "Verificar faltas" só fica pendente com falta do aluno; "Avaliar aula" só para aula concluída (criada ou reaberta ao concluir; cancelada se virar falta ou cancelamento). "Resolver cancelamento" não é afetada.
@@ -274,8 +274,8 @@ Aguardam decisão: exceção x mudança de recorrência; aula ou reposição em 
 Os achados e as decisões acima foram tratados na seção 6.8.
 
 ## 6.8. Correções finais da auditoria 4A/4B (27/12/2026)
-A1, A2, A3 e B2 corrigidos; B1 resolvido por decisão (valor original mantido); pausas e passado decididos (regras na seção 4, que substituem o que as seções anteriores dizem, inclusive "aluno pausado pode receber reposição"). `npm test` 848/848 (46 arquivos) em São Paulo, Tóquio e Los Angeles; lint, typecheck e build sem erros; Chromium 1440 e 375 px (pausa bloqueada e com a opção; mover para o passado). Testes: `src/integration/correcoes4ab.test.ts`.
+A1, A2, A3 e B2 corrigidos; B1 resolvido por decisão (valor original mantido); pausas e passado decididos (regras na seção 4, que substituem o que as seções anteriores dizem, inclusive "aluno pausado pode receber reposição"). `npm test` 853/853 (46 arquivos) em São Paulo, Tóquio e Los Angeles; lint, typecheck e build sem erros; Chromium 1440 e 375 px (pausa bloqueada e com a opção; mover para o passado). Testes: `src/integration/correcoes4ab.test.ts`.
 
-**Limitações:** a opção de retirar aulas regulares no painel de pausa é um acréscimo ao enunciado, sujeito à confirmação da responsável (sem ela, pausar exigiria cancelar até 90 dias de aulas, que não voltariam na reativação); a verificação além de 90 dias ainda pode acusar, pela comparação de programações, uma ocorrência que foi movida; aulas avulsas não existem no domínio; dados em memória.
+**Limitações:** a opção de retirar aulas regulares no painel de pausa (desmarcada por padrão, com confirmação da pausa) foi aprovada pela responsável em 27/12/2026; a verificação além de 90 dias ainda pode acusar, pela comparação de programações, uma ocorrência que foi movida; aulas avulsas não existem no domínio; dados em memória.
 
 **Próximo passo:** revisão e integração manual pela responsável. Não iniciar o 4C sem pedido.

@@ -112,6 +112,6 @@ A Etapa 4 (4A e 4B) está **estável para prosseguir**, desde que A1 e A2 sejam 
 
 D4: falta não deixa avaliação pendente. D1 (exceção e mudança de recorrência) não foi tratada.
 
-**Acréscimo a confirmar:** no painel de pausa há uma opção, desmarcada por padrão, para retirar as aulas regulares intocadas do período. Sem ela, a pausa (sem data final) exigiria cancelar até 90 dias de aulas, e o cancelamento impede que voltem na reativação.
+**Aprovado pela responsável (27/12/2026):** no painel de pausa há uma opção, desmarcada por padrão, para retirar as aulas regulares intocadas do período. Elas não são recuperadas dentro do período pausado; na reativação, a geração recomeça na data de retorno. Reposições e aulas alteradas, avulsas ou com relatório continuam bloqueando.
 
-Verificação: 848/848 em São Paulo, Tóquio e Los Angeles; lint, typecheck e build sem erros; Chromium 1440 e 375 px (pausa e mover para o passado). Desfazer, tarefas e conflitos além de 90 dias não foram exercitados no navegador (cobertos pela suíte).
+Verificação: 853/853 em São Paulo, Tóquio e Los Angeles; lint, typecheck e build sem erros; Chromium 1440 e 375 px (pausa e mover para o passado). Desfazer, tarefas e conflitos além de 90 dias não foram exercitados no navegador (cobertos pela suíte).
