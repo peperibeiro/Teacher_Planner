@@ -7,10 +7,12 @@ import { clock, dayKey, monthGrid, weekDays, type LessonIndex } from '@/domain/c
 import { nowSP } from '@/domain/time'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
+import { createClickMemory, dayActivation } from './dayActivation'
 import { dayLabel, dayMarks } from './dayCell'
 
 const props = defineProps<{ selected: Date; today: Date; lessonsByDay: LessonIndex; studentsById: Record<string, Student> }>()
-const emit = defineEmits<{ select: [date: Date] }>()
+/** `open` e `reveal` vêm do duplo clique: abrir a única aula do dia ou mostrar a lista diária. */
+const emit = defineEmits<{ select: [date: Date]; open: [lessonId: string]; reveal: [] }>()
 
 const viewMonth = ref(startOfMonth(props.selected))
 watch(() => props.selected, (d) => { if (!isSameMonth(d, viewMonth.value)) viewMonth.value = startOfMonth(d) })
@@ -53,6 +55,21 @@ const weeks = computed<Cell[][]>(() => {
   }))
 })
 
+const clicks = createClickMemory()
+function onClick(e: MouseEvent, day: Date) {
+  clicks.click(e.detail, day)
+  emit('select', day)
+}
+function onDoubleClick(e: MouseEvent) {
+  if (!(e.target as HTMLElement).closest('.cell')) return
+  const day = clicks.take()
+  if (!day) return
+  emit('select', day)
+  const action = dayActivation(props.lessonsByDay, day)
+  if (action.kind === 'lesson') emit('open', action.lessonId)
+  else emit('reveal')
+}
+
 function goMonth(delta: number) { viewMonth.value = addMonths(viewMonth.value, delta) }
 function goToday() { emit('select', props.today); viewMonth.value = startOfMonth(props.today) }
 async function onKey(e: KeyboardEvent, day: Date) {
@@ -77,7 +94,7 @@ async function onKey(e: KeyboardEvent, day: Date) {
         <button type="button" class="icon" aria-label="Próximo mês" @click="goMonth(1)"><ChevronRight :size="20" aria-hidden="true" /></button>
       </div>
     </header>
-    <div ref="grid" class="grid" role="grid" :aria-label="`Calendário de ${title}`">
+    <div ref="grid" class="grid" role="grid" :aria-label="`Calendário de ${title}`" @dblclick="onDoubleClick">
       <div class="row names" role="row">
         <span v-for="n in weekdayNames" :key="n" class="wd" role="columnheader"><span class="abbr" aria-hidden="true">{{ n.slice(0, 3) }}</span><span class="full">{{ n }}</span></span>
       </div>
@@ -88,7 +105,7 @@ async function onKey(e: KeyboardEvent, day: Date) {
             :class="{ out: cell.out, sel: cell.key === selectedKey, now: cell.key === todayKey }"
             :data-day="cell.key" :tabindex="cell.key === selectedKey ? 0 : -1"
             :aria-label="cell.label" :aria-current="cell.key === todayKey ? 'date' : undefined"
-            @click="emit('select', cell.day)" @keydown="onKey($event, cell.day)">
+            @click="onClick($event, cell.day)" @keydown="onKey($event, cell.day)">
             <span class="num tabular">{{ cell.num }}</span>
             <span class="marks" aria-hidden="true">
               <span v-for="m in cell.marks" :key="m.id" class="mark" :class="{ cancelled: m.cancelled }" :style="m.style">{{ m.initials }}</span>
@@ -126,6 +143,7 @@ async function onKey(e: KeyboardEvent, day: Date) {
   flex: 1; min-width: 0; display: grid; align-content: start; justify-items: center; gap: var(--space-1);
   min-height: 52px; padding: var(--space-1); border: 0; border-radius: var(--radius-sm);
   background: var(--surface-muted); color: var(--text); font: inherit; cursor: pointer; text-align: center;
+  touch-action: manipulation; user-select: none;
 }
 .cell:hover { background: var(--lavender); }
 .cell.out { background: transparent; color: var(--text-muted); }

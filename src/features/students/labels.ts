@@ -12,5 +12,6 @@ export const preserveLabels: Record<PreserveReason, string> = {
   makeup: 'Reposição',
   report: 'Com relatório',
   has_makeup: 'Já tem reposição',
+  altered: 'Alterada individualmente',
   other: 'Situação especial',
 }

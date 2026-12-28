@@ -22,6 +22,7 @@ async function setup(initialMode: StatusAction, initialId: string | null) {
   const mode = ref<StatusAction>(initialMode)
   const id = ref<string | null>(initialId)
   const dialog = effectScope().run(() => useStatusDialog(() => mode.value, () => id.value))!
+  dialog.withdraw.value = true // retirar as aulas regulares é uma escolha explícita
   return { data, dialog, mode, id }
 }
 const mine = (data: ReturnType<typeof useDataStore>, sid: string) => data.lessons.filter((l) => l.studentId === sid)
@@ -52,6 +53,7 @@ describe('pausar', () => {
   it('pausa futura: o aluno fica pausado na hora, mas as aulas continuam até a data', async () => {
     const { data, dialog } = await setup('pause', 'maria')
     dialog.date.value = '2027-01-11'
+    dialog.withdraw.value = true
     expect(dialog.impact.value).toMatchObject({ future: true, effective: '2027-01-11' })
     const until = dialog.impact.value!.untilEffective // a prévia some depois de confirmar: o aluno já está pausado
     expect(until).toBeGreaterThan(0)
@@ -68,6 +70,7 @@ describe('pausar', () => {
     const { data, dialog } = await setup('pause', 'maria')
     for (const bad of ['', '2026-12-20', '2026-02-30']) {
       dialog.date.value = bad
+      dialog.withdraw.value = true
       expect(dialog.error.value).not.toBeNull()
       expect(dialog.plan.value).toBeNull()
       expect(dialog.canConfirm.value).toBe(false)
@@ -98,6 +101,7 @@ describe('pausar', () => {
   it('abrir para outro aluno recomeça com a data de hoje', async () => {
     const { dialog, id } = await setup('pause', 'maria')
     dialog.date.value = '2027-03-01'
+    dialog.withdraw.value = true
     id.value = null
     id.value = 'joana'
     await Promise.resolve()
@@ -131,6 +135,7 @@ describe('reativar', () => {
   it('retorno futuro: ativo na hora, mas as aulas só começam na data escolhida', async () => {
     const { data, dialog } = await setup('resume', 'rafael')
     dialog.date.value = '2027-02-01'
+    dialog.withdraw.value = true
     expect(dialog.impact.value).toMatchObject({ future: true, effective: '2027-02-01' })
     expect(dialog.confirm()).toMatch(/^Retorno de Rafael Torres programado para 01\/02\/2027\./)
     expect(data.studentsById.rafael!.status).toBe('active')
@@ -139,7 +144,7 @@ describe('reativar', () => {
 
   it('conflito bloqueia a confirmação e informa aluno, data e horário', async () => {
     const { data, dialog } = await setup('resume', 'rafael')
-    data.lessons = [...data.lessons, lessonAt('ocupado', 'joana', spDate(2026, 11, 23, 14, 0), { durationMinutes: 60 })] // quarta 14:00–15:00
+    data.allLessons = [...data.lessons, lessonAt('ocupado', 'joana', spDate(2026, 11, 23, 14, 0), { durationMinutes: 60 })] // quarta 14:00–15:00
     expect(dialog.conflictTotal.value).toBeGreaterThan(0)
     expect(dialog.canConfirm.value).toBe(false)
     expect(dialog.conflicts.value[0]).toMatchObject({ candidate: { name: 'Rafael Torres', range: '14:00–14:30' }, other: { name: 'Joana Lima', range: '14:00–15:00', minutes: 60 } })
@@ -148,6 +153,7 @@ describe('reativar', () => {
     expect(data.studentsById.rafael!.status).toBe('paused')
     // escolher uma data sem conflito libera a confirmação
     dialog.date.value = '2027-01-04'
+    dialog.withdraw.value = true
     expect(dialog.conflictTotal.value).toBe(0)
     expect(dialog.canConfirm.value).toBe(true)
   })
@@ -155,6 +161,7 @@ describe('reativar', () => {
   it('pausa programada que ainda não começou: reativar só a cancela e a data fica travada em hoje', async () => {
     const { data, dialog, mode, id } = await setup('pause', 'maria')
     dialog.date.value = '2027-01-11'
+    dialog.withdraw.value = true
     dialog.confirm()
     mode.value = 'resume'
     id.value = null

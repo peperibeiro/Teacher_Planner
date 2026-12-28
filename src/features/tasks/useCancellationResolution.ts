@@ -1,0 +1,80 @@
+import { computed, reactive, ref } from 'vue'
+import { clock, dayKey } from '@/domain/calendar'
+import { resolutionBlock, type MakeupError, type MakeupInput } from '@/domain/makeup'
+import { conflictLines } from '@/features/calendar/useLessonChange'
+import { useDataStore } from '@/stores/data'
+
+const messages: Record<MakeupError, string> = {
+  not_found: 'A aula cancelada não existe mais.',
+  not_cancelled: 'A aula original não está cancelada.',
+  not_original: 'A resolução é feita na aula original.',
+  has_makeup: 'Esta aula já tem uma reposição ativa.',
+  already_lost: 'Esta aula já foi marcada como perdida.',
+  invalid_date: 'Informe uma data válida.',
+  invalid_time: 'Informe um horário válido.',
+  invalid_duration: 'A duração deve ser múltipla de 30 minutos, de 30 a 480.',
+  past: 'A reposição precisa começar depois de agora.',
+  archived: 'O aluno está arquivado ou ainda não retornou nesse período. Nenhuma aula pode ser marcada nele.',
+  paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',
+  conflict: 'Este horário conflita com outra aula. Nada foi salvo.',
+}
+/** Impedimentos mostrados enquanto se preenche; os de campo só depois de tentar confirmar. */
+const LIVE: readonly MakeupError[] = ['past', 'archived', 'paused', 'conflict']
+
+/** Estado da resolução de um cancelamento: escolher, remarcar ou confirmar a perda. */
+export function useCancellationResolution(originalId: () => string) {
+  const data = useDataStore()
+  const step = ref<'choose' | 'makeup' | 'lost'>('choose')
+  const tried = ref(false)
+  const feedback = ref('')
+  const failure = ref<MakeupError | null>(null)
+  const form = reactive({ date: '', time: '', duration: '' })
+  const input = (): MakeupInput => ({ date: form.date, time: form.time, durationMinutes: Number(form.duration) })
+
+  const original = computed(() => data.lessons.find((l) => l.id === originalId()))
+  const block = computed(() => resolutionBlock(data.allLessons, originalId()))
+  const preview = computed(() => (step.value === 'makeup' ? data.previewMakeup(originalId(), input()) : null))
+  const candidate = computed(() => (preview.value ? (preview.value.ok ? preview.value.makeup : preview.value.candidate) : undefined))
+  const error = computed<MakeupError | null>(() => {
+    if (failure.value) return failure.value
+    const p = preview.value
+    if (!p || p.ok || !(tried.value || LIVE.includes(p.error))) return null
+    return p.error
+  })
+  const message = computed(() => (error.value ? messages[error.value] : ''))
+  const conflicts = computed(() => (preview.value && !preview.value.ok ? conflictLines(preview.value.conflicts, data) : []))
+  const today = computed(() => dayKey(data.now))
+
+  function reset(next: 'choose' | 'makeup' | 'lost') {
+    step.value = next
+    tried.value = false
+    failure.value = null
+    feedback.value = ''
+  }
+  function startMakeup() {
+    const lesson = original.value
+    if (!lesson) return
+    Object.assign(form, { date: '', time: clock(lesson.start), duration: String(lesson.durationMinutes) })
+    reset('makeup')
+  }
+  const startLost = () => reset('lost')
+  const back = () => reset('choose')
+  function confirmMakeup() {
+    if (step.value !== 'makeup') return // impede envio duplo
+    tried.value = true
+    failure.value = null
+    const result = data.scheduleMakeup(originalId(), input())
+    if (!result.ok) return // a prévia mostra o motivo
+    reset('choose')
+    feedback.value = 'Reposição agendada, sem nova cobrança. Tarefa concluída.'
+  }
+  function confirmLost() {
+    if (step.value !== 'lost') return
+    const result = data.markLessonLost(originalId())
+    if (!result.ok) { failure.value = result.error; return }
+    reset('choose')
+    feedback.value = 'Aula marcada como perdida. Tarefa concluída.'
+  }
+
+  return { step, form, original, block, candidate, error, message, conflicts, today, feedback, startMakeup, startLost, back, confirmMakeup, confirmLost }
+}

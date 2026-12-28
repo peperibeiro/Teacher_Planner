@@ -204,13 +204,13 @@ describe('conflitos no cadastro', () => {
 describe('pausar e reativar', () => {
   const setup = () => {
     const first = run(empty(), planSaveStudent(empty(), draft()))
-    const lessons = [...first.lessons, lessonAt('old', 'student-1', spDate(2026, 11, 14, 14, 0), { status: 'completed', ruleId: 'slot-1' }), lessonAt('rep', 'student-1', spDate(2027, 0, 5, 9, 0), { kind: 'makeup', makeupForId: 'x' })]
+    const lessons = [...first.lessons, lessonAt('old', 'student-1', spDate(2026, 11, 14, 14, 0), { status: 'completed', ruleId: 'slot-1' }), lessonAt('rep', 'student-1', spDate(2027, 0, 5, 9, 0), { kind: 'makeup', makeupForId: 'x', status: 'cancelled' })]
     return ctxOf(first.students, lessons)
   }
 
   it('pausar remove só aulas futuras elegíveis e preserva histórico e reposições', () => {
     const ctx = setup()
-    const plan = planPause(ctx, 'student-1', '2026-12-28')
+    const plan = planPause(ctx, 'student-1', '2026-12-28', { withdrawRegular: true })
     expect(plan.student.status).toBe('paused')
     expect(plan.student.pauses).toEqual([{ from: '2026-12-28' }])
     const next = run(ctx, plan)
@@ -223,14 +223,14 @@ describe('pausar e reativar', () => {
 
   it('manter o aluno pausado não gera aulas novas, mesmo reconciliando de novo', () => {
     const ctx = setup()
-    const paused = run(ctx, planPause(ctx, 'student-1', '2026-12-21'))
+    const paused = run(ctx, planPause(ctx, 'student-1', '2026-12-21', { withdrawRegular: true }))
     const again = planSaveStudent(paused, draft(), { id: 'student-1' })
     expect(again.toCreate).toEqual([])
   })
 
   it('reativar gera só a partir da data de retorno, sem duplicar e sem reviver o passado', () => {
     const ctx = setup()
-    const paused = run(ctx, planPause(ctx, 'student-1', '2026-12-28'))
+    const paused = run(ctx, planPause(ctx, 'student-1', '2026-12-28', { withdrawRegular: true }))
     const resume = planResume(paused, 'student-1', '2027-01-11')
     expect(resume.student.status).toBe('active')
     expect(resume.student.pauses).toEqual([{ from: '2026-12-28', to: '2027-01-10' }])
@@ -245,7 +245,7 @@ describe('pausar e reativar', () => {
 
   it('reativar com conflito é bloqueado antes da confirmação', () => {
     const ctx = setup()
-    const paused = run(ctx, planPause(ctx, 'student-1', '2026-12-28'))
+    const paused = run(ctx, planPause(ctx, 'student-1', '2026-12-28', { withdrawRegular: true }))
     const blocked = ctxOf(paused.students, [...paused.lessons, lessonAt('x', 'z', spDate(2027, 0, 11, 14, 0), { durationMinutes: 60 })])
     expect(planResume(blocked, 'student-1', '2027-01-11').ok).toBe(false)
   })

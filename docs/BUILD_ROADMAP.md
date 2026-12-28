@@ -1,18 +1,27 @@
 # Roteiro
 
-Uma etapa por vez. Toda etapa de código termina com typecheck, testes e build sem erros, e aprovação antes da próxima.
+Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, typecheck, testes e build sem erros e aprovação antes da próxima. Escopo: [VISAO_E_ROADMAP.md](VISAO_E_ROADMAP.md) e [Documento-Mestre](Teacher_Planner_Documento_Mestre.md).
 
-| Etapa | Entrega | Depende de | Aceite | Não fazer |
+| Etapa | Entrega | Estado | Aceite | Não fazer |
 |---|---|---|---|---|
-| 0 | Documentação | — | Documentos revisados | Código |
-| 1 | Projeto Vue, tokens, layouts, navegação (**implementada e revisada em 2026-12-17**: identidade pastel, @lucide/vue, calendário mensal e planner semanal com "Aulas de hoje" na Home, links por aluno) | 0 | Funciona em 375, 768 e 1440 px; teclado e foco | Banco |
-| 2 | (**implementada, aguardando aprovação**) Início: painel de tarefas e notificações; tela Calendário (mês, semana, dia, filtro por aluno); estados vazio/erro/carregando (mock). Mês e planner da Home já entregues na revisão da Etapa 1 | 1 | Tarefas e notificações na Home; filtro por aluno; estados vazio/erro/carregando; visual aprovado | Backend |
-| 3 | (**implementada e corrigida após auditoria; aguardando revisão visual/manual**) Alunos, perfil, recorrência (mock) | 2 | 4×30 e 2×60 corretos; editar não altera histórico; conflito bloqueado | DOCX |
-| 4 | Estados, reposição, faltas, tarefas (mock) | 3 | Testes: sem duplicar tarefa; uma reposição ativa; motivo obrigatório | Push |
-| 5 | Relatório, análise, financeiro (mock) | 4 | Sugestões na próxima aula; sem nota para não avaliado; reposição não cobra; três valores separados | Dados reais |
-| 6 | Auth, banco, RLS, persistência | 5 | Outro usuário não lê nada; constraints testadas | Mudar visual sem motivo |
-| 7 | DOCX e Storage | 6; dúvida dos modelos | Diff só nos seis campos; abre no Word; download autenticado | Alterar conteúdo fixo |
-| 8 | Cron, PWA, notificações | 6 | Rodar duas vezes não duplica | Depender de timers do navegador |
-| 9 | Testes E2E, acessibilidade, segurança, deploy | 1–8 | Fluxos da especificação passam; checklist e backup verificados | Declarar pronto sem testar |
+| 0 | Documentação | implementada e validada | Documentos revisados | Código |
+| 1 | Projeto Vue, tokens, navegação | implementada e validada | 375, 768 e 1440 px; teclado e foco | Banco |
+| 2 | Início, tarefas, notificações, calendário (mock) | implementada e validada | Filtro por aluno; estados vazio, erro e carregando | Backend |
+| 3 | Alunos, perfil, recorrência, preços (mock) | implementada, em `main` | 4×30 e 2×60 corretos; histórico preservado; conflito bloqueado | DOCX |
+| 4A | Estados, faltas, cancelamento, alteração, remoção | implementada e auditada | Motivo obrigatório; tarefas sem duplicar | Push |
+| 4B | Reposição e aula perdida | implementada e auditada | Uma reposição ativa; sem nova cobrança | — |
+| 4C | Aulas avulsas, duplo clique | implementada; **revisão pendente** | Conflito bloqueado; valor congelado | — |
+| 4D | Arquivamento e restauração | implementada; testes, lint, typecheck e build aprovados (usuária); **validação manual pendente** | Histórico preservado; nada retroativo | — |
+| 4E | Detalhes da aula, botões compactos, 15–120 min, modo escuro | planejada | Novas durações sem quebrar o histórico; contraste AA nos dois temas | Mudar regras de negócio não pedidas |
+| 5A | Avaliações por aula e sugestões | planejada | Sugestões na próxima aula; "não avaliado" sem nota | Gráficos |
+| 5B | Análise individual e gráficos | planejada | Só dados registrados | — |
+| 5C | Menu Aulas, planejamento, quadro de 5 colunas | planejada | Cinco colunas com transições automáticas; um plano por ocorrência | DOCX |
+| 5D | Tarefas personalizadas e lembretes | planejada | Sem duplicar tarefa | — |
+| 5E | Temporizador e avisos | planejada | Alertas únicos; não conclui a aula | — |
+| 5F | Financeiro | planejada | Três valores separados; reposição não cobra | Cobrança online |
+| 6 | Supabase, persistência, autenticação, perfil | planejada | Outro usuário não lê nada; constraints testadas | Multiusuário |
+| 7 | Planos de aula e DOCX | planejada | Só os campos previstos mudam; abre no Word | Alterar o modelo original |
+| 8 | PWA e instalação, Service Worker, Push API, notificações do Windows e em segundo plano, automações | planejada | Instalável; notificações e rotinas sem duplicar | Prometer push sem a infraestrutura |
+| 9 | QA e lançamento: auditoria funcional, desktop/mobile, acessibilidade, segurança, desempenho, permissões, backup, recuperação, produção | planejada | Checklist, restauração de backup e implantação verificados | Declarar pronto sem testar |
 
-Notificações da Etapa 8: canal (no app ou push) a definir nela; e-mail não foi pedido.
+Numeração anterior a 28/12/2026 (usada no histórico): Etapa 5 = relatórios, análise e financeiro (agora 5A, 5B, 5F); as Etapas 8 (automações e PWA) e 9 (QA e lançamento) seguem separadas.

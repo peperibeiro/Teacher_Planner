@@ -3,7 +3,8 @@ import { addDaysKey, type DateKey } from './dateKey'
 import { openSlots, slotKey, summarizeSlots } from './schedule'
 import type { ScheduleSlot, Student, StudentStatus } from './types'
 
-export type StatusFilter = 'all' | StudentStatus
+/** `all`, `active` e `paused` não incluem arquivados. */
+export type StatusFilter = 'all' | StudentStatus | 'archived'
 export type NameOrder = 'asc' | 'desc'
 export interface StudentListOptions { query: string; status: StatusFilter; order: NameOrder }
 
@@ -18,7 +19,7 @@ export function listStudents(students: readonly Student[], { query, status, orde
   const wanted = normalizeName(query)
   const sign = order === 'asc' ? 1 : -1
   return students
-    .filter((s) => (status === 'all' || s.status === status) && normalizeName(s.name).includes(wanted))
+    .filter((s) => (status === 'archived' ? !!s.archive : !s.archive && (status === 'all' || s.status === status)) && normalizeName(s.name).includes(wanted))
     .sort((a, b) => sign * collator.compare(a.name.trim(), b.name.trim()))
 }
 

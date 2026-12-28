@@ -58,7 +58,7 @@ describe('dados do calendário do aluno', () => {
     const base = data.lessons.find((l) => l.studentId === 'maria')!
     const late: Lesson = { ...base, id: 'repo', kind: 'makeup', start: new Date(base.start.getTime() + 3 * 3600_000) }
     const early: Lesson = { ...base, id: 'canc', status: 'cancelled' }
-    data.lessons = [late, early]
+    data.allLessons = [late, early]
     expect(indexed().map((l) => l.id)).toEqual(['canc', 'repo'])
     expect([...calendar.lessonsByDay.value.keys()]).toEqual([dayKey(base.start)])
     expect(lessonsForDay(calendar.lessonsByDay.value, base.start)).toHaveLength(2)

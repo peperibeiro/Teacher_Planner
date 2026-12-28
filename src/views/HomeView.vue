@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarCheck, ListChecks, Wallet } from '@lucide/vue'
-import { onMounted } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import DataState from '@/components/DataState.vue'
@@ -16,6 +16,8 @@ import { brl } from '@/utils/format'
 const data = useDataStore()
 const agenda = useAgendaStore()
 const ui = useUiStore()
+const planner = ref<InstanceType<typeof WeekPlanner> | null>(null)
+const revealList = async () => { await nextTick(); planner.value?.revealDayList() }
 onMounted(() => { if (data.status === 'idle') data.load() })
 </script>
 
@@ -35,13 +37,13 @@ onMounted(() => { if (data.status === 'idle') data.load() })
             <StudentFilter :model-value="agenda.studentFilter" :students="data.students" @update:model-value="agenda.setFilter" />
             <BaseBadge tone="neutral">Dados de exemplo</BaseBadge>
           </div>
-          <MonthCalendar :selected="agenda.selected" :today="data.now" :lessons-by-day="agenda.lessonsByDay" :students-by-id="data.studentsById" @select="agenda.select" />
+          <MonthCalendar :selected="agenda.selected" :today="data.now" :lessons-by-day="agenda.lessonsByDay" :students-by-id="data.studentsById" @select="agenda.select" @open="ui.openLessonId = $event" @reveal="revealList" />
         </BaseCard>
         <BaseCard aria-labelledby="tasks-title"><TaskPanel /></BaseCard>
       </div>
 
       <BaseCard aria-label="Planner semanal e aulas do dia">
-        <WeekPlanner :selected="agenda.selected" :today="data.now" :lessons-by-day="agenda.lessonsByDay" :students-by-id="data.studentsById" @select="agenda.select" @open="ui.openLessonId = $event" />
+        <WeekPlanner ref="planner" :selected="agenda.selected" :today="data.now" :lessons-by-day="agenda.lessonsByDay" :students-by-id="data.studentsById" @select="agenda.select" @open="ui.openLessonId = $event" />
       </BaseCard>
     </DataState>
   </div>

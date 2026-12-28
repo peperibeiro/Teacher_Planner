@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { clock, dayKey, lessonEnd, type LessonIndex } from './calendar'
 import { toSP } from './time'
+import { isOneOff } from './oneOff'
 import type { Lesson } from './types'
 
 const DAY_MS = 86_400_000
@@ -35,7 +36,7 @@ export function detectConflicts(candidates: Lesson[], existing: LessonIndex, ign
     const keys = new Set([dayKey(new Date(c.start.getTime() - DAY_MS)), dayKey(c.start), dayKey(new Date(endMs(c) - 1))])
     for (const key of keys) {
       for (const o of existing.get(key) ?? []) {
-        if (o.status === 'cancelled' || ignoreIds.has(o.id) || o.id === c.id) continue
+        if (o.status === 'cancelled' || o.agendaRemoval || ignoreIds.has(o.id) || o.id === c.id) continue
         if (overlaps(c, o)) push(c, o)
       }
     }
@@ -54,12 +55,16 @@ export interface ConflictText {
   candidate: { name: string; range: string; minutes: number }
   other: { name: string; range: string; minutes: number }
   sameStudent: boolean
+  /** Quando a outra aula é avulsa ou foi alterada individualmente: a data dela (pode diferir, pela meia-noite). */
+  exception?: { kind: 'avulsa' | 'alterada'; date: string }
 }
 
 /** Dados prontos para exibir: aluno, data, horário e duração de cada lado. */
 export function describeConflict(c: Conflict, nameOf: (studentId: string) => string): ConflictText {
   const side = (l: Lesson) => ({ name: nameOf(l.studentId), range: `${clock(l.start)}–${clock(lessonEnd(l))}`, minutes: l.durationMinutes })
-  return { date: format(toSP(c.candidate.start), "EEE, d 'de' MMM", { locale: ptBR }), candidate: side(c.candidate), other: side(c.other), sameStudent: c.sameStudent }
+  const day = (l: Lesson) => format(toSP(l.start), "EEE, d 'de' MMM", { locale: ptBR })
+  const kind = isOneOff(c.other) ? 'avulsa' : c.other.origin ? 'alterada' : undefined
+  return { date: day(c.candidate), candidate: side(c.candidate), other: side(c.other), sameStudent: c.sameStudent, ...(kind && { exception: { kind, date: day(c.other) } }) }
 }
 
 /**

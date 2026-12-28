@@ -211,7 +211,7 @@ describe('edição', () => {
 
   it('mudar horários preserva passado, aulas protegidas e o horário encerrado, sem duplicar', async () => {
     const data = await setup()
-    data.lessons = data.lessons.map((l) => (l.studentId === 'maria' && dayKey(l.start) === '2027-01-04' ? { ...l, hasReport: true } : l))
+    data.allLessons = data.lessons.map((l) => (l.studentId === 'maria' && dayKey(l.start) === '2027-01-04' ? { ...l, hasReport: true } : l))
     const history = mine(data, 'maria').filter((l) => dayKey(l.start) <= '2026-12-21' || l.hasReport)
     const others = data.lessons.filter((l) => l.studentId !== 'maria')
 
@@ -270,7 +270,7 @@ describe('edição', () => {
   it('uma reposição marcada continua intacta', async () => {
     const data = await setup()
     const repo = lessonAt('repo', 'maria', spDate(2027, 0, 13, 16, 0), { kind: 'makeup' })
-    data.lessons = [...data.lessons, repo]
+    data.allLessons = [...data.lessons, repo]
     const f = edit(data, 'maria')
     f.form.slots = []
     f.preview()

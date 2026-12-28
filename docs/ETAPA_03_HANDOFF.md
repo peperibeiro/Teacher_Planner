@@ -1,5 +1,7 @@
 # Etapa 3 — documento de transferência (savepoint)
 
+> **Documento histórico** (Handoff da Etapa 3). Estado atual em [VISAO_E_ROADMAP.md](VISAO_E_ROADMAP.md).
+
 > **Atualização:** as seções 1 a 12 são o registro do savepoint original; onde falam em pendências, vale a seção 25.
 
 Escrito para que outra IA continue a Etapa 3 sem o histórico da conversa. Complementa `CLAUDE.md`, `docs/` e `README.md`; não os substitui. Em conflito, valem `CLAUDE.md` e o prompt da Etapa 3 (resumido na seção 9).

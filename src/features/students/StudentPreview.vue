@@ -119,7 +119,7 @@ const unscheduled = computed(() => props.plan.unscheduled.map((c) => describeCon
       <ul>
         <li v-for="(c, i) in conflicts" :key="i">
           <strong>{{ c.date }}</strong>: {{ c.candidate.name }}, {{ c.candidate.range }} ({{ c.candidate.minutes }} min), coincide com
-          {{ c.other.name }}, {{ c.other.range }} ({{ c.other.minutes }} min)
+          <template v-if="c.exception">a aula {{ c.exception.kind }} de {{ c.other.name }} em {{ c.exception.date }}</template><template v-else>{{ c.other.name }}</template>, {{ c.other.range }} ({{ c.other.minutes }} min)
         </li>
       </ul>
       <p v-if="plan.conflicts.length > conflicts.length" class="small">E mais {{ plan.conflicts.length - conflicts.length }}.</p>

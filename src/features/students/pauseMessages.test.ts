@@ -24,12 +24,12 @@ afterEach(() => vi.useRealTimers())
 async function setup(next: string | null, first = TODAY) {
   const data = useDataStore()
   await data.load()
-  data.pauseStudent('maria', first)
+  data.pauseStudent('maria', first, { withdrawRegular: true })
   // uma pausa que ainda não começou só tem retorno se o intervalo já estiver registrado
   if (first === TODAY) data.resumeStudent('maria', RETURN)
   else data.students = data.students.map((s) => (s.id === 'maria' ? { ...s, status: 'active', pauses: [{ from: first, to: '2027-01-09' }] } : s))
   const original = [...data.lessons]
-  if (next) expect(data.pauseStudent('maria', next).ok).toBe(true)
+  if (next) expect(data.pauseStudent('maria', next, { withdrawRegular: true }).ok).toBe(true)
   return { data, original }
 }
 const resume = () => effectScope().run(() => useStatusDialog(() => 'resume', () => 'maria'))!
@@ -69,7 +69,7 @@ describe('reativar cancela só a nova pausa', () => {
   it('sem pausa anterior, a mensagem continua a mesma', async () => {
     const data = useDataStore()
     await data.load()
-    data.pauseStudent('maria', '2027-01-15')
+    data.pauseStudent('maria', '2027-01-15', { withdrawRegular: true })
     expect(resume().confirm()).toBe('A pausa programada de Maria Clara foi cancelada. As aulas continuam.')
   })
 })
@@ -92,7 +92,7 @@ describe('painel antes de confirmar', () => {
   it('sem pausa anterior mantém o texto original', async () => {
     const data = useDataStore()
     await data.load()
-    data.pauseStudent('maria', '2027-01-15')
+    data.pauseStudent('maria', '2027-01-15', { withdrawRegular: true })
     expect(await html()).toContain('Reativar cancela a pausa programada e as aulas continuam.')
   })
 })

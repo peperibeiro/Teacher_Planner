@@ -147,7 +147,7 @@ describe('pausa e reativação', () => {
     const history = past(data, 'maria')
     const profile = useStudentProfile(() => data.studentsById.maria!)
 
-    expect(data.pauseStudent('maria', from).ok).toBe(true)
+    expect(data.pauseStudent('maria', from, { withdrawRegular: true }).ok).toBe(true)
     expect(data.studentsById.maria!.status).toBe('paused')
     expect(future(data, 'maria').filter((l) => dayKey(l.start) >= from)).toEqual([])
     expect(profile.paused.value).toBe(true)
@@ -171,9 +171,9 @@ describe('pausa e reativação', () => {
     expect(data.resumeStudent('rafael', '2026-12-21').ok).toBe(true)
     expect(future(data, 'rafael').length).toBeGreaterThan(0)
     for (const lesson of history) expect(data.lessons).toContainEqual(lesson)
-    expect(data.pauseStudent('rafael', '2027-01-11').ok).toBe(true)
+    expect(data.pauseStudent('rafael', '2027-01-11', { withdrawRegular: true }).ok).toBe(true)
     const lessons = data.lessons
-    expect(data.pauseStudent('rafael', '2027-01-18').ok).toBe(false)
+    expect(data.pauseStudent('rafael', '2027-01-18', { withdrawRegular: true }).ok).toBe(false)
     expect(data.lessons).toBe(lessons)
     expectConsistent(data)
   })
@@ -188,8 +188,10 @@ describe('tarefas acompanham as aulas', () => {
     const before = { tasks: data.tasks, notifications: data.notifications, pending: data.summary.pendingTasks }
     expect(data.notifications.some((n) => n.taskId === task.id)).toBe(true)
 
-    // Pausa de hoje: remove as aulas futuras do aluno.
-    data.pauseStudent(task.studentId, '2026-12-21')
+    // Reposições agendadas impedem a pausa: resolvidas antes, como a professora faria.
+    data.allLessons = data.allLessons.map((l) => (l.studentId === task.studentId && l.kind === 'makeup' ? { ...l, status: 'cancelled' } : l))
+    // Pausa de hoje: retira as aulas regulares futuras do aluno.
+    data.pauseStudent(task.studentId, '2026-12-21', { withdrawRegular: true })
     expect(data.tasksById[task.id]).toBeUndefined()
     expect(data.notifications.some((n) => n.taskId === task.id)).toBe(false)
     expect(data.summary.pendingTasks).toBeLessThan(before.pending)
@@ -204,7 +206,7 @@ describe('tarefas acompanham as aulas', () => {
   it('mantém o histórico de tarefas concluídas e canceladas', async () => {
     const { data } = await setup()
     const history = data.tasks.filter((t) => t.status !== 'pending')
-    for (const s of data.students) if (s.status === 'active') data.pauseStudent(s.id, '2026-12-21')
+    for (const s of data.students) if (s.status === 'active') data.pauseStudent(s.id, '2026-12-21', { withdrawRegular: true })
     expect(data.tasks.filter((t) => t.status !== 'pending')).toEqual(history)
     expectConsistent(data)
   })
@@ -227,7 +229,7 @@ describe('isolamento e resumo', () => {
 
   it('os indicadores da Home continuam derivados das mesmas listas', async () => {
     const { data } = await setup()
-    data.pauseStudent('joana', '2026-12-21')
+    data.pauseStudent('joana', '2026-12-21', { withdrawRegular: true })
     expect(data.summary).toEqual(summarize({ lessons: data.lessons, tasks: data.tasks, now: data.now }))
     expect(data.summary.lessonsToday).toBe(data.lessons.filter((l) => dayKey(l.start) === '2026-12-21' && l.status !== 'cancelled').length)
   })

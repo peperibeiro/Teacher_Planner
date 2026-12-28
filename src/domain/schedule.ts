@@ -1,3 +1,4 @@
+import { overlapsPause } from './pauses'
 import { addDaysKey, maxKey, minKey, parseKey, weekdayOfKey, type DateKey } from './dateKey'
 import { spDate } from './time'
 import type { Lesson, PauseInterval, Schedule, ScheduleSlot } from './types'
@@ -17,7 +18,6 @@ export function occurrenceId(studentId: string, slotId: string, date: DateKey, s
   return `${studentId}:${slotId}:${date}:${startTime.replace(':', '')}`
 }
 
-const inPause = (key: DateKey, pauses: PauseInterval[]) => pauses.some((p) => key >= p.from && (p.to === undefined || key <= p.to))
 
 /** Ocorrência de um horário, ainda sem valor: quem a transforma em aula aplica o valor vigente (`priceOn`). */
 export type Occurrence = Omit<Lesson, 'priceCents'>
@@ -31,14 +31,14 @@ export function generateOccurrences(studentId: string, schedule: Schedule, windo
   const first = maxKey(window.from, schedule.startDate)
   const last = schedule.endDate ? minKey(window.to, schedule.endDate) : window.to
   for (let key = first; key <= last; key = addDaysKey(key, 1)) {
-    if (inPause(key, pauses)) continue
     const wd = weekdayOfKey(key)
     for (const slot of schedule.slots) {
       if (slot.weekday !== wd) continue
       if ((slot.validFrom && key < slot.validFrom) || (slot.validUntil && key > slot.validUntil)) continue
       const [y, m, d] = parseKey(key)
       const [h, min] = slot.startTime.split(':').map(Number)
-      out.push({ id: occurrenceId(studentId, slot.id, key, slot.startTime), studentId, ruleId: slot.id, start: spDate(y, m - 1, d, h!, min!), durationMinutes: slot.durationMinutes, kind: 'normal', status: 'scheduled' })
+      const occurrence: Occurrence = { id: occurrenceId(studentId, slot.id, key, slot.startTime), studentId, ruleId: slot.id, start: spDate(y, m - 1, d, h!, min!), durationMinutes: slot.durationMinutes, kind: 'normal', status: 'scheduled' }
+      if (!overlapsPause(occurrence, pauses)) out.push(occurrence)
     }
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime())

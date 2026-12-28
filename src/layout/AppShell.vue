@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { startClock } from '@/app/clock'
 import { navItems } from '@/app/navigation'
 import BaseDrawer from '@/components/BaseDrawer.vue'
+import ToastHost from '@/components/ToastHost.vue'
 import DataState from '@/components/DataState.vue'
 import HorizonWarning from '@/features/calendar/HorizonWarning.vue'
 import LessonDetailDrawer from '@/features/calendar/LessonDetailDrawer.vue'
@@ -25,7 +26,7 @@ onMounted(() => {
 onBeforeUnmount(() => stopClock?.())
 
 const openTask = computed(() => (ui.openTaskId ? data.tasksById[ui.openTaskId] ?? null : null))
-const openTaskLesson = computed(() => data.lessons.find((l) => l.id === openTask.value?.lessonId))
+const openTaskLesson = computed(() => data.allLessons.find((l) => l.id === openTask.value?.lessonId))
 const openLesson = computed(() => data.lessons.find((l) => l.id === ui.openLessonId) ?? null)
 const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[openLesson.value.studentId] : undefined))
 </script>
@@ -55,6 +56,7 @@ const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[o
         </li>
       </ul>
     </BaseDrawer>
+    <ToastHost />
   </div>
 </template>
 

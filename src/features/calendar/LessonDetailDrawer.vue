@@ -12,6 +12,10 @@ import { safeLink } from '@/domain/links'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { durationLabel, kindLabel, statusInfo, timeRange } from './labels'
+import LessonCancelActions from './LessonCancelActions.vue'
+import LessonChangeActions from './LessonChangeActions.vue'
+import LessonOutcomeActions from './LessonOutcomeActions.vue'
+import LessonRemoveActions from './LessonRemoveActions.vue'
 
 const props = defineProps<{ lesson: Lesson | null; student: Student | undefined }>()
 const emit = defineEmits<{ close: [] }>()
@@ -42,6 +46,11 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
         </div>
       </dl>
 
+      <!-- `key`: confirmação e aviso não passam de uma aula para outra. -->
+      <LessonChangeActions :key="`change-${lesson.id}`" :lesson="lesson" :student-name="student.name" />
+      <LessonOutcomeActions :key="lesson.id" :lesson="lesson" />
+      <LessonCancelActions :key="`cancel-${lesson.id}`" :lesson="lesson" />
+
       <div class="actions">
         <BaseButton v-if="meet" :href="meet"><Video :size="18" aria-hidden="true" />Acessar aula (Google Meet)</BaseButton>
         <p v-else class="muted small">
@@ -55,6 +64,7 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
         </p>
       </div>
       <p class="muted small">Plano de aula e avaliação serão acessados aqui nas próximas etapas.</p>
+      <LessonRemoveActions :key="`remove-${lesson.id}`" :lesson="lesson" />
     </div>
   </BaseDrawer>
 </template>

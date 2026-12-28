@@ -3,7 +3,7 @@ import { Check } from '@lucide/vue'
 import { computed } from 'vue'
 import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
-import { taskTag } from '@/domain/tasks'
+import { canCompleteManually, taskTag } from '@/domain/tasks'
 import type { Student, Task } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { shortDateTime } from '@/utils/format'
@@ -24,7 +24,7 @@ const color = computed(() => colorOf(props.student?.colorKey ?? ''))
       <span class="muted small tabular">Prazo: {{ shortDateTime(task.dueAt) }}</span>
     </button>
     <BaseBadge :tone="tagInfo[tag].tone">{{ tagInfo[tag].label }}</BaseBadge>
-    <button v-if="task.status === 'pending'" type="button" class="done" :aria-label="`Marcar como concluída: ${task.title}, ${student?.name}`" @click="emit('complete', task.id)">
+    <button v-if="task.status === 'pending' && canCompleteManually(task)" type="button" class="done" :aria-label="`Marcar como concluída: ${task.title}, ${student?.name}`" @click="emit('complete', task.id)">
       <Check :size="20" aria-hidden="true" />
     </button>
   </li>

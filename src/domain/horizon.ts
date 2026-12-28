@@ -2,6 +2,7 @@
 import { dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, splitByConflict, type Conflict } from './conflicts'
 import { addDaysKey, type DateKey } from './dateKey'
+import { blockedPeriods } from './pauses'
 import { priceOn } from './price'
 import { applyPlan, HORIZON_DAYS, planReconcile } from './reconcile'
 import { generateOccurrences } from './schedule'
@@ -12,9 +13,10 @@ export function planHorizon(students: readonly Student[], lessons: readonly Less
   let next = lessons
   const conflicts: Conflict[] = []
   for (const student of students) {
+    if (student.archive) continue
     const plan = planReconcile({ student, lessons: next, now })
     if (plan.toCreate.length === 0 && plan.toRemove.length === 0) continue
-    const active = indexLessonsByDay(next.filter((l) => l.status !== 'cancelled'))
+    const active = indexLessonsByDay(next.filter((l) => l.status !== 'cancelled' && !l.agendaRemoval))
     const split = splitByConflict(plan.toCreate, active, new Set(plan.toRemove.map((l) => l.id)))
     conflicts.push(...split.conflicts)
     if (split.free.length || plan.toRemove.length) next = applyPlan(next, { toCreate: split.free, toRemove: plan.toRemove })
@@ -23,12 +25,13 @@ export function planHorizon(students: readonly Student[], lessons: readonly Less
 }
 
 /** Datas em que uma programação muda de comportamento. Entre duas delas, toda semana é igual. */
-function turningPoints({ schedule, pauses }: Student): DateKey[] {
+function turningPoints(student: Student): DateKey[] {
+  const { schedule } = student
   return [
     schedule.startDate,
     ...(schedule.endDate ? [addDaysKey(schedule.endDate, 1)] : []),
     ...schedule.slots.flatMap((s) => [...(s.validFrom ? [s.validFrom] : []), ...(s.validUntil ? [addDaysKey(s.validUntil, 1)] : [])]),
-    ...pauses.flatMap((p) => [p.from, ...(p.to ? [addDaysKey(p.to, 1)] : [])]),
+    ...blockedPeriods(student).flatMap((p) => [p.from, ...(p.to ? [addDaysKey(p.to, 1)] : [])]),
   ]
 }
 
@@ -45,7 +48,7 @@ export function farConflicts(student: Student, students: readonly Student[], now
     const starts = [first, ...turningPoints(student), ...turningPoints(other)].filter((d) => d >= first).sort()
     for (const start of new Set(starts)) {
       // Começa na véspera para alcançar a aula que atravessa a meia-noite na mudança.
-      const week = (s: Student): Lesson[] => generateOccurrences(s.id, s.schedule, { from: addDaysKey(start, -1), to: addDaysKey(start, 7) }, s.pauses)
+      const week = (s: Student): Lesson[] => generateOccurrences(s.id, s.schedule, { from: addDaysKey(start, -1), to: addDaysKey(start, 7) }, blockedPeriods(s))
         .map((l) => ({ ...l, priceCents: priceOn(s, dayKey(l.start)) }))
       for (const c of detectConflicts(week(student), indexLessonsByDay(self ? [] : week(other)))) {
         if (c.sameStudent !== self || dayKey(c.candidate.start) < first) continue

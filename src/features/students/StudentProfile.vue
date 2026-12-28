@@ -1,19 +1,22 @@
 <script setup lang="ts">
 // Perfil individual, com o calendário só deste aluno no fim.
-import { ArrowLeft, CircleCheck, CirclePause, FolderOpen, Pause, Pencil, Play, Video } from '@lucide/vue'
+import { Archive, ArchiveRestore, ArrowLeft, CircleCheck, CirclePause, FolderOpen, Pause, Pencil, Play, Video } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
+import { dayKey } from '@/domain/calendar'
 import { formatKeyBr } from '@/domain/dateKey'
 import { formatCents } from '@/domain/money'
 import type { StatusAction } from '@/domain/studentStatus'
 import type { Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
 import { absenceLabels } from './labels'
+import StudentArchiveDrawer from './StudentArchiveDrawer.vue'
 import StudentCalendar from './StudentCalendar.vue'
 import StudentStatusDrawer from './StudentStatusDrawer.vue'
+import type { ArchiveMode } from './useArchiveDialog'
 import { useStudentProfile } from './useStudentProfile'
 
 const props = defineProps<{ student: Student }>()
@@ -29,10 +32,12 @@ const counts = computed(() => {
 })
 
 const dialog = ref<StatusAction | null>(null)
+const archiveDialog = ref<ArchiveMode | null>(null)
 const notice = ref('')
 function onDone(message: string) {
   notice.value = message
   dialog.value = null
+  archiveDialog.value = null
 }
 </script>
 
@@ -45,16 +50,24 @@ function onDone(message: string) {
       <div class="who">
         <h1>{{ student.name }}</h1>
         <p class="muted">{{ student.level }}</p>
-        <BaseBadge :tone="p.paused.value ? 'neutral' : 'mint'">
+        <BaseBadge v-if="student.archive" tone="neutral"><Archive :size="14" aria-hidden="true" />Arquivado</BaseBadge>
+        <BaseBadge v-else :tone="p.paused.value ? 'neutral' : 'mint'">
           <component :is="p.paused.value ? CirclePause : CircleCheck" :size="14" aria-hidden="true" />
           {{ p.paused.value ? 'Pausado' : 'Ativo' }}
         </BaseBadge>
       </div>
-      <div class="actions">
+      <div v-if="student.archive" class="actions">
+        <BaseButton variant="secondary" @click="archiveDialog = 'restore'"><ArchiveRestore :size="18" aria-hidden="true" />Restaurar</BaseButton>
+      </div>
+      <div v-else class="actions">
         <BaseButton :to="edit" variant="secondary"><Pencil :size="18" aria-hidden="true" />Editar</BaseButton>
         <BaseButton v-if="!p.paused.value" variant="ghost" @click="dialog = 'pause'"><Pause :size="18" aria-hidden="true" />Pausar</BaseButton>
         <BaseButton v-else variant="ghost" @click="dialog = 'resume'"><Play :size="18" aria-hidden="true" />Reativar</BaseButton>
+        <BaseButton variant="ghost" @click="archiveDialog = 'archive'"><Archive :size="18" aria-hidden="true" />Arquivar</BaseButton>
       </div>
+      <p v-if="student.archive" class="notes">
+        Arquivado em {{ formatKeyBr(dayKey(student.archive.archivedAt)) }}. Antes estava {{ student.archive.previousStatus === 'paused' ? 'pausado' : 'ativo' }}. O histórico continua disponível.
+      </p>
       <ul v-if="p.notices.value.length" class="notes">
         <li v-for="n in p.notices.value" :key="n">{{ n }}</li>
       </ul>
@@ -94,9 +107,9 @@ function onDone(message: string) {
         <h2>Links</h2>
         <div class="links">
           <BaseButton v-if="p.meet.value" :href="p.meet.value"><Video :size="18" aria-hidden="true" />Acessar aula</BaseButton>
-          <p v-else>Link do Google Meet não cadastrado. <RouterLink class="page-link" :to="edit">Cadastrar link</RouterLink></p>
+          <p v-else>Link do Google Meet não cadastrado. <RouterLink v-if="!student.archive" class="page-link" :to="edit">Cadastrar link</RouterLink></p>
           <BaseButton v-if="p.drive.value" :href="p.drive.value" variant="secondary"><FolderOpen :size="18" aria-hidden="true" />Abrir materiais</BaseButton>
-          <p v-else>Link do Google Drive não cadastrado. <RouterLink class="page-link" :to="edit">Cadastrar link</RouterLink></p>
+          <p v-else>Link do Google Drive não cadastrado. <RouterLink v-if="!student.archive" class="page-link" :to="edit">Cadastrar link</RouterLink></p>
         </div>
       </BaseCard>
 
@@ -129,9 +142,10 @@ function onDone(message: string) {
       </BaseCard>
     </div>
 
-    <StudentCalendar :lessons="p.lessons.value" />
+    <StudentCalendar :lessons="p.lessons.value" :student-id="student.archive ? undefined : student.id" />
 
     <StudentStatusDrawer :mode="dialog ?? 'pause'" :student-id="dialog ? student.id : null" @close="dialog = null" @done="onDone" />
+    <StudentArchiveDrawer :mode="archiveDialog ?? 'archive'" :student-id="archiveDialog ? student.id : null" @close="archiveDialog = null" @done="onDone" />
   </div>
 </template>
 

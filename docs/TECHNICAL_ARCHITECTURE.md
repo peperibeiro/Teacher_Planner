@@ -1,10 +1,13 @@
 # Arquitetura técnica
 
 ## Stack
-Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, @lucide/vue (ícones), date-fns com @date-fns/tz, Supabase (Postgres, Auth, Storage, Edge Functions, Cron), Vercel, Docxtemplater + PizZip, Chart.js com vue-chartjs (Etapa 5), Vitest e Playwright.
-Não há troca de tecnologia recomendada. Acréscimos: @date-fns/tz para o fuso e Supabase Cron para rotinas.
+**Em uso:** Vue 3 (Composition API, `<script setup>`), TypeScript estrito, Vite, Vue Router, Pinia, @lucide/vue, date-fns com @date-fns/tz, CSS próprio, Vitest, Vercel.
+**Planejado, não instalado:** Supabase (6), Docxtemplater + PizZip (7), Chart.js com vue-chartjs (5B), Supabase Cron (8). Qualquer dependência nova exige aprovação.
 
-## Estrutura
+## Arquitetura real (até 4D)
+Aplicação só de frontend, com dados em memória vindos de `mocks/` por `services/`. `domain/` tem as regras puras; `stores/data.ts` é a fonte única (`allLessons`, `allTasks`, `allNotifications`, com visões operacionais); `features/` e `views/` são a interface. Relógio em `app/clock.ts`. Não há camada `data/` de repositórios nem `supabase/`.
+
+## Estrutura planejada
 ```
 src/
   app/          router, layouts
@@ -97,7 +100,7 @@ Acréscimos sobre a Etapa 1: `domain/time.ts` (fuso), `domain/tasks.ts`, `domain
 ## Restrições de custos e infraestrutura
 Orçamento mensal pretendido: **US$ 0** (ver `CLAUDE.md`).
 - **Supabase Free:** respeitar as cotas vigentes de banco, Storage, Auth, transferência, Edge Functions e execuções agendadas (https://supabase.com/pricing), conferindo os números na Etapa 6. O plano gratuito pode pausar projetos inativos e não inclui backups automáticos.
-- **Backup sem custo [P]:** exportação periódica feita pela própria professora (JSON/CSV pela aplicação) e `pg_dump` agendado fora do Supabase, guardados em um disco ou Drive dela; testar a restauração antes da Etapa 9. O arquivo de backup contém dados de alunos e deve ficar privado.
+- **Backup sem custo [P]:** exportação periódica feita pela própria professora (JSON/CSV pela aplicação) e `pg_dump` agendado fora do Supabase, guardados em um disco ou Drive dela; testar a restauração antes do lançamento (Etapa 9). O arquivo de backup contém dados de alunos e deve ficar privado.
 - **Pausa por inatividade [P]:** abrir o app ao menos uma vez por semana ou agendar uma consulta leve gratuita; avaliar na Etapa 6.
 - **Alertas de consumo [P, não implementados]:** avisar em 70%, 85% e 95% de cada cota (banco, Storage, transferência, execuções).
 - **Sem redundância:** não guardar o mesmo arquivo duas vezes (um DOCX por versão de aula) e limpar versões antigas só com autorização.

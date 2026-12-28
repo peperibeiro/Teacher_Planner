@@ -31,6 +31,12 @@ export interface PauseInterval { from: string; to?: string }
 /** Valor por aula em vigor a partir de `from` (até a entrada seguinte). */
 export interface PricePeriod { from: string; priceCents: number }
 
+/** Aluno arquivado (Etapa 4D). `Student.status` não muda enquanto arquivado. */
+export interface StudentArchive {
+  archivedAt: Date
+  previousStatus: StudentStatus
+}
+
 export interface Student {
   id: string
   name: string
@@ -51,11 +57,43 @@ export interface Student {
   schedule: Schedule
   /** Períodos de pausa; nenhuma aula é gerada dentro deles. */
   pauses: PauseInterval[]
+  /** Presente enquanto o aluno está arquivado. */
+  archive?: StudentArchive
+  /** Períodos em que esteve arquivado: como nas pausas, nada é gerado neles. O aberto é o arquivamento atual. */
+  archivedPeriods?: PauseInterval[]
   absencePolicy: AbsencePolicy
   /** Link individual do Google Meet (https). Cadastrado por aluno, nunca global. */
   meetUrl?: string
   /** Link individual da pasta do Google Drive (https). */
   driveUrl?: string
+}
+
+export type CancellationAuthor = 'student' | 'teacher'
+
+/** Desfecho de uma aula cancelada (enum `resolution` de docs/DATA_MODEL.md). Não é o estado da tarefa. */
+export type LessonResolution = 'pending' | 'makeup_scheduled' | 'lost'
+
+/** Registro do cancelamento de uma aula. */
+export interface Cancellation {
+  reason: string
+  by: CancellationAuthor
+  cancelledAt: Date
+  previousStatus: Exclude<LessonStatus, 'cancelled'>
+}
+
+/**
+ * Remoção lógica da agenda (Tarefa 4A.4). A aula continua armazenada, intacta (mesmo id, `origin`, preço, vínculos),
+ * mas não é operacional: não aparece nas visões, não bloqueia horários e não conta em resumos. Não é cancelamento
+ * nem falta, e `Lesson.status` não muda. Desfazer apaga este registro.
+ */
+export interface AgendaRemoval {
+  removedAt: Date
+  /** Estado antes da remoção (hoje sempre `scheduled`, único elegível). */
+  previousStatus: LessonStatus
+  /** Tarefas pendentes que a remoção cancelou; só elas voltam a `pending` ao desfazer. */
+  taskIds: string[]
+  /** Retirada pelo arquivamento do aluno: só estas voltam ao restaurá-lo. Ausente nas remoções manuais. */
+  byArchive?: true
 }
 
 export interface Lesson {
@@ -70,10 +108,21 @@ export interface Lesson {
   priceCents: number
   /** Horário recorrente (ScheduleSlot.id) que originou a aula; ausente em aulas avulsas e reposições. */
   ruleId?: string
+  /**
+   * Presente quando data, horário ou duração foram alterados só nesta ocorrência (exceção individual).
+   * Guarda o que a programação gerou, gravado na primeira alteração e nunca mais mudado.
+   */
+  origin?: { start: Date; durationMinutes: number }
   /** Já tem relatório (Etapa 5): a aula fica protegida contra alterações da agenda. */
   hasReport?: boolean
   /** Reposição: id da aula original cancelada. */
   makeupForId?: string
+  /** Preenchido ao cancelar pelo aplicativo. */
+  cancellation?: Cancellation
+  /** Só em aula original cancelada: nasce `pending`; a reposição ou a perda mudam o valor. Reposição cancelada não tem. */
+  resolution?: LessonResolution
+  /** Presente enquanto a aula está removida da agenda. */
+  agendaRemoval?: AgendaRemoval
 }
 
 export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'

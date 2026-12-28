@@ -1,52 +1,52 @@
 # CONTEXTO DO PROJETO — TEACHER PLANNER
 
-Este arquivo permite que uma IA sem acesso a conversas anteriores continue o projeto. Leia-o antes de trabalhar e confirme sempre o estado real do Git e do código.
+Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026. Versão documental: o commit seguinte a `251659f` (confira com `git rev-parse HEAD`); último código alterado em `2779b57`.
 
-## 1. Projeto
+## 1. Propósito
+Planner de uma única professora de inglês particular EAD (Livia).
+Prioridade: **Aluno → Agenda → Planejamento → Aula → Avaliação → Análise da evolução → Continuidade do ensino.**
+Não implementar multiusuário nem generalizar agora.
 
-**Teacher Planner** é uma aplicação web para uma professora de inglês (Livia) que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
+## 2. Estado atual
+- **IMPLEMENTADO:** etapas 0–4D (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento e restauração). Dados em memória com mocks: recarregar repõe tudo.
+- **VALIDAÇÃO TÉCNICA:** `npm ci`, lint, typecheck, Vitest e build do 4D **aprovados, conforme confirmação da usuária**.
+- **PENDENTE:** validação manual do 4D (só conta com confirmação da usuária), revisão humana do 4C, QA com leitor de tela e celular real.
+- **PLANEJADO:** 4E → 5A → 5B → 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
+- **Próximo passo:** concluir o checklist manual do 4D; depois 4E, somente quando pedida.
+- **Requisitos oficiais:** [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md).
 
-- Repositório: https://github.com/peperibeiro/Teacher_Planner
-- Branch de trabalho: `etapa-03-alunos`
-- Branch principal: `main`
-- Último estado: Tarefa 12 (correções da auditoria). HEAD: `git rev-parse HEAD` após clonar o bundle. Não presuma que está publicado no GitHub.
-- Idioma da interface: português brasileiro.
-- Fuso fixo: `America/Sao_Paulo`.
-- Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
+Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
 
-## 2. Fontes de verdade e como começar
+## 3. Fontes e como começar
+1. [Documento-Mestre](docs/Teacher_Planner_Documento_Mestre.md) para requisitos e visão.
+2. Código e `package.json` para o que existe de fato.
+3. `CLAUDE.md`, `docs/` e este arquivo.
+4. O pedido da tarefa atual define o que fazer.
 
-A ordem de verificação é:
-1. Código real e `package.json`/`package-lock.json` da branch em que está trabalhando.
-2. `CLAUDE.md` e documentos em `docs/`.
-3. Este contexto, que é um índice de continuidade e pode ficar desatualizado.
-4. Prompt específico da tarefa atual.
+- Confira `git status`, branch, `git log --oneline -10` e HEAD. Preserve alterações locais.
+- Branch de trabalho: `etapa-04-05-4d` (antes: `etapa-04-05-4c`, `etapa-04-05-desenvolvimento`). `main` em `4175ec8` (`v0.3.0-alpha.1`), com as etapas 0–3.
+- Consulta de 28/12: o GitHub tinha `main` em `4175ec8` e **não** tinha as branches da Etapa 4. Verificar de novo.
+- Sem push, merge, force push ou release sem autorização.
+- Git: [histórico completo](docs/HISTORICO.md), com commits, resultados e limitações de cada entrega.
 
-Antes de modificar:
-- Confira `git status`, branch, `git log --oneline --decorate -10` e `git rev-parse HEAD`.
-- Consulte o GitHub em modo somente leitura e compare branches/commits com o bundle local. A última auditoria em 22/12/2026 (e as de 24/12/2026, inclusive a da Tarefa 9B) encontrou `main` em `b2d9c18` e não encontrou a branch `etapa-03-alunos` no remoto; essa informação é histórica e deve ser verificada novamente.
-- Nunca presuma acesso automático ao GitHub. Se indisponível, diga isso e trabalhe apenas com arquivos fornecidos, sem inventar estado remoto.
-- Não fazer push, merge, force push ou escrita remota sem autorização expressa.
-- Não descartar alterações locais.
+## 4. Tecnologia
+Vue 3, TypeScript, Vite, Pinia, Vue Router, `@date-fns/tz`, CSS próprio, Vitest, ESLint, `vue-tsc`. Node 22.18+ (linha 22) ou 24.11+.
+Comandos: `npm ci`, `npm run dev`, `lint`, `typecheck`, `test`, `build`.
 
-## 3. Tecnologias e arquitetura
+| Onde | O quê |
+|---|---|
+| `src/domain/` | regras puras |
+| `src/stores/data.ts` | fonte única: `allLessons`, `allTasks`, `allNotifications`; `lessons` etc. são visões |
+| `src/features/` | calendário, alunos, tarefas, notificações |
+| `src/mocks/`, `src/services/` | dados de exemplo e fronteira de dados |
 
-- Vue 3, TypeScript, Vite, Pinia, Vue Router e CSS.
-- Vitest para testes; Playwright/Chromium quando necessário.
-- `@date-fns/tz` para regras temporais em `America/Sao_Paulo`.
-- ESLint e `vue-tsc` para lint e typecheck.
-- Node exigido pelo projeto: verificar `package.json` e README; documentação atual indica Node 22.13+.
-- Comandos: `npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-- Store principal: `src/stores/data.ts`; estado de agenda/filtros em `src/stores/agenda.ts`; dados de exemplo em `src/mocks/` e serviços em `src/services/`.
-- Regras puras em `src/domain/`; UI em `src/views/`, `src/features/`, `src/components/` e `src/layout/`.
-- Listas da store usam `shallowRef`: substituir arrays completos, não mutar internamente com `push` ou atribuição em elementos.
-- Calendário usa índice por dia (`indexLessonsByDay`/`lessonsForDay`). Não colocar `lessonsOnDay` O(n) em loops de renderização nem criar `TZDate` repetidamente durante render.
+Modelos: `docs/DATA_MODEL.md`. Arquitetura: `docs/TECHNICAL_ARCHITECTURE.md`.
 
-## 4. Regras de negócio que não podem ser quebradas
+## 5. Regras de negócio que não podem ser quebradas
 
 ### Aulas e horários
-- Duração em múltiplos de 30 minutos, mínimo 30 e máximo 480; não existe aula de 45 minutos.
-- Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam outros horários ou alunos, mas **protegem o próprio aluno naquela data e hora de início** (a recorrência não recria).
+- **Vigente:** duração em múltiplos de 30 min, de 30 a 480; o início aceita qualquer minuto. **Planejado (4E):** 15 a 120 min, de 15 em 15; não aplicar antes da 4E.
+- Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam outros horários ou alunos; as recorrentes e as reposições **protegem o próprio aluno naquela data e hora de início** (a recorrência não recria). **Avulsa** cancelada ou removida não protege nem bloqueia.
 - Reposição do próprio aluno no mesmo início: a aula regular não é criada e a prévia avisa. Sobreposição parcial bloqueia.
 - A janela cria o que não conflita e informa o resto; conflitos entre programações além de 90 dias também são verificados. Edição que não muda a programação não fica presa a conflito antigo.
 - Cada operação usa a hora atual (`nowSP()`), nunca a do carregamento.
@@ -56,11 +56,24 @@ Antes de modificar:
 
 ### Alunos
 - Status `active` ou `paused`.
-- Pausas impedem geração de aulas dentro do período; reativação não gera aulas retroativas durante a pausa.
+- **Nenhuma aula acontece durante uma pausa** (sobreposição de qualquer trecho, inclusive pela meia-noite; `domain/pauses.ts`). A pausa não é registrada enquanto houver aula agendada futura no período; nada é cancelado ou removido automaticamente. Só a pedido explícito (`withdrawRegular`) as ocorrências regulares intocadas são retiradas; elas não são recuperadas dentro do período pausado, e a reativação gera aulas somente a partir do retorno. Reposição, aula alterada, avulsa ou com relatório precisa ser cancelada, reagendada ou removida antes. Não se repõe nem se move aula para dentro de pausa. Reativação não gera aulas retroativas.
+- **Aula agendada (normal ou reposição) não ganha início no passado.** Mudar só a duração de uma aula passada continua permitido.
+- **Desfazer remoção** revalida pausa, programação e conflitos; inválido, a aula continua removida. O valor congelado original é mantido.
+- **Tarefas:** "Verificar faltas" só fica pendente com falta do aluno; "Avaliar aula" só para aula concluída (criada ou reaberta ao concluir; cancelada se virar falta ou cancelamento). "Resolver cancelamento" não é afetada.
 - Meet e Drive são links individuais por aluno; não criar link global da professora.
 - Preferência de cobrança por ausência: `unset | charge | no_charge`; sem efeitos financeiros nesta etapa.
-- Valores em centavos inteiros. **Cada aula congela o seu (`Lesson.priceCents`)**; o aluno tem `priceHistory` com vigências (`domain/price.ts`). Mudança de valor tem data própria (padrão hoje) e só altera aulas normais futuras, agendadas e sem histórico. Reposição vale 0: a cobrança é da original.
+- Valores em centavos inteiros. **Cada aula congela o seu (`Lesson.priceCents`)**; o aluno tem `priceHistory` com vigências (`domain/price.ts`). Mudança de valor tem data própria (padrão hoje) e só altera aulas normais **recorrentes** futuras, agendadas e sem histórico (a avulsa mantém o valor do agendamento). Reposição vale 0: a cobrança é da original.
 - Sem Supabase, autenticação ou persistência antes da Etapa 6. Dados ainda ficam em memória e reiniciar a aplicação repõe os mocks.
+
+### Estados, cancelamento e reposição
+- Concluir ou registrar falta só após o término da aula; o horário passar não conclui nada. Corrigir um resultado exige confirmação.
+- Cancelar exige motivo e autor; a aula fica no histórico. A tarefa "Resolver cancelamento" termina com **remarcar** (reposição de valor 0, ligada à original) ou **perdida** (sem desfazer). No máximo uma reposição não cancelada por original; cancelar a reposição reabre a mesma tarefa.
+- Alteração individual muda só aquela aula, preserva id e valor e não é sobrescrita pela recorrência.
+
+### Remoção, arquivamento e restauração
+- Remover da agenda é remoção lógica (`agendaRemoval`): só aula agendada sem relatório; não é cancelamento nem falta; "Desfazer" revalida conflito, pausa e programação.
+- Arquivar não muda o `status`; o período arquivado bloqueia geração como uma pausa. Aulas regulares futuras só são retiradas pela opção explícita; reposição, avulsa, alterada ou com relatório bloqueiam.
+- Restaurar aluno antes ativo devolve as aulas retiradas pelo arquivamento da data de retorno em diante; aula já iniciada não volta; conflito bloqueia a restauração inteira. Antes pausado volta pausado.
 
 ### Desempenho e visual
 - Preservar o índice de calendário e `shallowRef`.
@@ -69,73 +82,14 @@ Antes de modificar:
 - A cor não pode ser a única identificação de aluno; usar nome/iniciais.
 - Interface pt-BR e responsiva.
 
-## 5. Etapas do roadmap
-
-- Etapa 0 — planejamento e especificações: concluída.
-- Etapa 1 — estrutura inicial e interface: concluída.
-- Etapa 2 — calendário, tarefas e notificações: concluída.
-- Etapa 3 — gestão de alunos: implementada e corrigida; aguarda revisão visual/manual da responsável.
-- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: não iniciada.
-- Etapa 5 — relatórios, análises e financeiro: não iniciada.
-- Etapa 6 — Supabase e persistência: não iniciada.
-- Etapa 7 — documentos DOCX: não iniciada.
-- Etapa 8 — automações e PWA: não iniciada.
-- Etapa 9 — QA final, segurança e produção: não iniciada.
-
-Não iniciar uma etapa futura antes de concluir a atual.
-
-## 6. Estado funcional da Etapa 3
-
-**Implementado:** listagem com busca, filtros e ordenação; cadastro e edição com prévia e descarte seguro; pausa e reativação; perfil com calendário individual (mensal, semanal, diário); recorrência, reconciliação e conflitos; valor por aula com vigência; resumo semanal; rotas `/alunos`, `/alunos/novo`, `/alunos/:id`, `/alunos/:id/editar`. A professora é identificada como Livia (`demoTeacher`).
-
-**Onde ficam as regras:** `domain/{reconcile,studentPlan,price,horizon,conflicts,schedule,studentStatus}.ts`; relógio em `app/clock.ts` e `stores/data.ts`; fechamento de painéis em `app/panels.ts`. Regressões em `src/integration/`.
-
-**Pendente:** QA visual, responsivo, teclado, leitor de tela e celular real pela responsável. Não marcar a Etapa 3 como concluída antes disso. Não iniciar a Etapa 4 sem pedido.
-
-**Auditoria (Tarefa 11):** `docs/ETAPA_03_AUDIT.md` é o registro histórico do diagnóstico; todos os achados A, M e B foram tratados na Tarefa 12 (handoff, seção 25).
-
-## 7. Validação técnica (Tarefa 12, 24/12/2026, Node 22)
-- Antes das mudanças: lint, typecheck e 619/619 testes.
-- Depois: lint, typecheck e build sem erros; `npm test` **647/647 (37 arquivos)**, também com `TZ=Asia/Tokyo` e `TZ=America/Los_Angeles`.
-- Fumaça no Chromium do ambiente (roteiro temporário, 390 e 1440 px), repetida no código final; ver handoff, seção 25. Os testes do repositório não têm DOM.
-
-### Limitações conhecidas (não mudar regra sem confirmar)
-- Aulas são geradas só 90 dias à frente (conflitos entre programações são verificados além disso).
+## 6. Limitações conhecidas (não mudar regra sem confirmar)
+- Aulas são geradas 90 dias à frente; a checagem posterior compara programações e pode acusar uma ocorrência que foi movida.
+- Não há tela para ver ou restaurar aulas removidas depois que o aviso "Desfazer" vence.
+- Aulas novas (cadastro, reposição, avulsa) não geram tarefa de preparação.
 - O calendário mensal mostra aula que cruza a meia-noite só no dia do início.
-- O previsto da Home soma canceladas, faltas e concluídas do mês; o do perfil, só futuras agendadas. Falta definir o que é cobrável.
-- Resumo semanal interpretado como total de minutos da semana (a confirmar).
-- Aluno pausado: conflitos do período da pausa só na reativação.
-- Aula futura protegida permanece no horário antigo; o mesmo dia pode ganhar também a aula nova.
-- Tarefas de aulas removidas ficam ocultas (provisório); aulas novas não geram tarefas (Etapa 4).
-- O aviso nativo ao fechar pode não aparecer em iPhone/iPad.
-- Dados em memória: recarregar repõe os mocks.
+- Previsto da Home soma canceladas, faltas e concluídas; o do perfil, só futuras agendadas. Falta definir o cobrável.
+- Com o relógio simulado do Playwright a Home pode aparecer vazia em fuso adiantado; não usar `page.clock`.
+- Testes sem DOM.
 
-## 8. Histórico Git e reconstrução
-
-O bundle original fornecido continha o histórico real até `33c5ce7` (branch `etapa-03-alunos`). O patch consolidado anterior à Tarefa 6 e o diff da Tarefa 6 permitiram reconstruir o código atual.
-
-Como os objetos dos commits pós-`33c5ce7` não estavam no bundle original e não foram encontrados na auditoria remota da Tarefa 6, eles não podiam ser preservados com seus hashes antigos. Foram criados commits locais transparentes:
-- `282df5f` — recuperação do estado consolidado anterior à Tarefa 6, aplicado a partir do patch fornecido.
-- `74fadf0` — implementação da listagem, busca e filtros da Tarefa 6, aplicada a partir do diff fornecido.
-
-Esses commits são novos commits de reconstrução; não representam nem recriam os hashes históricos ausentes. Consulte `git log` e o bundle para o histórico efetivamente transportado. Nenhum push ou merge foi feito.
-
-A Tarefa 7 acrescentou, sobre `5751da4`: `ae9b012` (correção de reconciliação), `fca9dc1` (formulários) e `3c6a27f` (documentação). A Tarefa 7.1 (`35d931f`) veio em seguida.
-
-A Tarefa 8 acrescentou, sobre `35d931f`: `42259c4` (interface de pausa e reativação, testes) e `62ee827` (documentação). A Tarefa 8.1 acrescentou `37b79e1` sobre `62ee827`. A Tarefa 8.2 acrescentou `6e39744`. A Tarefa 9A acrescentou `6c4a192` sobre `6e39744`. A Tarefa 9B acrescentou `449d602` sobre `6c4a192`. A Tarefa 10 acrescentou um commit de código e testes e um de documentação sobre `449d602`; e a Tarefa 10.1, um commit sobre eles, seguida de um commit apenas de documentação da auditoria (Tarefa 11), base da Tarefa 12. O bundle desta entrega contém o histórico completo (inclusive os commits `bb8bec0` e `8f1d9c2` da camada de domínio).
-
-Na auditoria remota da Tarefa 7 (22/12/2026), `main` estava em `b2d9c18` e `etapa-03-alunos` não existia no GitHub. Sempre verificar novamente antes de qualquer ação remota.
-
-A Tarefa 12 acrescentou sobre `0b11bdb` cinco commits de correção e testes (`aabcf2f`, `e9355d6`, `57828c3`, `546ac1f`, `079c34f`) e, depois deles, o commit de documentação (e correções da revisão) que é o HEAD.
-
-## 10. Protocolo de entrega obrigatório para próximas IAs
-
-Toda entrega deve manter o projeto fácil de transferir a outra IA sem histórico de conversa. Produzir e conferir, no mesmo HEAD:
-1. `etapa-03-alunos.zip`: código completo atualizado (sem `.git`, `node_modules` e temporários), incluindo este contexto.
-2. `etapa-03-alunos.bundle`: Git bundle verdadeiro com a branch `etapa-03-alunos` e a branch `main`/referência base quando disponível; validar com `git bundle verify` e `git bundle list-heads`.
-3. `etapa-03-alunos.patch`: um único patch consolidado desde o savepoint documentado; validar com `git apply --check` em uma cópia limpa da base correspondente.
-4. `CONTEXTO_PARA_IA.md`: atualizado, autossuficiente e correspondente ao HEAD.
-
-Os quatro artefatos devem refletir o mesmo HEAD. Registrar o hash do HEAD no relatório e, se possível, SHA-256 dos artefatos. Não inventar histórico, hashes ou resultados de testes. Se não houver fonte Git suficiente, explicar a limitação e preservar as fontes originais.
-
-Sempre conferir GitHub em modo somente leitura antes de implementar; não presumir que a branch local foi publicada. Não fazer push/merge sem autorização.
+## 7. Entrega entre IAs
+No mesmo HEAD: ZIP (sem `.git`, `node_modules`, temporários), bundle (`git bundle verify` e `list-heads`), patch desde a base pedida (`git apply --check` em cópia limpa) e este arquivo. Informar HEAD, branch, tamanhos e SHA-256. Não inventar histórico nem resultados.

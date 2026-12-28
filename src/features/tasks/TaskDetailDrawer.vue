@@ -4,10 +4,11 @@ import BaseBadge from '@/components/BaseBadge.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
 import { lessonEnd } from '@/domain/calendar'
-import { taskTag } from '@/domain/tasks'
+import { canCompleteManually, taskTag } from '@/domain/tasks'
 import type { Lesson, Student, Task } from '@/domain/types'
 import { durationLabel, kindLabel } from '@/features/calendar/labels'
 import { shortDateTime } from '@/utils/format'
+import CancellationResolution from './CancellationResolution.vue'
 import { tagInfo, typeInfo } from './labels'
 
 const props = defineProps<{ task: Task | null; student?: Student; lesson?: Lesson; now: Date }>()
@@ -33,8 +34,10 @@ const tag = computed(() => (props.task ? taskTag(props.task, props.now) : 'norma
         <dt>Prazo</dt><dd class="tabular">{{ shortDateTime(task.dueAt) }}</dd>
         <template v-if="task.completedAt"><dt>Concluída em</dt><dd class="tabular">{{ shortDateTime(task.completedAt) }}</dd></template>
       </dl>
-      <p class="note small"><strong>Simulação da Etapa 2:</strong> qualquer tarefa pode ser concluída para testar a interface. {{ typeInfo[task.type].futureRule }}</p>
-      <BaseButton v-if="task.status === 'pending'" @click="emit('complete', task.id)">Marcar como concluída</BaseButton>
+      <!-- `key`: formulário e aviso não passam de uma tarefa para outra. -->
+      <CancellationResolution v-if="task.type === 'resolve_cancellation' && task.lessonId" :key="task.id" :task="task" :original-id="task.lessonId" />
+      <p v-if="canCompleteManually(task)" class="note small"><strong>Simulação da Etapa 2:</strong> esta tarefa pode ser concluída para testar a interface. {{ typeInfo[task.type].futureRule }}</p>
+      <BaseButton v-if="task.status === 'pending' && canCompleteManually(task)" @click="emit('complete', task.id)">Marcar como concluída</BaseButton>
     </div>
   </BaseDrawer>
 </template>

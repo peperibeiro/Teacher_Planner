@@ -185,9 +185,9 @@ const expectSame = (now: readonly unknown[], before: readonly unknown[]) => now.
 /** Dá à Maria aulas com histórico em várias datas futuras (substituindo a lista, como a store exige). */
 function protect(data: Data) {
   const set = (day: string, over: Partial<Lesson>) => (l: Lesson): Lesson => (l.studentId === 'maria' && dayKey(l.start) === day ? { ...l, ...over } : l)
-  data.lessons = [
-    ...data.lessons.map(set('2027-01-04', { status: 'cancelled' })).map(set('2027-01-07', { hasReport: true })).map(set('2027-01-14', { status: 'completed' })),
-    lessonAt('repo', 'maria', spDate(2027, 0, 13, 16, 0), { kind: 'makeup', makeupForId: mine(data, 'maria').find((l) => dayKey(l.start) === '2027-01-11')!.id }),
+  data.allLessons = [
+    ...data.lessons.map(set('2027-01-04', { status: 'cancelled' })).map(set('2027-01-07', { hasReport: true, status: 'cancelled' })).map(set('2027-01-14', { status: 'completed' })).map(set('2027-01-11', { status: 'cancelled' })),
+    lessonAt('repo', 'maria', spDate(2027, 0, 13, 16, 0), { kind: 'makeup', status: 'cancelled', makeupForId: mine(data, 'maria').find((l) => dayKey(l.start) === '2027-01-11')!.id }),
   ]
   const isProtected = (l: Lesson) => l.id === 'repo' || ['2027-01-04', '2027-01-07', '2027-01-11', '2027-01-14'].includes(dayKey(l.start))
   return mine(data, 'maria').filter(isProtected)
@@ -200,8 +200,8 @@ describe('pausa', () => {
     agenda.setFilter('maria')
     const before = freeze(data, agenda)
 
-    const plan = data.previewPause('maria', '2026-12-31')
-    const again = data.previewPause('maria', '2026-12-31')
+    const plan = data.previewPause('maria', '2026-12-31', { withdrawRegular: true })
+    const again = data.previewPause('maria', '2026-12-31', { withdrawRegular: true })
 
     expect(plan).toMatchObject({ ok: true, toCreate: [], conflicts: [] })
     const expected = mine(data, 'maria').filter((l) => dayKey(l.start) >= '2026-12-31' && !kept.includes(l))
@@ -222,7 +222,7 @@ describe('pausa', () => {
     const rest = others(data, 'maria')
     const earlier = mine(data, 'maria').filter((l) => dayKey(l.start) < '2026-12-31')
 
-    const plan = data.pauseStudent('maria', '2026-12-31')
+    const plan = data.pauseStudent('maria', '2026-12-31', { withdrawRegular: true })
 
     expect(data.studentsById.maria).toMatchObject({ status: 'paused', pauses: [{ from: '2026-12-31' }] })
     expect(mine(data, 'maria')).toEqual([...earlier, ...kept].sort((a, b) => a.start.getTime() - b.start.getTime()))
@@ -240,7 +240,7 @@ describe('pausa', () => {
   it('data passada vale a partir de hoje e a aula já iniciada continua', async () => {
     const { data } = await setup()
     const before = data.summary
-    data.pauseStudent('maria', '2026-01-01')
+    data.pauseStudent('maria', '2026-01-01', { withdrawRegular: true })
     expect(data.studentsById.maria!.pauses).toEqual([{ from: '2026-12-21' }])
     expect(days(mine(data, 'maria')).filter((d) => d >= '2026-12-21')).toEqual(['2026-12-21'])
     // saem 24, 28 e 31/12, a R$ 80
@@ -251,14 +251,14 @@ describe('pausa', () => {
   it('atualiza as aulas de hoje quando a pausa remove uma aula de hoje', async () => {
     const { data, agenda } = await setup()
     const before = data.summary.lessonsToday
-    data.pauseStudent('joana', '2026-12-21')
+    data.pauseStudent('joana', '2026-12-21', { withdrawRegular: true })
     expect(data.summary.lessonsToday).toBe(before - 1)
     expect(lessonsForDay(agenda.lessonsByDay, NOW).some((l) => l.studentId === 'joana')).toBe(false)
   })
 
   it('aluno pausado não ganha aulas ao completar o horizonte', async () => {
     const { data } = await setup()
-    data.pauseStudent('maria', '2026-12-31')
+    data.pauseStudent('maria', '2026-12-31', { withdrawRegular: true })
     const lessons = data.lessons
     data.extendHorizon()
     expect(data.lessons).toBe(lessons)
@@ -270,7 +270,7 @@ describe('reativação', () => {
   async function paused() {
     const ctx = await setup()
     const kept = protect(ctx.data)
-    ctx.data.pauseStudent('maria', '2026-12-31')
+    ctx.data.pauseStudent('maria', '2026-12-31', { withdrawRegular: true })
     return { ...ctx, kept }
   }
   // Segundas e quintas de 01/02 até o fim da janela de 90 dias (21/03).
@@ -350,7 +350,7 @@ describe('reativação', () => {
   it('aula cancelada de outro aluno não bloqueia o retorno', async () => {
     const { data } = await paused()
     const { student } = data.saveStudent(draft({ startDate: '2027-01-18', endDate: '2027-03-15', slots: [{ weekday: 1, startTime: '09:00', durationMinutes: 30 }] }))
-    data.lessons = data.lessons.map((l) => (l.studentId === student.id ? { ...l, status: 'cancelled' } : l))
+    data.allLessons = data.lessons.map((l) => (l.studentId === student.id ? { ...l, status: 'cancelled' } : l))
     expect(data.resumeStudent('maria', '2027-02-01').ok).toBe(true)
   })
 

@@ -1,5 +1,7 @@
 import { dayKey } from './calendar'
 import { addDaysKey, maxKey, type DateKey } from './dateKey'
+import { isOneOff } from './oneOff'
+import { blockedPeriods } from './pauses'
 import { priceOn } from './price'
 import { generateOccurrences } from './schedule'
 import type { Lesson, Student } from './types'
@@ -20,11 +22,26 @@ export interface ReconcilePlan {
 export const makeupOrigins = (lessons: readonly Lesson[]) => new Set(lessons.flatMap((l) => (l.makeupForId ? [l.makeupForId] : [])))
 
 /**
+ * Instantes em que a recorrência do próprio aluno deixa de criar a ocorrência sem avisar. Onde a aula não segura o
+ * instante, a ocorrência segue como candidata e a verificação de conflitos aponta a sobreposição, se a aula estiver ativa.
+ * - Avulsa: nunca. Ativa, gera conflito; cancelada ou removida, não bloqueia.
+ * - Recorrente deslocada e ativa: só a origem (é a própria ocorrência, movida).
+ * - Demais (inclusive recorrente cancelada ou removida): o instante atual e, se alterada, o de origem.
+ */
+export function heldInstants(l: Lesson): number[] {
+  if (isOneOff(l)) return []
+  if (l.ruleId === undefined || !l.origin) return [l.start.getTime()]
+  const current = l.start.getTime(), origin = l.origin.start.getTime()
+  return current !== origin && l.status !== 'cancelled' && !l.agendaRemoval ? [origin] : [current, origin]
+}
+
+/**
  * Só pode ser substituída uma aula futura, ainda agendada, gerada por recorrência, sem relatório e sem reposição.
- * Concluídas, canceladas, com falta, com relatório, reposições e originais de reposição nunca são alteradas.
+ * Concluídas, canceladas, com falta, com relatório, reposições, originais de reposição, aulas alteradas
+ * individualmente e aulas removidas da agenda nunca são alteradas (a removida continua segurando o seu instante).
  */
 export function isEditableFuture(l: Lesson, now: Date, origins: ReadonlySet<string>): boolean {
-  return l.ruleId !== undefined && l.kind === 'normal' && l.status === 'scheduled' && !l.hasReport && l.start.getTime() > now.getTime() && !origins.has(l.id)
+  return l.ruleId !== undefined && l.kind === 'normal' && l.status === 'scheduled' && !l.hasReport && !l.origin && !l.agendaRemoval && l.start.getTime() > now.getTime() && !origins.has(l.id)
 }
 
 /**
@@ -40,7 +57,7 @@ export function planReconcile(input: { student: Student; lessons: readonly Lesso
   const origins = makeupOrigins(lessons)
   const editable = mine.filter((l) => dayKey(l.start) >= from && isEditableFuture(l, now, origins))
   const to = editable.reduce((m, l) => maxKey(m, dayKey(l.start)), addDaysKey(todayKey, HORIZON_DAYS))
-  const desired: Lesson[] = generateOccurrences(student.id, student.schedule, { from, to }, student.pauses)
+  const desired: Lesson[] = generateOccurrences(student.id, student.schedule, { from, to }, blockedPeriods(student))
     .filter((l) => l.start.getTime() > now.getTime())
     .map((l) => ({ ...l, priceCents: priceOn(student, dayKey(l.start)) }))
   const desiredIds = new Set(desired.map((l) => l.id))
@@ -50,10 +67,10 @@ export function planReconcile(input: { student: Student; lessons: readonly Lesso
   // canceladas: o cancelamento protege o aluno naquela data e hora de início.
   const removing = new Set(toRemove.map((l) => l.id))
   const staying = mine.filter((l) => !removing.has(l.id))
-  const occupied = new Set(staying.map((l) => l.start.getTime()))
-  const makeups = new Set(staying.filter((l) => l.kind === 'makeup' && l.status !== 'cancelled').map((l) => l.start.getTime()))
+  const occupied = new Set(staying.flatMap(heldInstants))
+  const makeups = new Set(staying.filter((l) => l.kind === 'makeup' && l.status !== 'cancelled' && !l.agendaRemoval).map((l) => l.start.getTime()))
   const missing = desired.filter((l) => !existingIds.has(l.id))
-  const preserved = mine.filter((l) => dayKey(l.start) >= from && l.start.getTime() > now.getTime() && !isEditableFuture(l, now, origins) && !desiredIds.has(l.id) && l.status !== 'completed')
+  const preserved = mine.filter((l) => !l.agendaRemoval && dayKey(l.start) >= from && l.start.getTime() > now.getTime() && !isEditableFuture(l, now, origins) && !desiredIds.has(l.id) && l.status !== 'completed')
   return {
     toCreate: missing.filter((l) => !occupied.has(l.start.getTime())),
     toRemove,
@@ -71,12 +88,12 @@ export function applyPlan(lessons: readonly Lesson[], plan: Pick<ReconcilePlan, 
 
 /**
  * Aulas já geradas que passam a ter outro valor a partir de `from`: só normais, futuras, ainda agendadas e sem
- * histórico (relatório ou reposição). Devolve cópias com o novo valor.
+ * histórico (relatório ou reposição). A aula avulsa mantém o valor do agendamento. Devolve cópias com o novo valor.
  */
 export function planReprice(student: Student, lessons: readonly Lesson[], now: Date, from: DateKey): Lesson[] {
   const origins = makeupOrigins(lessons)
   return lessons.flatMap((l) => {
-    if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || origins.has(l.id)) return []
+    if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || l.agendaRemoval || isOneOff(l) || origins.has(l.id)) return []
     const key = dayKey(l.start)
     if (l.start.getTime() <= now.getTime() || key < from) return []
     const priceCents = priceOn(student, key)

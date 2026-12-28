@@ -62,12 +62,26 @@ function confirm() {
 
         <BaseField v-if="!d.dateLocked.value" v-model="d.date.value" type="date" :min="d.returnsOn.value" :label="pause ? 'Data efetiva da pausa' : 'Data de retorno'" :error="d.error.value ?? undefined" />
 
+        <section v-if="d.pauseLessons.value.length" class="conflicts" role="alert" aria-labelledby="pause-lessons-title">
+          <h3 id="pause-lessons-title">Não é possível pausar: {{ plural(d.pauseLessons.value.length, 'aula agendada no período', 'aulas agendadas no período') }}</h3>
+          <ul class="rows tabular">
+            <li v-for="l in d.pauseLessons.value.slice(0, MAX_ROWS)" :key="l.id">{{ when(l) }}<template v-if="l.kind === 'makeup'"> · Reposição</template></li>
+            <li v-if="rest(d.pauseLessons.value.length)" class="muted">e mais {{ rest(d.pauseLessons.value.length) }}</li>
+          </ul>
+          <p class="small">Cancele, reagende para antes da pausa ou remova da agenda essas aulas. Nada é alterado automaticamente.</p>
+        </section>
+
+        <label v-if="d.regular.value > 0" class="withdraw">
+          <input v-model="d.withdraw.value" type="checkbox" />
+          <span>Retirar {{ plural(d.regular.value, 'aula regular', 'aulas regulares') }} deste período. Elas não serão recuperadas dentro do período pausado: na reativação, a programação volta a gerar aulas somente a partir da data de retorno.</span>
+        </label>
+
         <section v-if="d.conflictTotal.value > 0" class="conflicts" role="alert" aria-labelledby="conflicts-title">
           <h3 id="conflicts-title">Não é possível reativar: {{ plural(d.conflictTotal.value, 'conflito de horário', 'conflitos de horário') }}</h3>
           <ul class="rows">
             <li v-for="(c, i) in d.conflicts.value" :key="i">
               <strong>{{ c.date }}</strong>: {{ c.candidate.name }} ({{ c.candidate.range }}, {{ c.candidate.minutes }} min) conflita com
-              {{ c.other.name }} ({{ c.other.range }}, {{ c.other.minutes }} min)
+              <template v-if="c.exception">a aula {{ c.exception.kind }} de {{ c.other.name }} em {{ c.exception.date }}</template><template v-else>{{ c.other.name }}</template> ({{ c.other.range }}, {{ c.other.minutes }} min)
             </li>
             <li v-if="d.conflictTotal.value > d.conflicts.value.length" class="muted">e mais {{ d.conflictTotal.value - d.conflicts.value.length }}</li>
           </ul>
@@ -153,4 +167,6 @@ p { margin: 0; overflow-wrap: anywhere; }
 .notice { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--rose); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
 @media (max-width: 767px) { .actions { flex-direction: column-reverse; } .actions :deep(.btn) { width: 100%; } }
+.withdraw { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 44px; }
+.withdraw input { width: 20px; height: 20px; flex: none; accent-color: var(--primary); }
 </style>

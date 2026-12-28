@@ -12,7 +12,7 @@ const id = useId()
     <label :for="id">Aluno</label>
     <select :id="id" :value="model ?? ''" @change="model = ($event.target as HTMLSelectElement).value || null">
       <option value="">Todos os alunos</option>
-      <option v-for="s in students" :key="s.id" :value="s.id">{{ s.name }}</option>
+      <option v-for="s in students" :key="s.id" :value="s.id">{{ s.archive ? `${s.name} (arquivado)` : s.name }}</option>
     </select>
   </div>
 </template>
