@@ -2,7 +2,7 @@
 import { RotateCcw } from '@lucide/vue'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseButton from '@/components/BaseButton.vue'
@@ -21,11 +21,18 @@ const title = computed(() => {
   return `Aulas de ${wd}., ${format(props.date, 'd')} ${format(props.date, 'MMM', { locale: ptBR }).replace('.', '')}.`
 })
 const fullDate = computed(() => format(props.date, "EEEE, d 'de' MMMM", { locale: ptBR }))
+const root = ref<HTMLElement | null>(null)
+/** Rola até a lista (ou o estado vazio) e leva o foco para ela. */
+function reveal() {
+  root.value?.scrollIntoView({ block: 'start' })
+  root.value?.focus({ preventScroll: true })
+}
+defineExpose({ reveal })
 function student(l: Lesson) { return props.studentsById[l.studentId] }
 </script>
 
 <template>
-  <section class="today" aria-labelledby="today-title">
+  <section ref="root" class="today" tabindex="-1" aria-labelledby="today-title">
     <header class="head">
       <h3 id="today-title">{{ title }}</h3>
       <p class="muted small date">{{ fullDate }}</p>
@@ -58,7 +65,7 @@ function student(l: Lesson) { return props.studentsById[l.studentId] }
 </template>
 
 <style scoped>
-.today { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius); background: var(--surface-muted); }
+.today { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius); background: var(--surface-muted); scroll-margin-top: var(--space-4); }
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .date { display: block; }
 .date::first-letter { text-transform: uppercase; }

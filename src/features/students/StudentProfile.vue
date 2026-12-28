@@ -129,7 +129,7 @@ function onDone(message: string) {
       </BaseCard>
     </div>
 
-    <StudentCalendar :lessons="p.lessons.value" />
+    <StudentCalendar :lessons="p.lessons.value" :student-id="student.id" />
 
     <StudentStatusDrawer :mode="dialog ?? 'pause'" :student-id="dialog ? student.id : null" @close="dialog = null" @done="onDone" />
   </div>

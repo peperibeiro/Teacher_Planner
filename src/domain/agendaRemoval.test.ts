@@ -214,7 +214,7 @@ describe('recorrência', () => {
   it('o reajuste de preço não toca na aula removida: o preço congelado fica como estava', () => {
     const withPrice = student({ priceHistory: [{ from: '2026-01-01', priceCents: 8000 }, { from: '2026-12-22', priceCents: 9500 }] })
     const frozen = lessonAt('f', 'a', FUTURE, { priceCents: 8000, agendaRemoval: REMOVED })
-    const alive = lessonAt('v', 'a', spDate(2027, 0, 4, 9, 0), { priceCents: 8000 })
+    const alive = lessonAt('v', 'a', spDate(2027, 0, 4, 9, 0), { ruleId: 'slot-1', priceCents: 8000 })
     const repriced = planReprice(withPrice, [frozen, alive], NOW, '2026-12-22')
     expect(repriced.map((l) => [l.id, l.priceCents])).toEqual([['v', 9500]]) // a viva é reajustada; a removida não
     expect(frozen.priceCents).toBe(8000)

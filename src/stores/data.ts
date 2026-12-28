@@ -4,6 +4,7 @@ import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
 import { planLost, planMakeup, type LostResult, type MakeupInput, type MakeupResult } from '@/domain/makeup'
+import { planOneOffLesson, type OneOffInput, type OneOffResult } from '@/domain/oneOffLesson'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
 import { summarize } from '@/domain/summary'
 import { canCompleteManually, completeTask, syncOutcomeTasks } from '@/domain/tasks'
@@ -156,6 +157,19 @@ export const useDataStore = defineStore('data', () => {
     return result
   }
 
+  /** Prévia sem efeitos de uma aula avulsa. */
+  const previewOneOff = (input: OneOffInput): OneOffResult => {
+    void now.value
+    return planOneOffLesson(changeState(), input, nowSP())
+  }
+  /** Cria a aula avulsa, com a mesma validação da prévia. Recusado, nada muda. */
+  function createOneOff(input: OneOffInput): OneOffResult {
+    refreshNow()
+    const result = planOneOffLesson(changeState(), input, nowSP())
+    if (result.ok) allLessons.value = result.lessons
+    return result
+  }
+
   /** Grava de uma só vez a aula, a tarefa e a notificação de um cancelamento resolvido. */
   function commitResolution(result: { lessons: Lesson[]; tasks: Task[]; completedTaskIds: string[] }) {
     allLessons.value = result.lessons
@@ -247,5 +261,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, setLessonOutcome, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

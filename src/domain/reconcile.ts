@@ -1,5 +1,6 @@
 import { dayKey } from './calendar'
 import { addDaysKey, maxKey, type DateKey } from './dateKey'
+import { isOneOff } from './oneOff'
 import { priceOn } from './price'
 import { generateOccurrences } from './schedule'
 import type { Lesson, Student } from './types'
@@ -78,12 +79,12 @@ export function applyPlan(lessons: readonly Lesson[], plan: Pick<ReconcilePlan, 
 
 /**
  * Aulas já geradas que passam a ter outro valor a partir de `from`: só normais, futuras, ainda agendadas e sem
- * histórico (relatório ou reposição). Devolve cópias com o novo valor.
+ * histórico (relatório ou reposição). A aula avulsa mantém o valor do agendamento. Devolve cópias com o novo valor.
  */
 export function planReprice(student: Student, lessons: readonly Lesson[], now: Date, from: DateKey): Lesson[] {
   const origins = makeupOrigins(lessons)
   return lessons.flatMap((l) => {
-    if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || l.agendaRemoval || origins.has(l.id)) return []
+    if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || l.agendaRemoval || isOneOff(l) || origins.has(l.id)) return []
     const key = dayKey(l.start)
     if (l.start.getTime() <= now.getTime() || key < from) return []
     const priceCents = priceOn(student, key)

@@ -2,6 +2,7 @@
 // A identidade (`id` e `origin`) permanece; recusado, nada muda.
 import { clock, dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, endMs, type Conflict } from './conflicts'
+import { isOneOff } from './oneOff'
 import { overlapsPause } from './pauses'
 import { addDaysKey, isValidKey, parseKey, type DateKey } from './dateKey'
 import { priceOn } from './price'
@@ -71,8 +72,9 @@ export function planLessonChange(
   if (start.getTime() === target.start.getTime() && input.durationMinutes === target.durationMinutes) return refuse('unchanged')
   const candidate: Lesson = {
     ...target, start, durationMinutes: input.durationMinutes,
-    origin: target.origin ?? { start: target.start, durationMinutes: target.durationMinutes },
   }
+  // Aula avulsa não é exceção de nenhuma programação: não guarda origem.
+  if (!isOneOff(target)) candidate.origin = target.origin ?? { start: target.start, durationMinutes: target.durationMinutes }
   // Concluída e falta só existem em aula que já terminou (4A.1): a correção não pode levá-la para o futuro.
   if (isChangeCorrection(target) && endMs(candidate) > now.getTime()) return refuse('not_ended', candidate)
 

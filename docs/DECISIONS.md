@@ -108,3 +108,5 @@
 | 2026-12-27 | Aula agendada, normal ou reposição, não é reagendada para o passado; só a duração de aula passada pode mudar | Decisão da responsável |
 | 2026-12-27 | Desfazer uma remoção mantém o valor original congelado | Preço histórico não é recalculado |
 | 2026-12-27 | Falta não deixa avaliação pendente; concluir cria ou reabre a avaliação | Decisão da responsável |
+| 2026-12-27 | Aula avulsa mantém o valor do agendamento: o reajuste do aluno não a altera | O enunciado do 4C pede o valor congelado. Exceção à regra das aulas regulares futuras; para revisão |
+| 2026-12-27 | Aula avulsa é a aula `normal` sem `ruleId` e sem `makeupForId`; alterá-la não grava `origin` | Sem campo novo no modelo |

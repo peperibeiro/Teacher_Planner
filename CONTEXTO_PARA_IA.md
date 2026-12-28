@@ -7,9 +7,9 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 **Teacher Planner** é uma aplicação web para uma professora de inglês (Livia) que oferece aulas particulares EAD. Organiza alunos, aulas, horários, tarefas, notificações e, em etapas futuras, informações financeiras e documentos.
 
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
-- Branch de trabalho: `etapa-04-05-desenvolvimento` (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
+- Branch de trabalho: `etapa-04-05-4c` (criada de `86b2dc8`; anterior: `etapa-04-05-desenvolvimento`) (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: **Bloco 4B (seção 6.6) implementado** sobre a entrega da 4A.4 (`e699bc5`), aguardando auditoria. Commits na seção 8.1. Nada publicado: em 27/12/2026 a branch de desenvolvimento não existia no GitHub (`main` em `4175ec8`; `etapa-03-alunos` em `eb2dc77`).
+- Último estado: **Bloco 4C implementado** (seção 6.9) sobre `86b2dc8`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -62,7 +62,7 @@ Antes de modificar:
 - **Tarefas:** "Verificar faltas" só fica pendente com falta do aluno; "Avaliar aula" só para aula concluída (criada ou reaberta ao concluir; cancelada se virar falta ou cancelamento). "Resolver cancelamento" não é afetada.
 - Meet e Drive são links individuais por aluno; não criar link global da professora.
 - Preferência de cobrança por ausência: `unset | charge | no_charge`; sem efeitos financeiros nesta etapa.
-- Valores em centavos inteiros. **Cada aula congela o seu (`Lesson.priceCents`)**; o aluno tem `priceHistory` com vigências (`domain/price.ts`). Mudança de valor tem data própria (padrão hoje) e só altera aulas normais futuras, agendadas e sem histórico. Reposição vale 0: a cobrança é da original.
+- Valores em centavos inteiros. **Cada aula congela o seu (`Lesson.priceCents`)**; o aluno tem `priceHistory` com vigências (`domain/price.ts`). Mudança de valor tem data própria (padrão hoje) e só altera aulas normais **recorrentes** futuras, agendadas e sem histórico (a avulsa mantém o valor do agendamento). Reposição vale 0: a cobrança é da original.
 - Sem Supabase, autenticação ou persistência antes da Etapa 6. Dados ainda ficam em memória e reiniciar a aplicação repõe os mocks.
 
 ### Desempenho e visual
@@ -78,7 +78,7 @@ Antes de modificar:
 - Etapa 1 — estrutura inicial e interface: concluída.
 - Etapa 2 — calendário, tarefas e notificações: concluída.
 - Etapa 3 — gestão de alunos: concluída (em `main`, `v0.3.0-alpha.1`).
-- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A.1, 4A.2 e 4A.3 aprovadas; 4A.4 implementada; 4B implementada, aguardando auditoria; 4C e 4D não iniciados).
+- Etapa 4 — estados das aulas, cancelamentos, reposições e faltas: em andamento (4A e 4B concluídos; 4C implementado e testado, aguardando revisão; **4D é o próximo bloco**, não iniciado).
 - Etapa 5 — relatórios, análises e financeiro: não iniciada.
 - Etapa 6 — Supabase e persistência: não iniciada.
 - Etapa 7 — documentos DOCX: não iniciada.
@@ -279,3 +279,13 @@ A1, A2, A3 e B2 corrigidos; B1 resolvido por decisão (valor original mantido); 
 **Limitações:** a opção de retirar aulas regulares no painel de pausa (desmarcada por padrão, com confirmação da pausa) foi aprovada pela responsável em 27/12/2026; a verificação além de 90 dias ainda pode acusar, pela comparação de programações, uma ocorrência que foi movida; aulas avulsas não existem no domínio; dados em memória.
 
 **Próximo passo:** revisão e integração manual pela responsável. Não iniciar o 4C sem pedido.
+
+## 6.9. Bloco 4C (27/12/2026): aulas avulsas e duplo clique
+4A e 4B concluídos.
+
+- **Avulsa:** `domain/{oneOffLesson,oneOff}.ts`; ações `previewOneOff`/`createOneOff` (mesma função); `features/calendar/{OneOffLesson.vue,useOneOffLesson.ts}` na tela Calendário e no perfil. ID `single:<aluno>:<data>:<HHmm>:<n>`; `normal`, `scheduled`, `priceOn` congelado, sem `ruleId`/`origin`/`makeupForId`, sem tarefas no cadastro. `planLessonChange` não grava `origin` nela; `planReprice` a ignora.
+- **Ações existentes:** as mesmas das demais aulas. Concluir cria a tarefa de avaliação e cancelar cria "Resolver cancelamento" (regras já existentes).
+- **Duplo clique:** `MonthCalendar.vue` + `features/calendar/dayActivation.ts`; vale o dia do primeiro clique (a grade pode trocar de mês). Uma aula emite `open` (a tela grava `ui.openLessonId`); zero ou várias emitem `reveal` e a tela rola até `TodayLessons` (na Home, a lista dentro do planner).
+- **Validação:** `npm test` ver relatório da entrega; lint, typecheck e build sem erros; Chromium 1440 e 375 px (toque emulado, sem celular real nem leitor de tela).
+- **Limitações:** o botão de cadastro não existe na Home; se uma programação editada passar a começar no mesmo instante de uma avulsa do próprio aluno, a aula regular daquele dia não é criada e a prévia não avisa (mesma regra das aulas alteradas individualmente); os testes de duplo clique são sem DOM; dados em memória.
+

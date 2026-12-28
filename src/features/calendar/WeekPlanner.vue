@@ -31,6 +31,8 @@ const range = computed(() => {
 const selectedLessons = computed(() => lessonsForDay(props.lessonsByDay, props.selected))
 const slots = Array.from({ length: SLOTS_PER_DAY }, (_, i) => i)
 const scroller = ref<HTMLElement | null>(null)
+const list = ref<InstanceType<typeof TodayLessons> | null>(null)
+defineExpose({ revealDayList: () => list.value?.reveal() })
 
 function blockModel(l: Lesson, continued = false) {
   const p = continued ? continuationPlacement(l) : placement(l)
@@ -93,7 +95,7 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
       </button>
     </div>
 
-    <TodayLessons :continued="continuationsForDay(lessonsByDay, selected)" :date="selected" :today="today" :lessons="selectedLessons" :students-by-id="studentsById" @open="emit('open', $event)" />
+    <TodayLessons ref="list" :continued="continuationsForDay(lessonsByDay, selected)" :date="selected" :today="today" :lessons="selectedLessons" :students-by-id="studentsById" @open="emit('open', $event)" />
 
     <div ref="scroller" class="scroll" tabindex="0" role="group" :aria-label="`Grade horária ${mode === 'day' ? 'do dia' : 'da semana'}, de 00:00 a 23:30, em intervalos de 30 minutos`">
       <div class="grid">

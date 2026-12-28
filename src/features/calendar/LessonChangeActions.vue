@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
+import { isOneOff } from '@/domain/oneOff'
 import type { Lesson } from '@/domain/types'
 import { shortDateTime } from '@/utils/format'
 import { durationLabel, statusInfo } from './labels'
@@ -41,7 +42,7 @@ async function run(action: () => void) {
 
       <dl class="compare">
         <div><dt>Aluno</dt><dd>{{ studentName }}</dd></div>
-        <div><dt>Data, horário e duração {{ lesson.origin ? 'atuais' : 'originais' }}</dt><dd class="tabular">{{ summary(lesson) }}</dd></div>
+        <div><dt>Data, horário e duração {{ lesson.origin || isOneOff(lesson) ? 'atuais' : 'originais' }}</dt><dd class="tabular">{{ summary(lesson) }}</dd></div>
         <div><dt>Nova data, horário e duração</dt><dd class="tabular">{{ c.candidate.value ? summary(c.candidate.value) : 'Sem mudança' }}</dd></div>
       </dl>
       <p class="small">Somente esta aula será modificada. A programação semanal do aluno continua como está.</p>
