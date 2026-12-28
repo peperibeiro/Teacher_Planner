@@ -95,7 +95,7 @@ Com base nas entregas, relatórios do Claude e confirmações feitas nesta conve
 - **Validação automatizada do 4D:** a usuária confirmou que `npm ci`, lint, typecheck, testes e build passaram.
 - **Validação manual do 4D:** foi iniciada no navegador com `npm run dev`; o checklist manual foi fornecido, mas ainda não há confirmação de que todos os cenários foram concluídos.
 
-**Último estado documental:** branch `etapa-04-05-4d`; versão documental no commit seguinte a `53937e8` (confirmar com `git rev-parse HEAD`). O código da correção 4D.1 está no commit `2779b57`.
+**Último estado documental:** branch `etapa-04-05-4d`; versão documental no commit seguinte a `251659f` (confirmar com `git rev-parse HEAD`). O código da correção 4D.1 está no commit `2779b57`.
 
 A referência `main` estava preservada no último pacote validado. Não presumir que os hashes/refs permanecem iguais sem conferir o repositório atual.
 
@@ -745,35 +745,35 @@ Entregas: modelos, edição, geração DOCX, preenchimento contextual, download,
 
 **Critério de saída:** gerar, baixar, reabrir e consultar documentos sem perder associação à aula.
 
-## 8 — PWA, notificações avançadas e automação em segundo plano
+## 8 — PWA e notificações avançadas
 
 **Objetivo:** levar alertas para além da tela aberta.
 
 Entregas:
 
-1. PWA instalável.
-2. Service worker.
-3. Notificações do sistema operacional com permissão.
-4. Push para eventos necessários mesmo com app fechado, com infraestrutura adequada.
+1. PWA instalável como aplicativo.
+2. Service Worker e Push API.
+3. Notificações do Windows (sistema operacional), com permissão, e em segundo plano.
+4. Automações e notificações avançadas; push para eventos necessários mesmo com app fechado, com infraestrutura adequada.
 5. Preferências de notificações.
 6. Testes de timer/tarefas em segundo plano.
 
 **Dependência:** autenticação/persistência e arquitetura de notificações definidas. Não prometer push com app fechado antes de implementar o servidor/serviço responsável.
 
-## 9 — QA, lançamento e rotina real
+## 9 — QA e lançamento
 
 **Objetivo:** garantir que a professora piloto possa usar o sistema diariamente.
 
 Entregas:
 
-- Testes funcionais de ponta a ponta.
+- Auditoria funcional completa e testes de ponta a ponta.
 - Desktop, tablet e celular.
 - Acessibilidade por teclado/leitor de tela.
-- Segurança e privacidade.
+- Segurança, privacidade e permissões.
 - Desempenho.
 - Backup e recuperação.
 - Monitoramento e logs sem dados sensíveis.
-- Implantação e validação em produção.
+- Implantação em produção e validação.
 - Período de uso real e correção dos problemas encontrados.
 
 **Critério de saída:** ciclo completo do aluno funciona em produção, com dados persistentes e seguros.

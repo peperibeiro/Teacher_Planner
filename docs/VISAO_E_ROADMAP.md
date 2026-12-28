@@ -1,6 +1,6 @@
 # Visão e roadmap
 
-Resumo do estado e do roteiro. Atualizado em 28/12/2026. Versão documental: o commit seguinte a `53937e8` (confira com `git rev-parse HEAD`); último código alterado em `2779b57`.
+Resumo do estado e do roteiro. Atualizado em 28/12/2026. Versão documental: o commit seguinte a `251659f` (confira com `git rev-parse HEAD`); último código alterado em `2779b57`.
 
 Referência oficial dos requisitos: [Documento-Mestre](Teacher_Planner_Documento_Mestre.md). Este arquivo o resume; uma decisão posterior e datada em [DECISIONS.md](DECISIONS.md) prevalece.
 
@@ -77,9 +77,17 @@ Uma etapa por vez, só quando pedida.
 ### 7: planos de aula e DOCX
 - Modelos, geração, download e histórico, ligados à ocorrência; depende do planejamento da 5C.
 
-### 8: lançamento
-- PWA, service worker, notificações do sistema e push, segurança, QA e lançamento.
-- **A confirmar:** o Documento-Mestre separa QA, lançamento e uso real numa **etapa 9**; o roteiro adotado em 28/12 os junta na 8.
+### 8: PWA e notificações avançadas
+- PWA e instalação como aplicativo.
+- Service Worker e Push API.
+- Notificações do Windows e em segundo plano.
+- Automações e notificações avançadas.
+
+### 9: QA e lançamento
+- Auditoria funcional completa.
+- Testes em desktop e mobile e de acessibilidade.
+- Segurança, desempenho e permissões.
+- Backup, recuperação e implantação em produção.
 
 ## Decisões pendentes (Documento-Mestre, seção 10)
 Cobrança de faltas e cancelamentos; repetição de tarefas; escopo dos alertas do timer e alertas vencidos durante a pausa; conteúdo mínimo do planejamento; modelos DOCX; antecedência inicial do lembrete; provedor de IA; modelos de generalização e comercial.

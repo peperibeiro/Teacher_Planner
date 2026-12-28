@@ -126,3 +126,4 @@
 | 2026-12-28 | Histórico cronológico movido de `CONTEXTO_PARA_IA.md` para `docs/HISTORICO.md` | O contexto passa a descrever só o estado atual |
 | 2026-12-28 | `docs/Teacher_Planner_Documento_Mestre.md` é a referência oficial permanente dos requisitos; decisões posteriores datadas neste arquivo prevalecem | Pedido da responsável |
 | 2026-12-28 | `npm ci`, lint, typecheck, Vitest e build do 4D aprovados; validação manual do 4D e revisão do 4C continuam pendentes | Confirmação da usuária |
+| 2026-12-28 | Etapa 8 = PWA e notificações avançadas; Etapa 9 = QA e lançamento. Substitui a junção das duas na 8, registrada acima | Definido pela responsável |

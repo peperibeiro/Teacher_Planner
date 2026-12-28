@@ -173,4 +173,4 @@ Cada aula tem sua cópia, anexada e disponível para download. Preenche aluno, n
 - Fora da Etapa 2: cadastro, recorrência, criação, cancelamento, falta e reposição funcionais, relatórios, financeiro funcional, banco, autenticação, DOCX e automações.
 
 ## 7. Requisitos planejados (sem código)
-Requisitos completos no [Documento-Mestre](Teacher_Planner_Documento_Mestre.md), seção 4; resumo em `VISAO_E_ROADMAP.md`: 4E (visual, 15–120 min, modo escuro), 5A (avaliações, seção 3.8), 5B (análise, 3.9), 5C (menu Aulas e quadro), 5D (tarefas personalizadas), 5E (temporizador), 5F (financeiro, 3.6), 6 (persistência e login), 7 (DOCX, 3.11) e 8 (PWA e lançamento).
+Requisitos completos no [Documento-Mestre](Teacher_Planner_Documento_Mestre.md), seção 4; resumo em `VISAO_E_ROADMAP.md`: 4E (visual, 15–120 min, modo escuro), 5A (avaliações, seção 3.8), 5B (análise, 3.9), 5C (menu Aulas e quadro), 5D (tarefas personalizadas), 5E (temporizador), 5F (financeiro, 3.6), 6 (persistência e login), 7 (DOCX, 3.11), 8 (PWA e notificações avançadas) e 9 (QA e lançamento).

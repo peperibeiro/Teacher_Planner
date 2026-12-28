@@ -21,8 +21,7 @@ Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, ty
 | 5F | Financeiro | planejada | Três valores separados; reposição não cobra | Cobrança online |
 | 6 | Supabase, persistência, autenticação, perfil | planejada | Outro usuário não lê nada; constraints testadas | Multiusuário |
 | 7 | Planos de aula e DOCX | planejada | Só os campos previstos mudam; abre no Word | Alterar o modelo original |
-| 8 | PWA, notificações avançadas, segurança, QA, lançamento | planejada | Rotinas sem duplicar; checklist e backup verificados | Declarar pronto sem testar |
+| 8 | PWA e instalação, Service Worker, Push API, notificações do Windows e em segundo plano, automações | planejada | Instalável; notificações e rotinas sem duplicar | Prometer push sem a infraestrutura |
+| 9 | QA e lançamento: auditoria funcional, desktop/mobile, acessibilidade, segurança, desempenho, permissões, backup, recuperação, produção | planejada | Checklist, restauração de backup e implantação verificados | Declarar pronto sem testar |
 
-Numeração anterior a 28/12/2026 (usada no histórico): Etapa 5 = relatórios, análise e financeiro (agora 5A, 5B, 5F); Etapa 8 = automações e PWA e Etapa 9 = QA e lançamento (agora juntas na 8).
-
-A confirmar: o Documento-Mestre mantém QA e lançamento como etapa 9 separada.
+Numeração anterior a 28/12/2026 (usada no histórico): Etapa 5 = relatórios, análise e financeiro (agora 5A, 5B, 5F); as Etapas 8 (automações e PWA) e 9 (QA e lançamento) seguem separadas.
