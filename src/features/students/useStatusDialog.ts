@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import { describeConflict } from '@/domain/conflicts'
+import { isEditableFuture, makeupOrigins } from '@/domain/reconcile'
 import { scheduledReturn } from '@/domain/studentPlan'
 import { describeStatusImpact, pauseTiming, statusMessage, validateEffectiveDate, type StatusAction } from '@/domain/studentStatus'
 import { useDataStore } from '@/stores/data'
@@ -31,12 +32,25 @@ export function useStatusDialog(getMode: () => StatusAction, getId: () => string
   const effectiveDate = computed(() => (dateLocked.value ? today.value : date.value))
   const error = computed(() => (dateLocked.value || !available.value ? null : validateEffectiveDate(date.value, today.value, returnsOn.value)))
 
+  /** Escolha explícita de retirar as aulas regulares do período; começa desmarcada. */
+  const withdraw = ref(false)
+  watch([getId, getMode, date], () => { withdraw.value = false })
+  const regular = computed(() => {
+    const s = student.value
+    if (!s || !available.value || error.value || getMode() !== 'pause') return 0
+    const origins = makeupOrigins(data.allLessons)
+    return (data.previewPause(s.id, effectiveDate.value).pauseLessons ?? []).filter((l) => isEditableFuture(l, data.now, origins)).length
+  })
+  const options = () => ({ withdrawRegular: withdraw.value })
+
   const plan = computed(() => {
     const s = student.value
     if (!s || !available.value || error.value) return null
-    return getMode() === 'pause' ? data.previewPause(s.id, effectiveDate.value) : data.previewResume(s.id, effectiveDate.value)
+    return getMode() === 'pause' ? data.previewPause(s.id, effectiveDate.value, options()) : data.previewResume(s.id, effectiveDate.value)
   })
-  const impact = computed(() => (plan.value && student.value ? describeStatusImpact(plan.value, getMode(), student.value, data.lessons, data.now) : null))
+  const impact = computed(() => (plan.value && !plan.value.blocked && student.value ? describeStatusImpact(plan.value, getMode(), student.value, data.lessons, data.now) : null))
+  /** Aulas que impedem a pausa. */
+  const pauseLessons = computed(() => plan.value?.pauseLessons ?? [])
   const conflictTotal = computed(() => plan.value?.conflicts.length ?? 0)
   const conflicts = computed(() => (plan.value?.conflicts ?? []).slice(0, MAX_CONFLICTS).map((c) => describeConflict(c, (id) => data.studentsById[id]?.name ?? 'Aluno')))
   const canConfirm = computed(() => available.value && !error.value && !!plan.value?.ok && !submitting.value)
@@ -48,10 +62,10 @@ export function useStatusDialog(getMode: () => StatusAction, getId: () => string
     if (!s || !impact.value || !canConfirm.value) return null
     const message = statusMessage(impact.value, s.name) // antes de aplicar: depois a situação do aluno já mudou
     submitting.value = true
-    const result = getMode() === 'pause' ? data.pauseStudent(s.id, effectiveDate.value) : data.resumeStudent(s.id, effectiveDate.value)
+    const result = getMode() === 'pause' ? data.pauseStudent(s.id, effectiveDate.value, options()) : data.resumeStudent(s.id, effectiveDate.value)
     if (!result.ok) { submitting.value = false; return null }
     return message
   }
 
-  return { today, student, date, returnsOn, available, dateLocked, effectiveDate, error, plan, impact, conflicts, conflictTotal, canConfirm, submitting, confirm }
+  return { today, student, date, returnsOn, available, dateLocked, effectiveDate, error, plan, impact, pauseLessons, regular, withdraw, conflicts, conflictTotal, canConfirm, submitting, confirm }
 }

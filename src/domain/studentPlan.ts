@@ -2,9 +2,10 @@ import { dayKey, indexLessonsByDay, type LessonIndex } from './calendar'
 import { detectConflicts, splitByConflict, type Conflict } from './conflicts'
 import { addDaysKey, isValidKey, maxKey, type DateKey } from './dateKey'
 import { farConflicts } from './horizon'
+import { overlapsPause } from './pauses'
 import { changePrice, priceOn } from './price'
-import { applyPlan, planReconcile, planReprice, type ReconcilePlan } from './reconcile'
-import { applyScheduleChange, openSlots, slotKey } from './schedule'
+import { applyPlan, heldInstants, HORIZON_DAYS, isEditableFuture, makeupOrigins, planReconcile, planReprice, type ReconcilePlan } from './reconcile'
+import { applyScheduleChange, generateOccurrences, openSlots, slotKey } from './schedule'
 import type { StudentDraft } from './studentValidation'
 import type { Lesson, Student } from './types'
 
@@ -19,7 +20,7 @@ export interface PlanContext {
 export type ScheduleApply = { mode: 'from_now' } | { mode: 'from_date'; date: DateKey }
 
 /** Motivo pelo qual uma pausa ou reativação não pode ser feita agora. */
-export type PlanBlock = 'already_paused' | 'already_active' | 'before_return' | 'invalid_date'
+export type PlanBlock = 'already_paused' | 'already_active' | 'before_return' | 'invalid_date' | 'lessons_in_pause'
 
 export interface StudentPlan extends ReconcilePlan {
   student: Student
@@ -38,6 +39,8 @@ export interface StudentPlan extends ReconcilePlan {
   effectiveFrom: DateKey
   /** Preenchido quando a ação não se aplica à situação atual do aluno (então `ok` é falso e nada muda). */
   blocked?: PlanBlock
+  /** Pausa recusada: aulas agendadas no período, que precisam ser resolvidas antes. */
+  pauseLessons?: Lesson[]
 }
 
 const blockedPlan = (student: Student, blocked: PlanBlock, effectiveFrom: DateKey): StudentPlan =>
@@ -59,12 +62,36 @@ export function nextStudentId(students: readonly Student[]): string {
 
 type Extra = Pick<StudentPlan, 'isNew' | 'scheduleChanged' | 'effectiveFrom'>
 
-/** Conflitos dentro da janela (aulas) e depois dela (programações). Qualquer um impede salvar. */
+/**
+ * Aulas já conhecidas depois da janela (reposições e ocorrências alteradas individualmente, de qualquer aluno) contra a
+ * programação deste aluno nas datas em volta delas. Não gera nada além dos dias consultados.
+ */
+function knownFarConflicts(ctx: PlanContext, student: Student, removing: ReadonlySet<string>): Conflict[] {
+  const limit = addDaysKey(dayKey(ctx.now), HORIZON_DAYS)
+  const ids = new Set(ctx.lessons.map((l) => l.id))
+  const held = new Set(ctx.lessons.filter((l) => l.studentId === student.id && !removing.has(l.id)).flatMap(heldInstants))
+  return ctx.lessons
+    .filter((l) => l.status !== 'cancelled' && !l.agendaRemoval && !removing.has(l.id) && dayKey(l.start) > limit)
+    .flatMap((l) => {
+      const key = dayKey(l.start)
+      const pending = generateOccurrences(student.id, student.schedule, { from: addDaysKey(key, -1), to: addDaysKey(key, 1) }, student.pauses)
+        .filter((o) => dayKey(o.start) > limit && !ids.has(o.id) && !held.has(o.start.getTime()))
+        .map((o): Lesson => ({ ...o, priceCents: priceOn(student, dayKey(o.start)) }))
+      return detectConflicts(pending, indexLessonsByDay([l]))
+    })
+}
+
+/** Conflitos dentro da janela (aulas) e depois dela (aulas conhecidas e programações). Qualquer um impede salvar. */
 const withConflicts = (ctx: PlanContext, student: Student, plan: ReconcilePlan, extra: Extra): StudentPlan => {
-  const near = detectConflicts(plan.toCreate, ctx.activeIndex, new Set(plan.toRemove.map((l) => l.id)))
+  const removing = new Set(plan.toRemove.map((l) => l.id))
+  const near = detectConflicts(plan.toCreate, ctx.activeIndex, removing)
   // Um par de horários já apontado dentro da janela não é repetido com a data de depois dela.
   const reported = new Set(near.map((c) => `${c.candidate.ruleId}|${c.other.studentId}`))
-  const conflicts = [...near, ...farConflicts(student, ctx.students, ctx.now).filter((c) => !reported.has(`${c.candidate.ruleId}|${c.other.studentId}`))]
+  const known = knownFarConflicts(ctx, student, removing)
+  for (const c of near) reported.add(`${c.candidate.ruleId}|${c.other.studentId}`)
+  const exact = known.filter((c) => !reported.has(`${c.candidate.ruleId}|${c.other.studentId}`))
+  for (const c of exact) reported.add(`${c.candidate.ruleId}|${c.other.studentId}`)
+  const conflicts = [...near, ...exact, ...farConflicts(student, ctx.students, ctx.now).filter((c) => !reported.has(`${c.candidate.ruleId}|${c.other.studentId}`))]
   return { ...plan, ...extra, student, conflicts, unscheduled: [], toReprice: [], ok: conflicts.length === 0 }
 }
 
@@ -114,24 +141,38 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
   return { ...plan, ...base, ...price, toCreate: split.free, student, conflicts: [], unscheduled: split.conflicts, ok: true }
 }
 
+export interface PauseOptions { withdrawRegular?: boolean }
+
 /** Retorno ainda por vir (dia seguinte ao fim da pausa mais distante). Uma nova pausa não pode começar antes dele. */
 export function scheduledReturn(student: Student, today: DateKey): DateKey | undefined {
   const end = student.pauses.flatMap((p) => (p.to !== undefined && p.to >= today ? [p.to] : [])).sort().at(-1)
   return end && addDaysKey(end, 1)
 }
 
-/** Pausa a partir de `fromKey`: remove só aulas futuras elegíveis; o restante do histórico é preservado. */
-export function planPause(ctx: PlanContext, id: string, fromKey: DateKey): StudentPlan {
+/**
+ * Pausa a partir de `fromKey`. Nada é cancelado, removido ou movido automaticamente: enquanto houver aula agendada
+ * que ainda não começou e toque o período, a pausa é recusada (`pauseLessons`).
+ * `withdrawRegular` é o pedido explícito de retirar as ocorrências regulares ainda intocadas (voltam na reativação);
+ * reposições, aulas alteradas individualmente e com relatório continuam impedindo.
+ */
+export function planPause(ctx: PlanContext, id: string, fromKey: DateKey, opts: PauseOptions = {}): StudentPlan {
   const old = findStudent(ctx, id)
   if (!isValidKey(fromKey)) return blockedPlan(old, 'invalid_date', dayKey(ctx.now))
   const from = maxKey(fromKey, dayKey(ctx.now))
   if (old.status === 'paused') return blockedPlan(old, 'already_paused', from)
   const returnsOn = scheduledReturn(old, dayKey(ctx.now))
   if (returnsOn && from < returnsOn) return blockedPlan(old, 'before_return', from)
+  const pauseLessons = ctx.lessons
+    .filter((l) => l.studentId === id && l.status === 'scheduled' && !l.agendaRemoval && l.start.getTime() > ctx.now.getTime() && overlapsPause(l, [{ from }]))
+    .sort((a, b) => a.start.getTime() - b.start.getTime())
+  const origins = makeupOrigins(ctx.lessons)
+  const withdrawn = opts.withdrawRegular ? pauseLessons.filter((l) => isEditableFuture(l, ctx.now, origins)) : []
+  const blocking = pauseLessons.filter((l) => !withdrawn.includes(l))
+  if (blocking.length) return { ...blockedPlan(old, 'lessons_in_pause', from), pauseLessons: blocking }
   const student: Student = { ...old, status: 'paused', pauses: [...old.pauses, { from }] }
   const plan = planReconcile({ student, lessons: ctx.lessons, now: ctx.now, effectiveFrom: from })
   // Pausar só retira aulas: nunca há conflito a verificar.
-  return { ...plan, toCreate: [], skippedByMakeup: [], toReprice: [], unscheduled: [], student, conflicts: [], ok: true, isNew: false, scheduleChanged: false, effectiveFrom: from }
+  return { ...plan, toCreate: [], toRemove: withdrawn, skippedByMakeup: [], toReprice: [], unscheduled: [], student, conflicts: [], ok: true, isNew: false, scheduleChanged: false, effectiveFrom: from }
 }
 
 /** Reativa a partir de `returnKey`: usa a programação cadastrada e verifica conflitos antes de confirmar. */

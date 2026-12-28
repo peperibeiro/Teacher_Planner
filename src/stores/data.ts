@@ -6,12 +6,12 @@ import { planLessonChange, type LessonChangeInput, type LessonChangeResult } fro
 import { planLost, planMakeup, type LostResult, type MakeupInput, type MakeupResult } from '@/domain/makeup'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
 import { summarize } from '@/domain/summary'
-import { canCompleteManually, completeTask } from '@/domain/tasks'
+import { canCompleteManually, completeTask, syncOutcomeTasks } from '@/domain/tasks'
 import type { Conflict } from '@/domain/conflicts'
 import { planHorizon } from '@/domain/horizon'
 import { dayKey } from '@/domain/calendar'
 import { applyOutcome, type LessonOutcome } from '@/domain/lessonOutcome'
-import { activeIndexOf, applyStudentPlan, planPause, planResume, planSaveStudent, type PlanContext, type ScheduleApply, type StudentPlan } from '@/domain/studentPlan'
+import { activeIndexOf, applyStudentPlan, planPause, planResume, planSaveStudent, type PauseOptions, type PlanContext, type ScheduleApply, type StudentPlan } from '@/domain/studentPlan'
 import type { StudentDraft } from '@/domain/studentValidation'
 import type { DateKey } from '@/domain/dateKey'
 import { nowSP } from '@/domain/time'
@@ -87,11 +87,11 @@ export const useDataStore = defineStore('data', () => {
     if (plan.ok) commit(plan)
     return plan
   }
-  const previewPause = (id: string, from: DateKey) => planPause(planContext(), id, from)
+  const previewPause = (id: string, from: DateKey, opts?: PauseOptions) => planPause(planContext(), id, from, opts)
   const previewResume = (id: string, back: DateKey) => planResume(planContext(), id, back)
-  function pauseStudent(id: string, from: DateKey): StudentPlan {
+  function pauseStudent(id: string, from: DateKey, opts?: PauseOptions): StudentPlan {
     refreshNow()
-    const plan = planPause(planContext(), id, from)
+    const plan = planPause(planContext(), id, from, opts)
     if (plan.ok) commit(plan) // aluno já pausado: nada muda
     return plan
   }
@@ -105,9 +105,14 @@ export const useDataStore = defineStore('data', () => {
   /** Registra ou corrige o resultado de uma aula terminada. Devolve `false` se a mudança não é permitida. */
   function setLessonOutcome(id: string, outcome: LessonOutcome): boolean {
     refreshNow()
-    const next = applyOutcome(allLessons.value, id, outcome, nowSP())
+    const at = nowSP()
+    const next = applyOutcome(allLessons.value, id, outcome, at)
     if (next === allLessons.value) return false
+    const lesson = next.find((l) => l.id === id)!
+    const sync = syncOutcomeTasks(allTasks.value, lesson, studentsById.value[lesson.studentId]?.name ?? 'aluno', at)
     allLessons.value = next // substituição imutável (shallowRef)
+    allTasks.value = sync.tasks
+    for (const taskId of [...sync.created.map((t) => t.id), ...sync.reopenedIds]) notifyAgain(taskId, at)
     return true
   }
 

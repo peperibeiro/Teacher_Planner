@@ -2,6 +2,7 @@
 // A identidade (`id` e `origin`) permanece; recusado, nada muda.
 import { clock, dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, endMs, type Conflict } from './conflicts'
+import { overlapsPause } from './pauses'
 import { addDaysKey, isValidKey, parseKey, type DateKey } from './dateKey'
 import { priceOn } from './price'
 import { heldInstants } from './reconcile'
@@ -20,7 +21,7 @@ export interface LessonChangeInput {
 }
 
 export type LessonChangeError =
-  | 'not_found' | 'cancelled' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'unchanged' | 'not_ended' | 'conflict' | 'confirmation_required'
+  | 'not_found' | 'cancelled' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'unchanged' | 'not_ended' | 'past' | 'paused' | 'conflict' | 'confirmation_required'
 
 export type LessonChangeResult =
   | { ok: false; error: LessonChangeError; conflicts: Conflict[]; candidate?: Lesson }
@@ -74,6 +75,11 @@ export function planLessonChange(
   }
   // Concluída e falta só existem em aula que já terminou (4A.1): a correção não pode levá-la para o futuro.
   if (isChangeCorrection(target) && endMs(candidate) > now.getTime()) return refuse('not_ended', candidate)
+
+  // Aula agendada não ganha um início que já passou. Mudar só a duração de uma aula passada continua permitido.
+  if (target.status === 'scheduled' && start.getTime() !== target.start.getTime() && start.getTime() <= now.getTime()) return refuse('past', candidate)
+  const pauses = students.find((s) => s.id === target.studentId)?.pauses ?? []
+  if (target.status === 'scheduled' && start.getTime() > now.getTime() && overlapsPause(candidate, pauses)) return refuse('paused', candidate)
 
   const next = lessons.map((l) => (l === target ? candidate : l))
   // A própria ocorrência é ignorada pelo id; canceladas não bloqueiam.

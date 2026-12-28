@@ -143,7 +143,7 @@ describe('reposição', () => {
     const data = await setup()
     const made = schedule()
     data.extendHorizon()
-    data.pauseStudent('maria', dayKey(NOW))
+    data.pauseStudent('maria', dayKey(NOW), { withdrawRegular: true })
     data.resumeStudent('maria', dayKey(NOW))
     expect(makeups().map((l) => l.id)).toEqual([made.id])
   })

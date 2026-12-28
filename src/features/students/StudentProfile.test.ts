@@ -110,7 +110,7 @@ describe('situação', () => {
     const data = await setup()
     let html = await render()
     expect([button(html, 'Pausar'), button(html, 'Reativar')]).toEqual([true, false])
-    data.pauseStudent('maria', '2026-12-21')
+    data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })
     html = await render()
     expect([button(html, 'Pausar'), button(html, 'Reativar')]).toEqual([false, true])
     expect(html).toContain('Pausado')
@@ -119,9 +119,9 @@ describe('situação', () => {
 
   it('mostra pausa e retorno programados em ordem', async () => {
     const data = await setup()
-    data.pauseStudent('maria', '2026-12-21')
+    data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })
     data.resumeStudent('maria', '2027-01-10')
-    data.pauseStudent('maria', '2027-01-15')
+    data.pauseStudent('maria', '2027-01-15', { withdrawRegular: true })
     const html = await render()
     const back = html.indexOf('Retorno programado para 10/01/2027')
     expect(back).toBeGreaterThan(-1)
@@ -137,7 +137,7 @@ describe('atualização pela store', () => {
     const before = p.finance.value.futureLessons
     expect(p.paused.value).toBe(false)
 
-    data.pauseStudent('maria', '2026-12-21')
+    data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })
     expect(p.paused.value).toBe(true)
     expect(p.suspended.value).toBe(true)
     expect(p.finance.value.futureLessons).toBe(0)

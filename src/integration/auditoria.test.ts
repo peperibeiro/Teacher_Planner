@@ -78,10 +78,10 @@ describe('A-02: relógio atual', () => {
     setClock(spDate(2026, 11, 21, 8, 0))
     const data = await loaded()
     const lesson = mariaToday(data)!
-    expect(data.previewPause('maria', '2026-12-21').toRemove).toContain(lesson)
+    expect(data.previewPause('maria', '2026-12-21', { withdrawRegular: true }).toRemove).toContain(lesson)
     setClock(spDate(2026, 11, 21, 11, 0))
-    expect(data.previewPause('maria', '2026-12-21').toRemove).not.toContain(lesson)
-    data.pauseStudent('maria', '2026-12-21')
+    expect(data.previewPause('maria', '2026-12-21', { withdrawRegular: true }).toRemove).not.toContain(lesson)
+    data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })
     expect(mariaToday(data)).toBe(lesson)
     expect(clock(data.now)).toBe('11:00')
   })
@@ -94,7 +94,7 @@ describe('A-02: relógio atual', () => {
     const m = data.studentsById.maria!
     data.saveStudent(draft({ name: m.name, startDate: m.schedule.startDate, ...slot('08:30') }), { id: 'maria' })
     expect(mariaToday(data)).toBe(lesson)
-    data.pauseStudent('maria', '2026-12-21')
+    data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })
     data.resumeStudent('maria', '2026-12-21')
     expect(data.lessons.filter((l) => l.studentId === 'maria' && dayKey(l.start) === '2026-12-21')).toEqual([lesson])
   })
@@ -183,7 +183,7 @@ describe('A-03: valor congelado por aula', () => {
     const student = next.students[0]!
     expect([priceOn(student, '2026-12-28'), priceOn(student, '2027-01-04')]).toEqual([8000, 10_000])
     // Regerar as aulas (pausa e retorno) consulta o valor vigente em cada data.
-    const paused = run(next, planPause(next, 'student-1', '2026-12-21'))
+    const paused = run(next, planPause(next, 'student-1', '2026-12-21', { withdrawRegular: true }))
     expect(prices(run(paused, planResume(paused, 'student-1', '2026-12-21')))).toEqual([8000, 10_000, 10_000])
   })
 
@@ -362,7 +362,7 @@ describe('ajustes de interface e validação', () => {
     const ctx = base()
     expect(() => planSaveStudent(ctx, mondays(), { id: 'nao-existe' })).toThrow('Aluno não encontrado')
     expect(() => edit(ctx, {}, { priceFrom: '2026-02-30' })).toThrow('Data inválida')
-    expect(planPause(ctx, 'student-1', 'ontem')).toMatchObject({ ok: false, blocked: 'invalid_date' })
+    expect(planPause(ctx, 'student-1', 'ontem', { withdrawRegular: true })).toMatchObject({ ok: false, blocked: 'invalid_date' })
     expect(planResume(ctx, 'student-1', '')).toMatchObject({ ok: false, blocked: 'invalid_date' })
     expect(FOCUSABLE).toContain('select:not([disabled])')
     expect(FOCUSABLE).toContain('textarea:not([disabled])')

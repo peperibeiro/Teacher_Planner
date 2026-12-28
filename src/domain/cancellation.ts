@@ -60,10 +60,8 @@ export function planCancellation(
   let nextLessons = lessons.map((l) => (l === target ? cancelled : l))
   const reopens = root !== undefined && !activeMakeup(nextLessons, originalId)
   if (reopens) nextLessons = nextLessons.map((l): Lesson => (l === root ? { ...root, resolution: 'pending' } : l))
-  // Plano e avaliação pendentes perdem a finalidade; o alerta de falta também, se a falta está sendo corrigida.
-  // Concluídas ficam como histórico.
-  const obsolete = new Set<Task['type']>(['prepare_plan', 'review_lesson'])
-  if (target.status === 'student_absence') obsolete.add('absence_alert')
+  // Plano, avaliação e alerta de falta pendentes perdem a finalidade. Concluídas ficam como histórico.
+  const obsolete = new Set<Task['type']>(['prepare_plan', 'review_lesson', 'absence_alert'])
   let nextTasks = tasks.map((t): Task => (t.lessonId === id && t.status === 'pending' && obsolete.has(t.type) ? { ...t, status: 'cancelled' } : t))
 
   // Uma tarefa de resolução por cancelamento original: nunca se cria outra. Se a reposição caiu, a mesma é reaberta.

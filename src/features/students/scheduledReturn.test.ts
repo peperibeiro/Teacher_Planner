@@ -23,10 +23,14 @@ async function setup(withReturn = true) {
   const data = useDataStore()
   await data.load()
   if (withReturn) {
-    data.pauseStudent('maria', '2026-12-21')
+    data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })
     data.resumeStudent('maria', RETURN)
   }
-  const dialog = () => effectScope().run(() => useStatusDialog(() => 'pause', () => 'maria'))!
+  const dialog = () => {
+    const d = effectScope().run(() => useStatusDialog(() => 'pause', () => 'maria'))!
+    d.withdraw.value = true
+    return d
+  }
   return { data, dialog }
 }
 const ctx = (data: ReturnType<typeof useDataStore>) => ({ students: data.students, lessons: data.lessons, activeIndex: data.activeIndex, now: data.now })
@@ -41,20 +45,20 @@ describe('domínio', () => {
   it('sem retorno futuro, pausa a partir de hoje como antes', async () => {
     const { data } = await setup(false)
     expect(scheduledReturn(data.studentsById.maria!, '2026-12-21')).toBeUndefined()
-    expect(data.pauseStudent('maria', '2026-12-21')).toMatchObject({ ok: true, effectiveFrom: '2026-12-21' })
+    expect(data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })).toMatchObject({ ok: true, effectiveFrom: '2026-12-21' })
   })
 
   it.each(['2026-01-01', '2026-12-21', '2027-01-09'])('bloqueia a pausa em %s sem alterar aluno nem calendário', async (date) => {
     const { data } = await setup()
     const before = [data.students, data.lessons, data.studentsById, data.activeIndex, data.summary] as const
-    const plan = data.pauseStudent('maria', date)
+    const plan = data.pauseStudent('maria', date, { withdrawRegular: true })
     expect(plan).toMatchObject({ ok: false, blocked: 'before_return', toCreate: [], toRemove: [] })
     ;[data.students, data.lessons, data.studentsById, data.activeIndex, data.summary].forEach((v, i) => expect(v).toBe(before[i]))
   })
 
   it.each([RETURN, '2027-01-15'])('permite a pausa em %s, sem sobrepor intervalos', async (date) => {
     const { data } = await setup()
-    expect(data.pauseStudent('maria', date).ok).toBe(true)
+    expect(data.pauseStudent('maria', date, { withdrawRegular: true }).ok).toBe(true)
     expect(data.studentsById.maria).toMatchObject({ status: 'paused', pauses: [{ from: '2026-12-21', to: '2027-01-09' }, { from: date }] })
   })
 
@@ -64,7 +68,7 @@ describe('domínio', () => {
     for (const pauses of [[{ from: '2026-10-01', to: '2026-10-31' }], [{ from: '2026-12-01', to: '2026-12-20' }]]) {
       const students = data.students.map((s) => (s.id === 'maria' ? { ...maria, pauses } : s))
       expect(scheduledReturn({ ...maria, pauses }, '2026-12-21')).toBeUndefined()
-      expect(planPause({ ...ctx(data), students }, 'maria', '2026-12-21').ok).toBe(true)
+      expect(planPause({ ...ctx(data), students }, 'maria', '2026-12-21', { withdrawRegular: true }).ok).toBe(true)
     }
   })
 
@@ -84,6 +88,7 @@ describe('validação no painel', () => {
     expect(d.canConfirm.value).toBe(true)
     for (const early of ['2026-12-20', '2026-12-21', '2027-01-09']) {
       d.date.value = early
+      d.withdraw.value = true
       expect(d.error.value).toBe('A nova pausa não pode começar antes do retorno programado. Escolha 10/01/2027 ou uma data posterior.')
       expect(d.plan.value).toBeNull()
       expect(d.canConfirm.value).toBe(false)
@@ -91,6 +96,7 @@ describe('validação no painel', () => {
     }
     expect(data.studentsById.maria!.status).toBe('active')
     d.date.value = '2027-01-15'
+    d.withdraw.value = true
     expect(d.error.value).toBeNull()
     expect(d.confirm()).toMatch(/programada para 15\/01\/2027\. As aulas voltam em 10\/01\/2027 e continuam até lá\./)
   })

@@ -167,12 +167,12 @@ describe('alerta de falta', () => {
     for (const t of [...others, sameStudent]) expect(data.allTasks).toContain(t)
   })
 
-  it.each<LessonStatus>(['scheduled', 'completed', 'teacher_absence'])('cancelar a partir de %s não mexe no alerta', async (status) => {
+  it.each<LessonStatus>(['scheduled', 'completed', 'teacher_absence'])('cancelar a partir de %s encerra o alerta pendente: não houve aula', async (status) => {
     const data = await setup({ ...absent, status })
     const alert = task('absence_alert', 'falta')
     data.allTasks = [...data.allTasks, alert]
     expect(data.cancelLesson('falta', confirmed).ok).toBe(true)
-    expect(data.allTasks).toContain(alert)
+    expect(data.allTasks.find((t) => t.id === alert.id)!.status).toBe('cancelled')
   })
 })
 
@@ -230,7 +230,7 @@ describe('recorrência', () => {
     data.cancelLesson(lesson.id, input)
     const today = dayKey(data.now)
     data.extendHorizon()
-    data.pauseStudent('maria', today)
+    data.pauseStudent('maria', today, { withdrawRegular: true })
     data.resumeStudent('maria', today)
     expect(atSameStart(lesson)).toEqual([expect.objectContaining({ status: 'cancelled' })])
     expect(data.lessons.some((l) => l.studentId === 'maria' && l.status === 'scheduled' && dayKey(l.start) > addDaysKey(today, 7))).toBe(true)

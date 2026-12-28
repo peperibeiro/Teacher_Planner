@@ -87,9 +87,9 @@ describe('alteração', () => {
     expect([durationOptions[0]!.value, durationOptions.at(-1)!.value, durationOptions.length]).toEqual(['30', '480', 16])
   })
 
-  it('move uma aula agendada cuja data já passou, para o passado ou para o futuro', async () => {
+  it('uma aula agendada que já passou só ganha um novo início no futuro', async () => {
     const data = await setup(lessonAt('velha', 'maria', spDate(2026, 11, 20, 7, 0)))
-    expect(data.changeLesson('velha', { date: '2026-12-20', time: '06:00', durationMinutes: 30 }).ok).toBe(true)
+    expect(data.changeLesson('velha', { date: '2026-12-20', time: '06:00', durationMinutes: 30 })).toMatchObject({ ok: false, error: 'past' })
     expect(data.changeLesson('velha', move).ok).toBe(true)
     expect(get('velha').status).toBe('scheduled')
   })
@@ -176,11 +176,11 @@ describe('identidade e recorrência', () => {
     expect(next).toEqual(slots.filter((s) => s.weekday === 1).map((s) => `${s.startTime} ${s.durationMinutes}`))
   })
 
-  it('sobrevive a pausa e reativação, listada como aula mantida', async () => {
+  it('impede a pausa até ser resolvida: não é retirada junto com as regulares', async () => {
     const { data, id, origin } = await moved()
-    expect(data.previewPause('maria', '2026-12-21').preserved.map((l) => l.id)).toContain(id)
-    data.pauseStudent('maria', '2026-12-21')
-    data.resumeStudent('maria', '2026-12-21')
+    const plan = data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })
+    expect(plan).toMatchObject({ ok: false, blocked: 'lessons_in_pause' })
+    expect(plan.pauseLessons!.map((l) => l.id)).toEqual([id])
     stays(id, origin)
   })
 

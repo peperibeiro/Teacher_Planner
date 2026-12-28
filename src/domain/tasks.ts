@@ -58,3 +58,30 @@ export function lessonTaskDueAt(type: TaskType, lesson: Pick<Lesson, 'start' | '
   if (type === 'review_lesson') return addMinutes(lessonEnd(lesson), 30)
   return undefined
 }
+
+/**
+ * Ajusta as tarefas ao resultado de uma aula (concluída ou falta). Idempotente: usa um id por tipo e aula.
+ * "Verificar faltas" só fica pendente enquanto há falta do aluno; "Avaliar aula" só para aula ministrada.
+ * "Resolver cancelamento" nunca é tocada aqui.
+ */
+export function syncOutcomeTasks(tasks: readonly Task[], lesson: Lesson, studentName: string, now: Date): { tasks: Task[]; created: Task[]; reopenedIds: string[] } {
+  const reopenedIds: string[] = []
+  const given = lesson.status === 'completed'
+  const next = tasks.map((t): Task => {
+    if (t.lessonId !== lesson.id || (t.type !== 'absence_alert' && t.type !== 'review_lesson')) return t
+    const needed = t.type === 'absence_alert' ? lesson.status === 'student_absence' : given
+    if (!needed) return t.status === 'pending' ? { ...t, status: 'cancelled' } : t
+    if (t.status !== 'cancelled') return t
+    reopenedIds.push(t.id)
+    return { ...t, status: 'pending' }
+  })
+  const created: Task[] = []
+  if (given && !next.some((t) => t.type === 'review_lesson' && t.lessonId === lesson.id)) {
+    created.push({
+      id: `review_lesson:${lesson.id}`, type: 'review_lesson', studentId: lesson.studentId, lessonId: lesson.id, title: taskTitles.review_lesson,
+      description: lessonTaskDescription('review_lesson', studentName, lesson.start), createdAt: now, dueAt: lessonTaskDueAt('review_lesson', lesson)!, status: 'pending',
+    })
+  }
+  const changed = created.length > 0 || next.some((t, i) => t !== tasks[i])
+  return { tasks: changed ? [...next, ...created] : (tasks as Task[]), created, reopenedIds }
+}

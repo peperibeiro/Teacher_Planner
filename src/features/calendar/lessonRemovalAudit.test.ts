@@ -97,7 +97,7 @@ describe('desfazer considera a programação ainda não gerada', () => {
     expect(data.restoreLessonToAgenda(id).ok).toBe(true)
   })
 
-  it('a ocorrência volta mesmo depois de a programação mudar só a duração', async () => {
+  it('recusa quando a programação mudou e a reconciliação apagaria a aula', async () => {
     const data = await setup()
     const id = maria('2026-12-28').id
     data.removeLessonFromAgenda(id)
@@ -106,7 +106,7 @@ describe('desfazer considera a programação ainda não gerada', () => {
       name: s.name, level: s.level, objective: s.objective, notes: s.notes, colorKey: s.colorKey, priceCents: s.priceCents, absencePolicy: s.absencePolicy,
       startDate: s.schedule.startDate, slots: s.schedule.slots.map(({ weekday, startTime }) => ({ weekday, startTime, durationMinutes: 30 })),
     }, { id: 'maria' }).ok).toBe(true)
-    expect(data.restoreLessonToAgenda(id).ok).toBe(true)
-    expect(data.lessons.filter((l) => l.studentId === 'maria' && dayKey(l.start) === '2026-12-28')).toHaveLength(1)
+    expect(data.restoreLessonToAgenda(id)).toMatchObject({ ok: false, error: 'not_in_schedule' })
+    expect(data.allLessons.find((l) => l.id === id)!.agendaRemoval).toBeDefined()
   })
 })

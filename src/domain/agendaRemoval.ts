@@ -4,6 +4,9 @@
 import { dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, type Conflict } from './conflicts'
 import { pendingOccurrences } from './lessonChange'
+import { overlapsPause } from './pauses'
+import { isEditableFuture, makeupOrigins } from './reconcile'
+import { generateOccurrences } from './schedule'
 import type { Lesson, Student, Task } from './types'
 
 /** Aula operacional: a que aparece na agenda, ocupa horário e conta nos resumos. */
@@ -47,7 +50,7 @@ export function planAgendaRemoval(state: { lessons: readonly Lesson[]; tasks: re
   }
 }
 
-export type RestoreError = 'not_found' | 'not_removed' | 'conflict'
+export type RestoreError = 'not_found' | 'not_removed' | 'paused' | 'not_in_schedule' | 'conflict'
 export type RestoreResult =
   | { ok: false; error: RestoreError; conflicts: Conflict[] }
   | { ok: true; lessons: Lesson[]; tasks: Task[]; lesson: Lesson }
@@ -63,6 +66,16 @@ export function planAgendaRestore(state: { lessons: readonly Lesson[]; tasks: re
   if (!target.agendaRemoval) return { ok: false, error: 'not_removed', conflicts: [] }
   const restored: Lesson = { ...target }
   delete restored.agendaRemoval
+  // Revalida a situação de agora: restaurar o que a pausa proíbe ou o que a reconciliação apagaria seria falso sucesso.
+  const student = state.students.find((s) => s.id === restored.studentId)
+  if (student && restored.status === 'scheduled' && restored.start.getTime() > now.getTime()) {
+    if (overlapsPause(restored, student.pauses)) return { ok: false, error: 'paused', conflicts: [] }
+    const key = dayKey(restored.start)
+    if (isEditableFuture(restored, now, makeupOrigins(state.lessons))
+      && !generateOccurrences(student.id, student.schedule, { from: key, to: key }, student.pauses).some((o) => o.id === restored.id)) {
+      return { ok: false, error: 'not_in_schedule', conflicts: [] }
+    }
+  }
   // Removidas e canceladas não bloqueiam. Entram também as ocorrências das programações ainda não geradas em volta
   // da data (inclusive além dos 90 dias), respeitando as exceções individuais.
   const next = state.lessons.map((l) => (l === target ? restored : l))

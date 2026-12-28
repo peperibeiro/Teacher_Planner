@@ -14,11 +14,13 @@ const messages: Record<LessonChangeError, string> = {
   invalid_duration: 'A duração deve ser múltipla de 30 minutos, de 30 a 480.',
   unchanged: 'Nada mudou: altere a data, o horário ou a duração.',
   not_ended: 'Uma aula concluída ou com falta precisa terminar antes de agora.',
+  past: 'O novo início precisa ser depois de agora.',
+  paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',
   conflict: 'Este horário conflita com outra aula. Nada foi salvo.',
   confirmation_required: 'Confirme a correção da aula já registrada.',
 }
 /** Impedimentos mostrados enquanto se preenche; os demais só depois de tentar confirmar. */
-const LIVE: readonly LessonChangeError[] = ['not_found', 'cancelled', 'not_ended', 'conflict']
+const LIVE: readonly LessonChangeError[] = ['not_found', 'cancelled', 'not_ended', 'past', 'paused', 'conflict']
 
 export const durationOptions = Array.from({ length: MAX_DURATION / MIN_DURATION }, (_, i) => {
   const minutes = (i + 1) * MIN_DURATION

@@ -52,7 +52,9 @@ describe('store', () => {
     expect(data.lessons.find((l) => l.id === 'past')).toEqual({ ...past, status: outcome })
     expect(data.lessons.filter((l, i) => l !== before[i])).toHaveLength(1)
     expect(data.students).toBe(schedules)
-    expect(data.allTasks).toBe(tasks)
+    // Só a aula concluída passa a ter avaliação pendente; as outras tarefas não mudam.
+    if (outcome === 'completed') expect(data.allTasks).toEqual([...tasks, expect.objectContaining({ id: 'review_lesson:past', status: 'pending' })])
+    else expect(data.allTasks).toBe(tasks)
     expect(lessonStats(data.lessons).scheduled).toBe(count.scheduled - 1)
     expect(lessonsForDay(data.activeIndex, past.start).find((l) => l.id === 'past')?.status).toBe(outcome)
     const own = effectScope().run(() => useStudentCalendar(() => data.lessons.filter((l) => l.studentId === 'maria')))!
