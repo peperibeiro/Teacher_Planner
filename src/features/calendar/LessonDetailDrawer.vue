@@ -7,6 +7,8 @@ import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import ActionRow from '@/components/ActionRow.vue'
 import BaseDrawer from '@/components/BaseDrawer.vue'
+import LessonEvaluationActions from '@/features/evaluation/LessonEvaluationActions.vue'
+import PreviousSuggestions from '@/features/evaluation/PreviousSuggestions.vue'
 import { linkEditTarget } from '@/app/linkTarget'
 import { safeLink } from '@/domain/links'
 import type { Lesson, Student } from '@/domain/types'
@@ -46,9 +48,12 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
         </div>
       </dl>
 
+      <PreviousSuggestions :lesson="lesson" />
+
       <!-- `key`: confirmação e aviso não passam de uma aula para outra. -->
       <LessonChangeActions :key="`change-${lesson.id}`" :lesson="lesson" :student-name="student.name" />
       <LessonOutcomeActions :key="lesson.id" :lesson="lesson" />
+      <LessonEvaluationActions :key="`review-${lesson.id}`" :lesson="lesson" />
       <LessonCancelActions :key="`cancel-${lesson.id}`" :lesson="lesson" />
 
       <div class="actions">
@@ -63,7 +68,7 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
         </p>
         <ActionRow v-if="!drive" :icon="Link2" :to="linkEditTarget(student.id, 'drive')">Cadastrar link<span class="sr-only"> do Google Drive</span></ActionRow>
       </div>
-      <p class="muted small">Plano de aula e avaliação serão acessados aqui nas próximas etapas.</p>
+      <p class="muted small">O plano de aula será acessado aqui em uma próxima etapa.</p>
       <LessonRemoveActions :key="`remove-${lesson.id}`" :lesson="lesson" />
     </div>
   </BaseDrawer>

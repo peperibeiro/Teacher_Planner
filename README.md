@@ -2,7 +2,7 @@
 
 Aplicação web responsiva para uma professora de inglês particular (EAD) gerir agenda, alunos, tarefas, planos de aula, relatórios, faltas e financeiro. Interface em português do Brasil; fuso padrão `America/Sao_Paulo`.
 
-> **Estado atual:** etapas 0–4E **implementadas**, com dados em memória (mocks), sem persistência nem login. A 4E (ações em linhas, aulas de 15 a 120 min e modo escuro) foi validada com testes, lint, typecheck, build e conferência em 1440 e 375 px; falta a revisão da responsável. Continuam **pendentes** a validação manual do 4D e a revisão humana do 4C. A 4E está na branch `etapa-04-05-4e`. Próximas: 5A a 9, em [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
+> **Estado atual:** etapas 0–5A **implementadas**, com dados em memória (mocks), sem persistência nem login (avaliações salvas se perdem ao recarregar). A 5A (avaliação por aula, sugestões na próxima aula e histórico no perfil) foi validada com testes, lint, typecheck, build e conferência em desktop e celular no Chromium; falta a revisão da responsável. Continuam **pendentes** a validação manual do 4D e a revisão humana do 4C. Próximo passo: 5B, em [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
 
 Prioridade do produto: **Aluno → Agenda → Planejamento → Aula → Avaliação → Análise da evolução → Continuidade do ensino.** Feito para uma única professora.
 

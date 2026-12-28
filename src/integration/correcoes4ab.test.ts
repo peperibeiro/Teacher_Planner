@@ -1,3 +1,4 @@
+import { emptyDraft } from '@/domain/evaluation'
 // Correções da auditoria 4A/4B: A1, A2, A3, D2 (pausas), D3/B2 (passado) e B1 (preço ao desfazer).
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -119,7 +120,7 @@ describe('A2: tarefas acompanham falta, conclusão e cancelamento', () => {
     const data = await setup()
     add(data, past)
     data.setLessonOutcome('p', 'completed')
-    data.complete('review_lesson:p')
+    expect(data.saveEvaluation('p', { ...emptyDraft(), participation: 'good', comprehension: 'good', reading: 'good', writing: 'good', pronunciation: 'good', engagement: 'good', content: 'complete', evolved: 'no' }).ok).toBe(true)
     data.setLessonOutcome('p', 'student_absence')
     data.setLessonOutcome('p', 'completed')
     expect(task(data, 'review_lesson')).toEqual([expect.objectContaining({ status: 'done' })])

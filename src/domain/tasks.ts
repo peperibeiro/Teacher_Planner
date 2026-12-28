@@ -11,8 +11,11 @@ export const taskTitles: Record<TaskType, string> = {
   absence_alert: 'Verificar faltas',
 }
 
-/** "Resolver cancelamento" só se conclui registrando reposição ou aula perdida (`domain/makeup.ts`). */
-export const canCompleteManually = (task: Pick<Task, 'type'>): boolean => task.type !== 'resolve_cancellation'
+/**
+ * "Resolver cancelamento" só se conclui registrando reposição ou aula perdida (`domain/makeup.ts`); "Avaliar aula",
+ * salvando a avaliação (`domain/evaluation.ts`).
+ */
+export const canCompleteManually = (task: Pick<Task, 'type'>): boolean => task.type !== 'resolve_cancellation' && task.type !== 'review_lesson'
 
 /** Uma tarefa pendente é urgente quando o prazo está vencido ou vence nesta janela (proposta [P]). */
 export const URGENCY_WINDOW_HOURS = 24

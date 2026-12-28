@@ -13,7 +13,7 @@ Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, ty
 | 4C | Aulas avulsas, duplo clique | implementada; **revisão pendente** | Conflito bloqueado; valor congelado | — |
 | 4D | Arquivamento e restauração | implementada; testes, lint, typecheck e build aprovados (usuária); **validação manual pendente** | Histórico preservado; nada retroativo | — |
 | 4E | Detalhes da aula em linhas, 15–120 min, modo escuro | implementada e validada tecnicamente; revisão da responsável pendente | Novas durações sem quebrar o histórico; contraste AA nos dois temas | Mudar regras de negócio não pedidas |
-| 5A | Avaliações por aula e sugestões | planejada | Sugestões na próxima aula; "não avaliado" sem nota | Gráficos |
+| 5A | Avaliações por aula e sugestões | implementada e validada tecnicamente; revisão da responsável pendente | Sugestões na próxima aula; sem avaliação não conta como nota | Gráficos |
 | 5B | Análise individual e gráficos | planejada | Só dados registrados | — |
 | 5C | Menu Aulas, planejamento, quadro de 5 colunas | planejada | Cinco colunas com transições automáticas; um plano por ocorrência | DOCX |
 | 5D | Tarefas personalizadas e lembretes | planejada | Sem duplicar tarefa | — |

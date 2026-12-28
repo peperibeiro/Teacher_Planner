@@ -1,6 +1,6 @@
 # CONTEXTO DO PROJETO — TEACHER PLANNER
 
-Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026 na branch `etapa-04-05-4e`, criada de `c5e8b1b` (confira o HEAD com `git rev-parse HEAD`).
+Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026 na branch `etapa-05-5a`, criada de `4065b8c` (4E; a `main` em `c5e8b1b` ainda não a contém). Confira o HEAD com `git rev-parse HEAD`.
 
 ## 1. Propósito
 Planner de uma única professora de inglês particular EAD (Livia).
@@ -8,12 +8,13 @@ Prioridade: **Aluno → Agenda → Planejamento → Aula → Avaliação → An�
 Não implementar multiusuário nem generalizar agora.
 
 ## 2. Estado atual
-- **IMPLEMENTADO:** etapas 0–4E (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento, ações em linhas, durações de 15 a 120 min e modo escuro). Dados em memória com mocks: recarregar repõe tudo (só o tema persiste).
+- **IMPLEMENTADO:** etapas 0–5A (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento, ações em linhas, durações de 15 a 120 min, modo escuro e avaliação por aula). Dados em memória com mocks: recarregar repõe tudo, inclusive apaga avaliações salvas (só o tema persiste).
 - **VALIDAÇÃO TÉCNICA:** `npm ci`, lint, typecheck, Vitest e build do 4D **aprovados, conforme confirmação da usuária**.
 - **PENDENTE:** validação manual do 4D (só conta com confirmação da usuária), revisão humana do 4C, QA com leitor de tela e celular real.
-- **4E:** validada tecnicamente (979 testes, lint, typecheck, build; conferência em 1440 e 375 px no Chromium); revisão da responsável pendente.
-- **PLANEJADO:** 5A → 5B → 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
-- **Próximo passo:** revisão da 4E e checklist manual do 4D. Não iniciar a 5A sem pedido.
+- **5A:** validada tecnicamente (`npm ci`, Vitest, lint, typecheck, build; conferência visual em desktop e celular no Chromium); revisão da responsável pendente.
+- **4E:** validada tecnicamente; revisão da responsável pendente.
+- **PLANEJADO:** 5B → 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
+- **Próximo passo:** 5B (análise individual), só a pedido. Pendentes: revisão da 4E e da 5A e checklist manual do 4D.
 - **Requisitos oficiais:** [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md).
 
 Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
@@ -61,7 +62,7 @@ Modelos: `docs/DATA_MODEL.md`. Arquitetura: `docs/TECHNICAL_ARCHITECTURE.md`.
 - **Nenhuma aula acontece durante uma pausa** (sobreposição de qualquer trecho, inclusive pela meia-noite; `domain/pauses.ts`). A pausa não é registrada enquanto houver aula agendada futura no período; nada é cancelado ou removido automaticamente. Só a pedido explícito (`withdrawRegular`) as ocorrências regulares intocadas são retiradas; elas não são recuperadas dentro do período pausado, e a reativação gera aulas somente a partir do retorno. Reposição, aula alterada, avulsa ou com relatório precisa ser cancelada, reagendada ou removida antes. Não se repõe nem se move aula para dentro de pausa. Reativação não gera aulas retroativas.
 - **Aula agendada (normal ou reposição) não ganha início no passado.** Mudar só a duração de uma aula passada continua permitido.
 - **Desfazer remoção** revalida pausa, programação e conflitos; inválido, a aula continua removida. O valor congelado original é mantido.
-- **Tarefas:** "Verificar faltas" só fica pendente com falta do aluno; "Avaliar aula" só para aula concluída (criada ou reaberta ao concluir; cancelada se virar falta ou cancelamento). "Resolver cancelamento" não é afetada.
+- **Tarefas:** "Verificar faltas" só fica pendente com falta do aluno; "Avaliar aula" só para aula concluída (criada ou reaberta ao concluir; cancelada se virar falta ou cancelamento; concluída **somente** ao salvar a avaliação). "Resolver cancelamento" não é afetada.
 - Meet e Drive são links individuais por aluno; não criar link global da professora.
 - Preferência de cobrança por ausência: `unset | charge | no_charge`; sem efeitos financeiros nesta etapa.
 - Valores em centavos inteiros. **Cada aula congela o seu (`Lesson.priceCents`)**; o aluno tem `priceHistory` com vigências (`domain/price.ts`). Mudança de valor tem data própria (padrão hoje) e só altera aulas normais **recorrentes** futuras, agendadas e sem histórico (a avulsa mantém o valor do agendamento). Reposição vale 0: a cobrança é da original.
@@ -71,6 +72,11 @@ Modelos: `docs/DATA_MODEL.md`. Arquitetura: `docs/TECHNICAL_ARCHITECTURE.md`.
 - Concluir ou registrar falta só após o término da aula; o horário passar não conclui nada. Corrigir um resultado exige confirmação.
 - Cancelar exige motivo e autor; a aula fica no histórico. A tarefa "Resolver cancelamento" termina com **remarcar** (reposição de valor 0, ligada à original) ou **perdida** (sem desfazer). No máximo uma reposição não cancelada por original; cancelar a reposição reabre a mesma tarefa.
 - Alteração individual muda só aquela aula, preserva id e valor e não é sobrescrita pela recorrência.
+
+### Avaliação por aula (5A)
+- Entidade `LessonEvaluation` em `store.evaluations` (`domain/evaluation.ts`, `features/evaluation/`): uma por aula concluída; nunca apagada.
+- Sugestões: calculadas na hora, só na próxima aula válida; nunca copiadas. Regra detalhada em `docs/PRODUCT_SPEC.md` 3.8.
+- A confirmar: não buscar avaliação mais antiga quando a anterior não foi avaliada; avaliação de aula corrigida para falta/cancelada fica só para consulta.
 
 ### Remoção, arquivamento e restauração
 - Remover da agenda é remoção lógica (`agendaRemoval`): só aula agendada sem relatório; não é cancelamento nem falta; "Desfazer" revalida conflito, pausa e programação.

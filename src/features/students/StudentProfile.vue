@@ -11,6 +11,7 @@ import { formatKeyBr } from '@/domain/dateKey'
 import { formatCents } from '@/domain/money'
 import type { StatusAction } from '@/domain/studentStatus'
 import type { Student } from '@/domain/types'
+import EvaluationHistory from '@/features/evaluation/EvaluationHistory.vue'
 import { colorOf } from '@/services/demoService'
 import { absenceLabels } from './labels'
 import StudentArchiveDrawer from './StudentArchiveDrawer.vue'
@@ -141,6 +142,8 @@ function onDone(message: string) {
         </dl>
       </BaseCard>
     </div>
+
+    <EvaluationHistory :key="student.id" :student-id="student.id" />
 
     <StudentCalendar :lessons="p.lessons.value" :student-id="student.archive ? undefined : student.id" />
 

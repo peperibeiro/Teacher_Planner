@@ -125,6 +125,29 @@ export interface Lesson {
   agendaRemoval?: AgendaRemoval
 }
 
+export type Rating = 'good' | 'average' | 'insufficient'
+export type ContentCoverage = 'complete' | 'incomplete'
+
+/** Avaliação pedagógica de uma aula ministrada (5A). No máximo uma por ocorrência, ligada por `lessonId`. */
+export interface LessonEvaluation {
+  id: string
+  lessonId: string
+  studentId: string
+  participation: Rating
+  comprehension: Rating
+  reading: Rating
+  writing: Rating
+  pronunciation: Rating
+  engagement: Rating
+  content: ContentCoverage
+  evolved: boolean
+  evolutionNotes?: string
+  notes?: string
+  suggestions?: string
+  createdAt: Date
+  updatedAt: Date
+}
+
 export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'
 /** Estado da tarefa. Urgência NÃO é estado: é calculada a partir do prazo (domain/tasks.ts). */
 export type TaskStatus = 'pending' | 'done' | 'cancelled'

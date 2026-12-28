@@ -13,7 +13,8 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 | resolution | pending, makeup_scheduled, lost |
 | billing_status | pending, billable, not_billable |
 | billing_policy | charge, do_not_charge, decide |
-| rating | good, average, insufficient (nulo = não avaliado) |
+| rating | good, average, insufficient |
+| content_coverage | complete, incomplete |
 | task_type | prepare_plan, review_lesson, resolve_cancellation, absence_alert |
 | task_status | pending, done, cancelled |
 | absence_window | all_time, monthly, since_last_communication |
@@ -125,6 +126,9 @@ A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `s
 
 ### Aula avulsa (4C)
 `Lesson` com `kind: 'normal'`, sem `ruleId`, `origin` nem `makeupForId`; id `single:<aluno>:<data>:<HHmm>:<n>`; valor congelado no agendamento.
+
+### Avaliação por aula (5A, em memória)
+`LessonEvaluation` (`store.evaluations`, fonte única; não fica dentro de `Lesson`): `id` (`evaluation:<lessonId>`), `lessonId` (único), `studentId`, `participation`, `comprehension`, `reading`, `writing`, `pronunciation`, `engagement` (rating), `content`, `evolved`, `evolutionNotes?`, `notes?`, `suggestions?`, `createdAt`, `updatedAt`. Na Etapa 6 corresponde a `lesson_reports` (`content` ↔ `content_completed`, `evolved` ↔ `showed_progress`, `evolutionNotes` ↔ `progress_notes`, `notes` ↔ `observations`, `suggestions` ↔ `next_suggestions`). Nunca é apagada por correção da aula, cancelamento ou arquivamento. `Lesson.hasReport` não é usado pela avaliação: aula concluída já é protegida da agenda.
 
 ### Ainda sem modelo (planejado)
 Níveis e métricas (5B), planejamento por ocorrência e quadro (5C), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. Desde a 4E a duração nova é de 15 a 120, de 15 em 15; registros antigos (inclusive acima de 120 min) são preservados e continuam válidos.

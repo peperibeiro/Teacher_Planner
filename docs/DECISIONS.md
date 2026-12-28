@@ -130,3 +130,7 @@
 | 2026-12-28 | Durações novas: 15 a 120 min, de 15 em 15. Históricas preservadas e mantidas ao editar outros campos | 4E. Substitui 30–480 |
 | 2026-12-28 | Reposição de aula com duração histórica é agendamento novo: a professora escolhe uma duração da lista | Aplicação da regra acima a reposições; a confirmar pela responsável |
 | 2026-12-28 | Tema claro é o padrão; a escolha do botão fica no navegador; o sistema operacional não é seguido automaticamente | Preserva a identidade aprovada |
+| 2026-12-28 | 5A: avaliação é a entidade `LessonEvaluation`, ligada ao id da ocorrência; campos obrigatórios sem opção "não avaliado" e textos opcionais | Pedido da 5A |
+| 2026-12-28 | "Avaliar aula" deixa de ter conclusão manual: conclui ao salvar a avaliação, com o mesmo id | 5A e PRODUCT_SPEC 3.5 |
+| 2026-12-28 | Sugestões só na próxima aula válida (concluída ou agendada não terminada); se a aula anterior não foi avaliada, não se busca uma mais antiga. Substitui "relatório anterior mais recente" | Leitura do pedido da 5A; **a confirmar pela responsável** |
+| 2026-12-28 | Aula avaliada e corrigida para falta/cancelada: avaliação preservada só para consulta; voltando a concluída, volta a valer e a tarefa fica concluída | Preservar histórico; **a confirmar pela responsável** |

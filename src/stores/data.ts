@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { planArchive, type ArchiveResult } from '@/domain/archive'
 import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type RemovalBlock, type RemovalResult, type RestoreResult } from '@/domain/agendaRemoval'
+import { evaluationOf, planEvaluation, settleReviewTask, type EvaluationDraft, type EvaluationResult } from '@/domain/evaluation'
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
 import { planLost, planMakeup, type LostResult, type MakeupInput, type MakeupResult } from '@/domain/makeup'
@@ -17,7 +18,7 @@ import { activeIndexOf, applyStudentPlan, planPause, planRestoreStudent, planRes
 import type { StudentDraft } from '@/domain/studentValidation'
 import type { DateKey } from '@/domain/dateKey'
 import { nowSP } from '@/domain/time'
-import type { AppNotification, Lesson, Student, Task } from '@/domain/types'
+import type { AppNotification, Lesson, LessonEvaluation, Student, Task } from '@/domain/types'
 import { loadAppData } from '@/services/demoService'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -35,6 +36,8 @@ export const useDataStore = defineStore('data', () => {
   const allLessons = shallowRef<Lesson[]>([])
   const allTasks = shallowRef<Task[]>([])
   const allNotifications = shallowRef<AppNotification[]>([])
+  // Avaliações (5A): entidade própria, uma por aula. Nunca são apagadas (arquivar ou corrigir a aula não as remove).
+  const evaluations = shallowRef<LessonEvaluation[]>([])
   const now = ref<Date>(nowSP())
 
   // Visão operacional: sem as aulas removidas da agenda. Calendários, resumos, listas e conflitos usam esta.
@@ -140,9 +143,29 @@ export const useDataStore = defineStore('data', () => {
     const lesson = next.find((l) => l.id === id)!
     const sync = syncOutcomeTasks(allTasks.value, lesson, studentsById.value[lesson.studentId]?.name ?? 'aluno', at)
     allLessons.value = next // substituição imutável (shallowRef)
-    allTasks.value = sync.tasks
-    for (const taskId of [...sync.created.map((t) => t.id), ...sync.reopenedIds]) notifyAgain(taskId, at)
+    // Aula que volta a ser concluída e já tem avaliação: a tarefa não fica pendente nem avisa.
+    const settled = lesson.status === 'completed' && evaluationOf(evaluations.value, id)
+      ? settleReviewTask(sync.tasks, id, at) : { tasks: sync.tasks, completedTaskIds: [] as string[] }
+    allTasks.value = settled.tasks
+    const done = new Set(settled.completedTaskIds)
+    for (const taskId of [...sync.created.map((t) => t.id), ...sync.reopenedIds]) if (!done.has(taskId)) notifyAgain(taskId, at)
     return true
+  }
+
+  /** Cria ou edita a avaliação de uma aula concluída e conclui a tarefa "Avaliar aula" dela. Recusado, nada muda. */
+  function saveEvaluation(lessonId: string, draft: EvaluationDraft): EvaluationResult {
+    refreshNow()
+    const result = planEvaluation({ lessons: allLessons.value, tasks: allTasks.value, evaluations: evaluations.value }, lessonId, draft, nowSP())
+    if (!result.ok) return result
+    evaluations.value = result.evaluations
+    allTasks.value = result.tasks
+    markTasksRead(result.completedTaskIds)
+    return result
+  }
+  /** Notificações de tarefas concluídas por uma ação deixam de contar como não lidas. */
+  function markTasksRead(taskIds: readonly string[]) {
+    const done = new Set(taskIds)
+    if (done.size) allNotifications.value = allNotifications.value.map((n) => (done.has(n.taskId) ? { ...n, read: true } : n))
   }
 
   /** Cancela uma aula. Recusado (já cancelada, dados faltando), nada muda. */
@@ -202,8 +225,7 @@ export const useDataStore = defineStore('data', () => {
   function commitResolution(result: { lessons: Lesson[]; tasks: Task[]; completedTaskIds: string[] }) {
     allLessons.value = result.lessons
     allTasks.value = result.tasks
-    const done = new Set(result.completedTaskIds)
-    allNotifications.value = allNotifications.value.map((n) => (done.has(n.taskId) ? { ...n, read: true } : n))
+    markTasksRead(result.completedTaskIds)
   }
   /** Prévia sem efeitos da reposição de uma aula cancelada. */
   const previewMakeup = (originalId: string, input: MakeupInput): MakeupResult => {
@@ -269,6 +291,7 @@ export const useDataStore = defineStore('data', () => {
       teacherName.value = data.teacher.name
       students.value = data.students
       allLessons.value = data.lessons
+      evaluations.value = []
       allTasks.value = data.tasks
       allNotifications.value = data.notifications
       extendHorizon()
@@ -289,5 +312,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, evaluations, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, saveEvaluation, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

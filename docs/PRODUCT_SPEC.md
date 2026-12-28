@@ -102,7 +102,7 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 | Tipo | Prazo | Pode concluir quando |
 |---|---|---|
 | Preparar plano | início − 3 dias | a professora marcar |
-| Avaliar aula | fim + 30 min | o relatório estiver salvo [P] |
+| Avaliar aula | fim + 30 min | a avaliação da aula for salva (5A; não há conclusão manual) |
 | Resolver cancelamento | no momento do cancelamento [P] | houver reposição ou "perdida" |
 | Alerta de faltas | ao atingir o limite | marcar "comunicado" |
 
@@ -131,9 +131,13 @@ Regras:
 - "Marcar como comunicado" registra data, quantidade e observação. Nada é enviado.
 
 ### 3.8 Relatório
-- Participação, compreensão, leitura, escrita, pronúncia, engajamento: Bom, Mediano, Insuficiente ou **não avaliado** [P].
-- Conteúdo completo ou incompleto; evolução sim ou não, com texto; observações; sugestões.
-- A próxima aula daquele aluno mostra as sugestões do relatório anterior mais recente, mesmo após remarcações.
+Implementado na 5A como **avaliação por aula** (`LessonEvaluation`).
+- Só aula concluída. Falta, cancelamento e aula não ministrada não são avaliados. Uma avaliação por ocorrência.
+- Obrigatórios: participação, compreensão, leitura, escrita, pronúncia e engajamento (Bom, Mediano, Insuficiente); conteúdo completo ou incompleto; evolução sim ou não. "Não avaliado" é a aula sem avaliação, não uma opção do formulário.
+- Opcionais: descrição da evolução, observações, sugestões para a próxima aula.
+- A próxima aula válida do aluno mostra as sugestões da aula imediatamente anterior (concluída, ou agendada ainda não terminada; canceladas, faltas, removidas e agendadas vencidas são puladas). Se a anterior não tiver avaliação com sugestões, nada aparece. Calculado na hora, sem copiar.
+- Aula avaliada e depois corrigida para falta ou cancelada: a avaliação é preservada para consulta, sem edição e sem sugestões.
+- O perfil lista as avaliações da mais recente para a mais antiga, com consulta e edição.
 
 ### 3.9 Análise
 Usa só relatórios salvos. Bom/Mediano/Insuficiente = 3/2/1, com os rótulos visíveis. "Não avaliado" não vira zero. Cada gráfico informa a quantidade de aulas avaliadas e tem tabela equivalente. Inclui evolução por critério, conteúdo concluído, aulas com evolução e linha do tempo.

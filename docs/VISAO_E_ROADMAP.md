@@ -38,7 +38,7 @@ A aprovação técnica do 4D foi informada pela usuária; a atualização docume
 
 **Só marcar a validação manual do 4D como concluída após confirmação da usuária.**
 
-Ainda não existem: persistência, login, avaliações, análise, menu Aulas, tarefas personalizadas, temporizador, financeiro (a tela é provisória), configurações (tela provisória), DOCX e PWA.
+A 5A (avaliação por aula) foi implementada em 28/12/2026. Ainda não existem: persistência, login, análise, menu Aulas, tarefas personalizadas, temporizador, financeiro (a tela é provisória), configurações (tela provisória), DOCX e PWA.
 
 ## Roadmap oficial (PLANEJADO)
 Uma etapa por vez, só quando pedida.
