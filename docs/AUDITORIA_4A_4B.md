@@ -99,3 +99,19 @@ A3 (há aviso quando a janela chega), B1; previsão da Home somando canceladas (
 
 ## 12. Parecer
 A Etapa 4 (4A e 4B) está **estável para prosseguir**, desde que A1 e A2 sejam corrigidos antes ou no início do 4C e que D1 a D3 sejam decididos.
+
+## 13. Correções (27/12/2026)
+| Achado | Situação | Correção | Teste (`src/integration/correcoes4ab.test.ts`) |
+|---|---|---|---|
+| A1 | Corrigido | O desfazer revalida pausa, programação e conflitos; recusa com o motivo | 4 cenários |
+| A2 | Corrigido | `syncOutcomeTasks`; o cancelamento sempre encerra o alerta | 3 cenários |
+| A3 | Corrigido | `knownFarConflicts` confronta as aulas conhecidas além de 90 dias com a programação | 5 cenários |
+| B1 | Decisão de produto | O valor original é preservado (sem mudança de código) | 1 |
+| B2 / D3 | Corrigido | Aula agendada não ganha início no passado | 3 cenários |
+| D2 | Decisão implementada | `domain/pauses.ts`; a pausa é recusada com aulas no período | 8 cenários |
+
+D4: falta não deixa avaliação pendente. D1 (exceção e mudança de recorrência) não foi tratada.
+
+**Acréscimo a confirmar:** no painel de pausa há uma opção, desmarcada por padrão, para retirar as aulas regulares intocadas do período. Sem ela, a pausa (sem data final) exigiria cancelar até 90 dias de aulas, e o cancelamento impede que voltem na reativação.
+
+Verificação: 848/848 em São Paulo, Tóquio e Los Angeles; lint, typecheck e build sem erros; Chromium 1440 e 375 px (pausa e mover para o passado). Desfazer, tarefas e conflitos além de 90 dias não foram exercitados no navegador (cobertos pela suíte).

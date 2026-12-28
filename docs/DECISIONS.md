@@ -103,3 +103,8 @@
 | 2026-12-27 | Reposição ligada a aula cancelada continua sem "Remover da agenda": cancela-se a reposição | Remover deixaria a original como `makeup_scheduled` sem reposição |
 | 2026-12-27 | Aluno pausado pode receber reposição | A pausa só suspende a geração recorrente; a reposição é manual. Implementação, para revisão |
 | 2026-12-27 | No exemplo, o cancelamento do Pedro (que já tinha reposição) passa a `makeup_scheduled` com a tarefa concluída | Coerência pedida para o 4B no contexto da 4A.2 |
+| 2026-12-27 | Nenhuma aula ocorre durante a pausa; a pausa é recusada enquanto houver aula agendada no período e nada é alterado automaticamente. Substitui "aluno pausado pode receber reposição" | Decisão da responsável |
+| 2026-12-27 | Opção explícita no painel de pausa para retirar as aulas regulares intocadas (voltam na reativação). Acréscimo a confirmar | Cancelar uma a uma impediria a volta na reativação |
+| 2026-12-27 | Aula agendada, normal ou reposição, não é reagendada para o passado; só a duração de aula passada pode mudar | Decisão da responsável |
+| 2026-12-27 | Desfazer uma remoção mantém o valor original congelado | Preço histórico não é recalculado |
+| 2026-12-27 | Falta não deixa avaliação pendente; concluir cria ou reabre a avaliação | Decisão da responsável |

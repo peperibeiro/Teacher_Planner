@@ -56,7 +56,10 @@ Antes de modificar:
 
 ### Alunos
 - Status `active` ou `paused`.
-- Pausas impedem geração de aulas dentro do período; reativação não gera aulas retroativas durante a pausa.
+- **Nenhuma aula acontece durante uma pausa** (sobreposição de qualquer trecho, inclusive pela meia-noite; `domain/pauses.ts`). A pausa não é registrada enquanto houver aula agendada futura no período; nada é cancelado ou removido automaticamente. Só a pedido explícito (`withdrawRegular`) as ocorrências regulares intocadas são retiradas, e voltam na reativação. Reposição, aula alterada ou com relatório precisa ser cancelada, reagendada ou removida antes. Não se repõe nem se move aula para dentro de pausa. Reativação não gera aulas retroativas.
+- **Aula agendada (normal ou reposição) não ganha início no passado.** Mudar só a duração de uma aula passada continua permitido.
+- **Desfazer remoção** revalida pausa, programação e conflitos; inválido, a aula continua removida. O valor congelado original é mantido.
+- **Tarefas:** "Verificar faltas" só fica pendente com falta do aluno; "Avaliar aula" só para aula concluída (criada ou reaberta ao concluir; cancelada se virar falta ou cancelamento). "Resolver cancelamento" não é afetada.
 - Meet e Drive são links individuais por aluno; não criar link global da professora.
 - Preferência de cobrança por ausência: `unset | charge | no_charge`; sem efeitos financeiros nesta etapa.
 - Valores em centavos inteiros. **Cada aula congela o seu (`Lesson.priceCents`)**; o aluno tem `priceHistory` com vigências (`domain/price.ts`). Mudança de valor tem data própria (padrão hoje) e só altera aulas normais futuras, agendadas e sem histórico. Reposição vale 0: a cobrança é da original.
@@ -178,7 +181,7 @@ Regras em `domain/makeup.ts` (`resolutionBlock`, `planMakeup`, `planLost`) e em 
 ### Defeito pré-existente encontrado (não corrigido)
 - Com o navegador em fuso adiantado em relação a São Paulo (verificado com `Asia/Tokyo`), a Home mostra "Nenhuma aula neste dia" para hoje. Reproduzido igual no build da base `e699bc5`. Contraria a regra de não depender do fuso do navegador; os testes em `TZ=Asia/Tokyo` rodam sem DOM e não o pegam. Investigar `stores/agenda.ts` (`startOfDay`) e a tela.
 
-**Próxima atividade:** auditoria dos Blocos 4A e 4B pela responsável. 4C, 4D e Etapa 5 só com enunciado e aprovação.
+Os Blocos 4A e 4B foram auditados (seção 6.7) e corrigidos (seção 6.8).
 
 ## 7. Validação técnica
 
@@ -268,4 +271,11 @@ Confirmado: A1 (desfazer remoção apaga a aula após pausa ou mudança de progr
 
 Aguardam decisão: exceção x mudança de recorrência; aula ou reposição em pausa; mover agendada para o passado; avaliação pendente após falta. A "Home vazia em Tóquio" só se reproduz com o relógio simulado do Playwright; não usar `page.clock` nas conferências.
 
-**Próximo passo:** aguardar a responsável; recomendado corrigir A1 e A2 antes do 4C. Não iniciar o 4C sem pedido.
+Os achados e as decisões acima foram tratados na seção 6.8.
+
+## 6.8. Correções finais da auditoria 4A/4B (27/12/2026)
+A1, A2, A3 e B2 corrigidos; B1 resolvido por decisão (valor original mantido); pausas e passado decididos (regras na seção 4, que substituem o que as seções anteriores dizem, inclusive "aluno pausado pode receber reposição"). `npm test` 848/848 (46 arquivos) em São Paulo, Tóquio e Los Angeles; lint, typecheck e build sem erros; Chromium 1440 e 375 px (pausa bloqueada e com a opção; mover para o passado). Testes: `src/integration/correcoes4ab.test.ts`.
+
+**Limitações:** a opção de retirar aulas regulares no painel de pausa é um acréscimo ao enunciado, sujeito à confirmação da responsável (sem ela, pausar exigiria cancelar até 90 dias de aulas, que não voltariam na reativação); a verificação além de 90 dias ainda pode acusar, pela comparação de programações, uma ocorrência que foi movida; aulas avulsas não existem no domínio; dados em memória.
+
+**Próximo passo:** revisão e integração manual pela responsável. Não iniciar o 4C sem pedido.
