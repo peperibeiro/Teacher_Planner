@@ -1,6 +1,6 @@
 # CONTEXTO DO PROJETO — TEACHER PLANNER
 
-Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026. Versão documental: o commit seguinte a `251659f` (confira com `git rev-parse HEAD`); último código alterado em `2779b57`.
+Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026 na branch `etapa-04-05-4e`, criada de `c5e8b1b` (confira o HEAD com `git rev-parse HEAD`).
 
 ## 1. Propósito
 Planner de uma única professora de inglês particular EAD (Livia).
@@ -8,11 +8,12 @@ Prioridade: **Aluno → Agenda → Planejamento → Aula → Avaliação → An�
 Não implementar multiusuário nem generalizar agora.
 
 ## 2. Estado atual
-- **IMPLEMENTADO:** etapas 0–4D (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento e restauração). Dados em memória com mocks: recarregar repõe tudo.
+- **IMPLEMENTADO:** etapas 0–4E (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento, ações em linhas, durações de 15 a 120 min e modo escuro). Dados em memória com mocks: recarregar repõe tudo (só o tema persiste).
 - **VALIDAÇÃO TÉCNICA:** `npm ci`, lint, typecheck, Vitest e build do 4D **aprovados, conforme confirmação da usuária**.
 - **PENDENTE:** validação manual do 4D (só conta com confirmação da usuária), revisão humana do 4C, QA com leitor de tela e celular real.
-- **PLANEJADO:** 4E → 5A → 5B → 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
-- **Próximo passo:** concluir o checklist manual do 4D; depois 4E, somente quando pedida.
+- **4E:** validada tecnicamente (979 testes, lint, typecheck, build; conferência em 1440 e 375 px no Chromium); revisão da responsável pendente.
+- **PLANEJADO:** 5A → 5B → 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
+- **Próximo passo:** revisão da 4E e checklist manual do 4D. Não iniciar a 5A sem pedido.
 - **Requisitos oficiais:** [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md).
 
 Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
@@ -24,8 +25,8 @@ Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
 4. O pedido da tarefa atual define o que fazer.
 
 - Confira `git status`, branch, `git log --oneline -10` e HEAD. Preserve alterações locais.
-- Branch de trabalho: `etapa-04-05-4d` (antes: `etapa-04-05-4c`, `etapa-04-05-desenvolvimento`). `main` em `4175ec8` (`v0.3.0-alpha.1`), com as etapas 0–3.
-- Consulta de 28/12: o GitHub tinha `main` em `4175ec8` e **não** tinha as branches da Etapa 4. Verificar de novo.
+- Branch de trabalho: `etapa-04-05-4e` (antes: `etapa-04-05-4d`). `main` em `c5e8b1b`, com as etapas 0–4D.
+- A branch da 4E não foi publicada; verificar o remoto antes de usar.
 - Sem push, merge, force push ou release sem autorização.
 - Git: [histórico completo](docs/HISTORICO.md), com commits, resultados e limitações de cada entrega.
 
@@ -45,7 +46,8 @@ Modelos: `docs/DATA_MODEL.md`. Arquitetura: `docs/TECHNICAL_ARCHITECTURE.md`.
 ## 5. Regras de negócio que não podem ser quebradas
 
 ### Aulas e horários
-- **Vigente:** duração em múltiplos de 30 min, de 30 a 480; o início aceita qualquer minuto. **Planejado (4E):** 15 a 120 min, de 15 em 15; não aplicar antes da 4E.
+- Duração de 15, 30, 45, 60, 75, 90, 105 ou 120 min (`DURATIONS` em `domain/schedule.ts`); o início aceita qualquer minuto. Durações históricas são preservadas: podem ser mantidas na própria recorrência ou aula, mas não usadas em horário, aula avulsa ou reposição novos.
+- Tema claro/escuro: `app/theme.ts`, `stores/theme.ts`, `styles/theme-dark.css`.
 - Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam outros horários ou alunos; as recorrentes e as reposições **protegem o próprio aluno naquela data e hora de início** (a recorrência não recria). **Avulsa** cancelada ou removida não protege nem bloqueia.
 - Reposição do próprio aluno no mesmo início: a aula regular não é criada e a prévia avisa. Sobreposição parcial bloqueia.
 - A janela cria o que não conflita e informa o resto; conflitos entre programações além de 90 dias também são verificados. Edição que não muda a programação não fica presa a conflito antigo.

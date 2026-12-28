@@ -21,7 +21,7 @@ Não generalizar o produto nem implementar multiusuário agora. A arquitetura de
 | PLANEJADO | Próximas etapas, sem código |
 | FUTURO | Expansão posterior, fora do escopo atual |
 
-## Estado atual (etapas 0–4D)
+## Estado atual (etapas 0–4E)
 | Etapa | Entrega | Implementado | Validação |
 |---|---|---|---|
 | 0 | Documentação | sim | concluída |
@@ -32,17 +32,18 @@ Não generalizar o produto nem implementar multiusuário agora. A arquitetura de
 | 4B | Reposição e aula perdida | sim | auditada junto da 4A |
 | 4C | Aulas avulsas e duplo clique (4C.1, 4C.2) | sim | **PENDENTE:** revisão humana; sem conferência visual registrada na 4C.2 |
 | 4D | Arquivar e restaurar alunos (4D.1) | sim | `npm ci`, lint, typecheck, Vitest e build **aprovados (confirmado pela usuária)**; **validação manual PENDENTE** (iniciada, sem confirmação de todos os cenários) |
+| 4E | Ações em linhas, 15 a 120 min, modo escuro | sim | testes, lint, typecheck, build e conferência em 1440/375 px; revisão da responsável **pendente** |
 
 A aprovação técnica do 4D foi informada pela usuária; a atualização documental não executou testes. Os demais resultados são os registrados em [HISTORICO.md](HISTORICO.md). Cenários do checklist manual: Documento-Mestre, seção 3.5.
 
 **Só marcar a validação manual do 4D como concluída após confirmação da usuária.**
 
-Ainda não existem: persistência, login, avaliações, análise, menu Aulas, tarefas personalizadas, temporizador, financeiro (a tela é provisória), configurações (tela provisória), DOCX, PWA e modo escuro.
+Ainda não existem: persistência, login, avaliações, análise, menu Aulas, tarefas personalizadas, temporizador, financeiro (a tela é provisória), configurações (tela provisória), DOCX e PWA.
 
 ## Roadmap oficial (PLANEJADO)
 Uma etapa por vez, só quando pedida.
 
-### 4E: refinamento visual e duração
+### 4E: refinamento visual e duração (IMPLEMENTADA; revisão da responsável pendente)
 - Ações dos detalhes da aula em linhas compactas: fundo discreto, borda suave, cantos arredondados, ícone à esquerda, texto alinhado no centro, seta quando abrir outra tela, ação destrutiva diferenciada, com foco e responsividade. Referências: [tela atual](assets/ref-detalhes-aula.png) e [estilo pretendido](assets/ref-botoes-configuracoes.png).
 - Duração de 15 a 120 min, de 15 em 15, em novos agendamentos, recorrências, avulsas, reposições e edições. **Registros antigos são preservados**, sem invalidação retroativa.
 - Botão de modo claro/escuro cobrindo toda a interface.

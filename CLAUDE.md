@@ -22,7 +22,7 @@ Antes de qualquer etapa, ler `CONTEXTO_PARA_IA.md`, `docs/VISAO_E_ROADMAP.md` e 
 - Chave secreta nunca no frontend; RLS em toda tabela; migrations versionadas, sem editar as já aplicadas.
 
 ## Regras que não podem quebrar
-Duração vigente: 30 a 480 min, de 30 em 30 (15 a 120, de 15 em 15, só a partir da 4E); cancelada permanece no histórico; reposição não cobra de novo; tarefas não duplicam; preço da aula fica congelado (`Lesson.priceCents`; cálculos nunca usam o valor atual do aluno); aula recorrente ou reposição cancelada protege aluno + data + início contra recriação; aula avulsa cancelada ou removida não reserva horário; previsão não é dinheiro recebido; gráficos só com avaliações registradas; modelo DOCX original intocado.
+Duração: 15, 30, 45, 60, 75, 90, 105 ou 120 min; registros históricos com outras durações são preservados; cancelada permanece no histórico; reposição não cobra de novo; tarefas não duplicam; preço da aula fica congelado (`Lesson.priceCents`; cálculos nunca usam o valor atual do aluno); aula recorrente ou reposição cancelada protege aluno + data + início contra recriação; aula avulsa cancelada ou removida não reserva horário; previsão não é dinheiro recebido; gráficos só com avaliações registradas; modelo DOCX original intocado.
 
 ## Ao terminar
 1. Rodar typecheck, testes e build; relatar o resultado real, inclusive falhas.

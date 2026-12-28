@@ -127,3 +127,6 @@
 | 2026-12-28 | `docs/Teacher_Planner_Documento_Mestre.md` é a referência oficial permanente dos requisitos; decisões posteriores datadas neste arquivo prevalecem | Pedido da responsável |
 | 2026-12-28 | `npm ci`, lint, typecheck, Vitest e build do 4D aprovados; validação manual do 4D e revisão do 4C continuam pendentes | Confirmação da usuária |
 | 2026-12-28 | Etapa 8 = PWA e notificações avançadas; Etapa 9 = QA e lançamento. Substitui a junção das duas na 8, registrada acima | Definido pela responsável |
+| 2026-12-28 | Durações novas: 15 a 120 min, de 15 em 15. Históricas preservadas e mantidas ao editar outros campos | 4E. Substitui 30–480 |
+| 2026-12-28 | Reposição de aula com duração histórica é agendamento novo: a professora escolhe uma duração da lista | Aplicação da regra acima a reposições; a confirmar pela responsável |
+| 2026-12-28 | Tema claro é o padrão; a escolha do botão fica no navegador; o sistema operacional não é seguido automaticamente | Preserva a identidade aprovada |
