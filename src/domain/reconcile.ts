@@ -21,16 +21,18 @@ export interface ReconcilePlan {
 export const makeupOrigins = (lessons: readonly Lesson[]) => new Set(lessons.flatMap((l) => (l.makeupForId ? [l.makeupForId] : [])))
 
 /**
- * Instantes que a aula ocupa para a recorrência do próprio aluno: o atual e, numa ocorrência recorrente alterada,
- * também o de origem (senão ela renasceria no horário antigo quando a regra ou a duração mudasse).
+ * Instantes em que a recorrência do próprio aluno deixa de criar a ocorrência sem avisar. Onde a aula não segura o
+ * instante, a ocorrência segue como candidata e a verificação de conflitos aponta a sobreposição, se a aula estiver ativa.
+ * - Avulsa: nunca. Ativa, gera conflito; cancelada ou removida, não bloqueia.
+ * - Recorrente deslocada e ativa: só a origem (é a própria ocorrência, movida).
+ * - Demais (inclusive recorrente cancelada ou removida): o instante atual e, se alterada, o de origem.
  */
-export const heldInstants = (l: Lesson): number[] => (l.ruleId !== undefined && l.origin ? [l.start.getTime(), l.origin.start.getTime()] : [l.start.getTime()])
-
-/**
- * A aula impede a recorrência de criar outra no mesmo instante, em silêncio. A avulsa ativa não: ali a ocorrência
- * regular segue como candidata, para a verificação de conflitos apontar a sobreposição (4C.1).
- */
-export const silentlyHolds = (l: Lesson): boolean => !isOneOff(l) || l.status === 'cancelled' || !!l.agendaRemoval
+export function heldInstants(l: Lesson): number[] {
+  if (isOneOff(l)) return []
+  if (l.ruleId === undefined || !l.origin) return [l.start.getTime()]
+  const current = l.start.getTime(), origin = l.origin.start.getTime()
+  return current !== origin && l.status !== 'cancelled' && !l.agendaRemoval ? [origin] : [current, origin]
+}
 
 /**
  * Só pode ser substituída uma aula futura, ainda agendada, gerada por recorrência, sem relatório e sem reposição.
@@ -64,7 +66,7 @@ export function planReconcile(input: { student: Student; lessons: readonly Lesso
   // canceladas: o cancelamento protege o aluno naquela data e hora de início.
   const removing = new Set(toRemove.map((l) => l.id))
   const staying = mine.filter((l) => !removing.has(l.id))
-  const occupied = new Set(staying.filter(silentlyHolds).flatMap(heldInstants))
+  const occupied = new Set(staying.flatMap(heldInstants))
   const makeups = new Set(staying.filter((l) => l.kind === 'makeup' && l.status !== 'cancelled' && !l.agendaRemoval).map((l) => l.start.getTime()))
   const missing = desired.filter((l) => !existingIds.has(l.id))
   const preserved = mine.filter((l) => !l.agendaRemoval && dayKey(l.start) >= from && l.start.getTime() > now.getTime() && !isEditableFuture(l, now, origins) && !desiredIds.has(l.id) && l.status !== 'completed')

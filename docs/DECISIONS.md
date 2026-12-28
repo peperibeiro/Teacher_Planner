@@ -111,3 +111,5 @@
 | 2026-12-27 | Aula avulsa mantém o valor do agendamento: o reajuste do aluno não a altera | O enunciado do 4C pede o valor congelado. Exceção à regra das aulas regulares futuras; para revisão |
 | 2026-12-27 | Aula avulsa é a aula `normal` sem `ruleId` e sem `makeupForId`; alterá-la não grava `origin` | Sem campo novo no modelo |
 | 2026-12-27 | Programação que sobrepõe uma avulsa ativa, inclusive no mesmo início, é bloqueada; a ocorrência regular não é mais omitida em silêncio | Pedido do 4C.1. Avulsa cancelada ou removida continua protegendo o instante, como as demais aulas |
+| 2026-12-27 | Avulsa cancelada ou removida não segura o horário contra a programação. Substitui a parte final da decisão do 4C.1; a proteção de aluno + data + início continua para aulas recorrentes e reposições | Pedido do 4C.2 |
+| 2026-12-27 | Ocorrência deslocada e ativa não omite em silêncio a aula regular no novo horário (há conflito); a origem continua sem ser recriada (D1 mantida) | Pedido do 4C.2 |

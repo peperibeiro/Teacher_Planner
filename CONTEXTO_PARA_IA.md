@@ -9,7 +9,7 @@ Este arquivo permite que uma IA sem acesso a conversas anteriores continue o pro
 - Repositório: https://github.com/peperibeiro/Teacher_Planner
 - Branch de trabalho: `etapa-04-05-4c` (criada de `86b2dc8`; anterior: `etapa-04-05-desenvolvimento`) (a Etapa 3 foi mesclada em `main`, `4175ec8`, `v0.3.0-alpha.1`)
 - Branch principal: `main`
-- Último estado: **4C implementado e corrigido (4C.1, seção 6.10)** sobre `2e06bb3`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
+- Último estado: **4C implementado e corrigido (4C.1, seção 6.10)**; **4C.2 (seção 6.11)** sobre `2f8bb6c`, aguardando revisão. Nada publicado por esta entrega; o GitHub não foi consultado.
 - Idioma da interface: português brasileiro.
 - Fuso fixo: `America/Sao_Paulo`.
 - Orçamento: US$ 0/mês; não adicionar serviços, APIs ou dependências pagas sem aprovação.
@@ -46,7 +46,7 @@ Antes de modificar:
 
 ### Aulas e horários
 - Duração em múltiplos de 30 minutos, mínimo 30 e máximo 480; não existe aula de 45 minutos.
-- Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam outros horários ou alunos, mas **protegem o próprio aluno naquela data e hora de início** (a recorrência não recria).
+- Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam outros horários ou alunos, mas **protegem o próprio aluno naquela data e hora de início** (a recorrência não recria). Exceção (4C.2): **avulsa** cancelada ou removida não protege nem bloqueia.
 - Reposição do próprio aluno no mesmo início: a aula regular não é criada e a prévia avisa. Sobreposição parcial bloqueia.
 - A janela cria o que não conflita e informa o resto; conflitos entre programações além de 90 dias também são verificados. Edição que não muda a programação não fica presa a conflito antigo.
 - Cada operação usa a hora atual (`nowSP()`), nunca a do carregamento.
@@ -294,4 +294,12 @@ A1, A2, A3 e B2 corrigidos; B1 resolvido por decisão (valor original mantido); 
 - **Programação x avulsa:** `silentlyHolds` (`domain/reconcile.ts`) faz a avulsa ativa não ocupar o instante em silêncio, na janela e em `knownFarConflicts`; a ocorrência regular chega a `detectConflicts` e bloqueia a mudança. `describeConflict` devolve `oneOffDate`, exibido na prévia da edição e na reativação. Avulsa cancelada ou removida segue protegendo o instante. `knownFarConflicts` passou a olhar também o último dia da janela (virada da meia-noite).
 - **Limitação:** aulas regulares alteradas individualmente mantêm a regra anterior (no mesmo instante, a nova ocorrência é omitida sem aviso).
 - **Validação:** testes de `integration`, `domain`, `calendar`, `students` e `stores` (749, em São Paulo), lint, typecheck e build sem erros; Chromium 1440 e 375 px. Testes novos: `src/integration/correcoes4c.test.ts`. A suíte completa não foi repetida.
+
+## 6.11. Correções 4C.2 (27/12/2026)
+Substitui o que a 6.10 diz sobre `silentlyHolds`, avulsa cancelada ou removida e a limitação das aulas alteradas.
+- `heldInstants` (`domain/reconcile.ts`) é o único ponto: avulsa não segura instante; recorrente deslocada e ativa segura só a origem; as demais como antes. Vale para a janela, a checagem além de 90 dias e `pendingOccurrences`.
+- Sobreposição chega a `detectConflicts` e bloqueia; `describeConflict` devolve `exception {kind: 'avulsa' | 'alterada', date}`, exibido na edição e na reativação.
+- D1 mantida: sem sobreposição, a ocorrência da mesma semana é criada. Janela de 90 dias inalterada.
+- **Atenção:** a frase do `CLAUDE.md` "cancelada protege aluno + data + início" não vale para avulsas (decisão em `docs/DECISIONS.md`).
+- **Validação:** testes de `integration`, `domain`, `calendar`, `students`, `tasks` e `stores` (786, em São Paulo), lint, typecheck e build sem erros. Sem conferência visual nesta correção; a suíte completa não foi repetida.
 

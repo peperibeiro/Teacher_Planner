@@ -81,7 +81,7 @@ function confirm() {
           <ul class="rows">
             <li v-for="(c, i) in d.conflicts.value" :key="i">
               <strong>{{ c.date }}</strong>: {{ c.candidate.name }} ({{ c.candidate.range }}, {{ c.candidate.minutes }} min) conflita com
-              <template v-if="c.oneOffDate">a aula avulsa de {{ c.other.name }} em {{ c.oneOffDate }}</template><template v-else>{{ c.other.name }}</template> ({{ c.other.range }}, {{ c.other.minutes }} min)
+              <template v-if="c.exception">a aula {{ c.exception.kind }} de {{ c.other.name }} em {{ c.exception.date }}</template><template v-else>{{ c.other.name }}</template> ({{ c.other.range }}, {{ c.other.minutes }} min)
             </li>
             <li v-if="d.conflictTotal.value > d.conflicts.value.length" class="muted">e mais {{ d.conflictTotal.value - d.conflicts.value.length }}</li>
           </ul>

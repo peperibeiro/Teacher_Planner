@@ -55,15 +55,16 @@ export interface ConflictText {
   candidate: { name: string; range: string; minutes: number }
   other: { name: string; range: string; minutes: number }
   sameStudent: boolean
-  /** Data da outra aula, só quando ela é avulsa (pode diferir da data da candidata, pela meia-noite). */
-  oneOffDate?: string
+  /** Quando a outra aula é avulsa ou foi alterada individualmente: a data dela (pode diferir, pela meia-noite). */
+  exception?: { kind: 'avulsa' | 'alterada'; date: string }
 }
 
 /** Dados prontos para exibir: aluno, data, horário e duração de cada lado. */
 export function describeConflict(c: Conflict, nameOf: (studentId: string) => string): ConflictText {
   const side = (l: Lesson) => ({ name: nameOf(l.studentId), range: `${clock(l.start)}–${clock(lessonEnd(l))}`, minutes: l.durationMinutes })
   const day = (l: Lesson) => format(toSP(l.start), "EEE, d 'de' MMM", { locale: ptBR })
-  return { date: day(c.candidate), candidate: side(c.candidate), other: side(c.other), sameStudent: c.sameStudent, ...(isOneOff(c.other) && { oneOffDate: day(c.other) }) }
+  const kind = isOneOff(c.other) ? 'avulsa' : c.other.origin ? 'alterada' : undefined
+  return { date: day(c.candidate), candidate: side(c.candidate), other: side(c.other), sameStudent: c.sameStudent, ...(kind && { exception: { kind, date: day(c.other) } }) }
 }
 
 /**
