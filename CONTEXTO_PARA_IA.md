@@ -310,6 +310,7 @@ Substitui o que a 6.10 diz sobre `silentlyHolds`, avulsa cancelada ou removida e
 - **Antes de integrar:** `npm ci && npm run lint && npm run typecheck && npm test && npm run build` e conferir arquivar/restaurar em 1440 e 375 px.
 
 ## 6.13. 4D.1 (27/12/2026): restauração da agenda
+**Aprovado funcionalmente pela responsável** (aula já iniciada não volta; conflito bloqueia tudo). Falta a validação oficial antes da integração.
 - `agendaRemoval.byArchive` marca a remoção feita pelo arquivamento. `planRestoreStudent` desfaz, via `planAgendaRestore`, as marcadas de aluno antes ativo, ainda não iniciadas e da data de retorno em diante (mesmas aulas, ids e tarefas); a recorrência completa o que faltar. Anteriores e remoções manuais continuam removidas; conflito bloqueia tudo. Aluno antes pausado não recupera nada.
 - **Validação oficial não executada** (sem acesso ao registro npm): Vitest, ESLint, `vue-tsc`, build e conferência visual seguem pendentes. Auxiliar, não oficial: `tsc` estrito em `src/domain` e `bun test` com substitutos (22/22 do arquivamento; 734 passam e 90 falham no total, mesmo conjunto de falhas da base `5553b0d`). Os `.vue` não foram compilados.
 - **Antes de integrar:** `npm ci && npm run lint && npm run typecheck && npm test && npm run build`.
