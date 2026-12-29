@@ -1,6 +1,7 @@
 import { NOW } from '@/test/helpers'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { lessonsOnDay } from '@/domain/calendar'
 import { spDate } from '@/domain/time'
 import { useAgendaStore } from './agenda'
@@ -100,5 +101,35 @@ describe('store da agenda', () => {
     expect(lessonsOnDay(agenda.visibleLessons, someDay).every((l) => l.studentId === 'maria')).toBe(true)
     agenda.setFilter(null)
     expect(agenda.visibleLessons.length).toBe(all)
+  })
+})
+
+describe('tarefas 5D na store', () => {
+  it('gera preparações sem duplicar, respeita a antecedência e mantém tarefas manuais independentes', async () => {
+    const data = useDataStore()
+    await data.load()
+    const preps = () => data.tasks.filter((t) => t.type === 'prepare_plan' && t.status === 'pending')
+    data.setPrepLeadDays(30)
+    await nextTick()
+    const many = preps().length
+    data.syncPreparation()
+    expect(preps()).toHaveLength(many)
+    expect(new Set(preps().map((t) => t.lessonId)).size).toBe(many)
+    data.setPrepLeadDays(0)
+    await nextTick()
+    expect(preps().length).toBeLessThan(many)
+    data.setPrepLeadDays(30)
+    await nextTick()
+    expect(preps()).toHaveLength(many)
+    expect(data.setPrepLeadDays(-1)).toBe(false)
+
+    const made = data.saveManualTask({ title: 'Livre', description: '', date: '2027-03-01', deadline: '', category: '', studentId: '', lessonId: '' })
+    if (!made.ok) throw new Error('recusada')
+    expect(data.tasksById[made.task.id]).toBeDefined()
+    data.complete(made.task.id)
+    data.reopenTask(made.task.id)
+    expect(data.tasksById[made.task.id]!.status).toBe('pending')
+    data.deleteTask(made.task.id)
+    expect(data.tasksById[made.task.id]).toBeUndefined()
   })
 })

@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 // Remover da agenda e desfazer (Tarefa 4A.4): store, recorrência, tarefas, aviso temporário e interface (sem DOM).
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -245,6 +246,8 @@ describe('tarefas e notificações', () => {
     const data = await setup()
     const id = mondayId()
     const other = mariaOn('2027-01-04')[0]!.id
+    data.setPrepLeadDays(60) // as aulas do cenário estão a mais de 3 dias
+    await nextTick()
     data.allTasks = [...data.allTasks.filter((t) => t.lessonId !== id), task('t-prep', 'prepare_plan', id), task('t-rev', 'review_lesson', id), task('t-feita', 'review_lesson', id, 'done'), task('t-antiga', 'prepare_plan', id, 'cancelled'), task('t-outra', 'prepare_plan', other)]
     data.allNotifications = [...data.allNotifications, ...['t-prep', 't-rev', 't-outra'].map((t) => ({ id: `n:${t}`, taskId: t, createdAt: NOW, read: false }))]
     return { data, id }

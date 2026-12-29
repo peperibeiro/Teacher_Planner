@@ -1,4 +1,4 @@
-import { addMinutes, format, subDays } from 'date-fns'
+import { addMinutes, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { lessonEnd } from './calendar'
 import { toSP } from './time'
@@ -9,6 +9,7 @@ export const taskTitles: Record<TaskType, string> = {
   review_lesson: 'Avaliar aula',
   resolve_cancellation: 'Resolver cancelamento',
   absence_alert: 'Verificar faltas',
+  manual: 'Tarefa',
 }
 
 /**
@@ -45,7 +46,7 @@ export function completeTask(tasks: Task[], id: string, at: Date): Task[] {
   return tasks.map((t) => (t.id === id && t.status === 'pending' && canCompleteManually(t) ? { ...t, status: 'done', completedAt: at } : t))
 }
 
-type DatedTaskType = Exclude<TaskType, 'resolve_cancellation'>
+type DatedTaskType = Exclude<TaskType, 'resolve_cancellation' | 'manual'>
 
 /** Texto das tarefas que citam a data da aula. */
 export function lessonTaskDescription(type: DatedTaskType, studentName: string, start: Date): string {
@@ -55,9 +56,9 @@ export function lessonTaskDescription(type: DatedTaskType, studentName: string, 
   return `${studentName} faltou em ${when}. Verifique se a falta precisa ser comunicada à plataforma externa.`
 }
 
-/** Prazos que dependem da data da aula (especificação 3.5): plano = início − 3 dias; avaliação = fim + 30 min. */
+/** Prazos que dependem da data da aula (especificação 3.5): plano = horário da aula; avaliação = fim + 30 min. */
 export function lessonTaskDueAt(type: TaskType, lesson: Pick<Lesson, 'start' | 'durationMinutes'>): Date | undefined {
-  if (type === 'prepare_plan') return subDays(toSP(lesson.start), 3)
+  if (type === 'prepare_plan') return toSP(lesson.start)
   if (type === 'review_lesson') return addMinutes(lessonEnd(lesson), 30)
   return undefined
 }

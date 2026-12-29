@@ -1,5 +1,8 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { readLeadDays, saveLeadDays } from '@/app/prepSettings'
+import { planManualTask, reopenManual, type ManualDraft, type ManualResult } from '@/domain/manualTasks'
+import { isPrepAvailable, isValidLeadDays, syncPrepTasks } from '@/domain/prepTasks'
 import { planArchive, type ArchiveResult } from '@/domain/archive'
 import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type RemovalBlock, type RemovalResult, type RestoreResult } from '@/domain/agendaRemoval'
 import { evaluationOf, planEvaluation, settleReviewTask, type EvaluationDraft, type EvaluationResult } from '@/domain/evaluation'
@@ -52,8 +55,14 @@ export const useDataStore = defineStore('data', () => {
   // Editar a programação ou pausar remove aulas futuras. Uma tarefa PENDENTE de aula que não existe mais fica oculta,
   // junto com a notificação dela. Nada é apagado: se a mesma aula voltar (pausa cancelada), a tarefa reaparece.
   // Tarefas concluídas ou canceladas continuam como histórico. A regra definitiva é da Etapa 4.
-  const lessonIds = computed(() => new Set(lessons.value.map((l) => l.id)))
-  const tasks = computed(() => allTasks.value.filter((t) => t.status !== 'pending' || !t.lessonId || lessonIds.value.has(t.lessonId)))
+  // Tarefa manual é independente da agenda. A preparação só aparece a partir da antecedência configurada.
+  const prepLeadDays = ref(readLeadDays())
+  const lessonsById = computed(() => new Map(lessons.value.map((l) => [l.id, l])))
+  const tasks = computed(() => allTasks.value.filter((t) => {
+    if (t.status !== 'pending' || t.type === 'manual' || !t.lessonId) return true
+    const lesson = lessonsById.value.get(t.lessonId)
+    return !!lesson && (t.type !== 'prepare_plan' || isPrepAvailable(lesson.start, prepLeadDays.value, now.value))
+  }))
   const notifications = computed(() => {
     // Tarefa cancelada não avisa mais; a notificação continua guardada.
     const visible = new Set(tasks.value.filter((t) => t.status !== 'cancelled').map((t) => t.id))
@@ -339,6 +348,7 @@ export const useDataStore = defineStore('data', () => {
       allTasks.value = data.tasks
       allNotifications.value = data.notifications
       extendHorizon()
+      syncPreparation()
       status.value = 'ready'
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Erro desconhecido'
@@ -346,15 +356,48 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  /** Gera ou alinha as preparações de aula. Idempotente; não há execução em segundo plano. */
+  function syncPreparation() {
+    const at = nowSP()
+    const result = syncPrepTasks({
+      tasks: allTasks.value, lessons: lessons.value, plans: lessonPlans.value, leadDays: prepLeadDays.value, now: at,
+      studentName: (id) => studentsById.value[id]?.name ?? 'aluno',
+    })
+    if (result.tasks !== allTasks.value) allTasks.value = result.tasks
+    for (const id of result.openedIds) notifyAgain(id, at)
+  }
+  // Roda depois que a operação termina de gravar aulas e tarefas (fila do Vue), e na virada do dia.
+  watch([allLessons, lessonPlans, prepLeadDays, () => dayKey(now.value)], () => { if (status.value === 'ready') syncPreparation() })
+  function setPrepLeadDays(days: number): boolean {
+    if (!isValidLeadDays(days)) return false
+    prepLeadDays.value = days
+    saveLeadDays(days)
+    return true
+  }
+
+  /** Cria ou edita (`editingId`) uma tarefa manual. Recusado, nada muda. */
+  function saveManualTask(draft: ManualDraft, editingId?: string): ManualResult {
+    refreshNow()
+    const result = planManualTask({ tasks: allTasks.value, students: students.value, lessons: allLessons.value }, draft, nowSP(), { id: editingId, newId: `manual:${crypto.randomUUID()}` })
+    if (result.ok) allTasks.value = result.tasks
+    return result
+  }
+  const reopenTask = (id: string) => { allTasks.value = reopenManual(allTasks.value, id) }
+  /** Só tarefa manual pode ser excluída. */
+  function deleteTask(id: string) {
+    if (!allTasks.value.some((t) => t.id === id && t.type === 'manual')) return
+    allTasks.value = allTasks.value.filter((t) => t.id !== id)
+  }
+
   /** Simulação da Etapa 2, exceto "Resolver cancelamento". As demais regras reais chegam nas Etapas 4 e 5. */
   function complete(taskId: string) {
     const task = tasksById.value[taskId]
     if (task && !canCompleteManually(task)) return
-    allTasks.value = completeTask(allTasks.value, taskId, now.value)
+    allTasks.value = completeTask(allTasks.value, taskId, nowSP())
     allNotifications.value = allNotifications.value.map((n) => (n.taskId === taskId ? { ...n, read: true } : n))
   }
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, evaluations, lessonPlans, saveLessonPlan, developmentLevels, saveLevel, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, saveEvaluation, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { prepLeadDays, setPrepLeadDays, syncPreparation, saveManualTask, reopenTask, deleteTask, status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, evaluations, lessonPlans, saveLessonPlan, developmentLevels, saveLevel, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, saveEvaluation, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

@@ -1,18 +1,13 @@
-# Teacher Planner — contexto curto (5C.1)
+# Teacher Planner — contexto curto (5D)
 
 Planner de uma professora de inglês (Livia). Vue 3, TypeScript, Pinia, Vitest. Dados em memória.
-Branch `etapa-05-5c1`, a partir de `db10b16` (5C). `main` não foi alterada; nada publicado.
-Regras de negócio e estado completo: [docs/CONTEXTO_COMPLETO.md](docs/CONTEXTO_COMPLETO.md).
+Branch `etapa-05-5d`, a partir de `a501e0a` (5C.1). `main` não foi alterada; nada publicado.
+Regras: [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) 3.5. Estado anterior: [docs/CONTEXTO_COMPLETO.md](docs/CONTEXTO_COMPLETO.md) (não inclui a 5D).
 
-## Alterações da 5C.1
-- Faltas do aluno e ausências da professora saíram do quadro para "Ocorrências não ministradas" (filtro e contagem).
-- "Histórico de planejamentos": planos de aulas retiradas por pausa, programação/cadastro, arquivamento ou remoção manual, com data original e motivo. Só consulta.
-- Versões anteriores de cada plano, com data e hora; salvar sem mudar não cria versão. Sem restauração.
-- Código: `src/domain/lessonPlan.ts` (`syncRetirement`, `notTaughtLessons`), `src/stores/data.ts`, `src/features/lessons/`.
+## 5D
+- Tarefas manuais: CRUD, concluir/reabrir, filtros, ordenação (`domain/manualTasks.ts`, `domain/taskFilters.ts`).
+- Preparação automática: `domain/prepTasks.ts`, sincronizada ao carregar, ao abrir Tarefas, quando aulas/planos/antecedência mudam e na virada do dia.
+- Antecedência em Configurações (`localStorage`). Tarefas manuais ficam só em memória, como os demais dados.
+- Preparação ainda aceita conclusão manual, como antes.
 
-## Resultados
-- Vitest: 1032 testes aprovados (57 arquivos). ESLint, typecheck e build sem erros.
-- Chromium: 1440 px (claro) e 375 px (escuro), sem erros nem rolagem horizontal da página.
-- Pendente: revisão da responsável, leitor de tela e celular real.
-
-Próxima etapa: 5D (só a pedido).
+Pendente: revisão visual (navegador/celular) e confirmação das decisões marcadas em `docs/DECISIONS.md`.

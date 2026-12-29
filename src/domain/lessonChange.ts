@@ -97,7 +97,7 @@ export function planLessonChange(
   const name = students.find((s) => s.id === target.studentId)?.name ?? 'aluno'
   // Só tarefas pendentes desta aula. Concluídas e canceladas são histórico; "Resolver cancelamento" não muda.
   const nextTasks = tasks.map((t): Task => {
-    if (t.lessonId !== id || t.status !== 'pending' || t.type === 'resolve_cancellation') return t
+    if (t.lessonId !== id || t.status !== 'pending' || t.type === 'resolve_cancellation' || t.type === 'manual') return t
     return { ...t, description: lessonTaskDescription(t.type, name, start), dueAt: lessonTaskDueAt(t.type, candidate) ?? t.dueAt }
   })
   return { ok: true, candidate, tasks: nextTasks, lessons: next.sort((a, b) => a.start.getTime() - b.start.getTime()) }

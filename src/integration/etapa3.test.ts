@@ -191,13 +191,13 @@ describe('tarefas acompanham as aulas', () => {
     // Reposições agendadas impedem a pausa: resolvidas antes, como a professora faria.
     data.allLessons = data.allLessons.map((l) => (l.studentId === task.studentId && l.kind === 'makeup' ? { ...l, status: 'cancelled' } : l))
     // Pausa de hoje: retira as aulas regulares futuras do aluno.
-    data.pauseStudent(task.studentId, '2026-12-21', { withdrawRegular: true })
+    data.pauseStudent(task.studentId!, '2026-12-21', { withdrawRegular: true })
     expect(data.tasksById[task.id]).toBeUndefined()
     expect(data.notifications.some((n) => n.taskId === task.id)).toBe(false)
     expect(data.summary.pendingTasks).toBeLessThan(before.pending)
     expectConsistent(data)
 
-    data.resumeStudent(task.studentId, '2026-12-21')
+    data.resumeStudent(task.studentId!, '2026-12-21')
     expect(data.tasks).toEqual(before.tasks)
     expect(data.notifications).toEqual(before.notifications)
     expect(data.summary.pendingTasks).toBe(before.pending)

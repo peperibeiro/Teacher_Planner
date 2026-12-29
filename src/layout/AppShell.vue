@@ -9,6 +9,7 @@ import HorizonWarning from '@/features/calendar/HorizonWarning.vue'
 import LessonDetailDrawer from '@/features/calendar/LessonDetailDrawer.vue'
 import LessonPlanDrawer from '@/features/lessons/LessonPlanDrawer.vue'
 import NotificationsPanel from '@/features/notifications/NotificationsPanel.vue'
+import ManualTaskDrawer from '@/features/tasks/ManualTaskDrawer.vue'
 import TaskDetailDrawer from '@/features/tasks/TaskDetailDrawer.vue'
 import { useDataStore } from '@/stores/data'
 import { useUiStore } from '@/stores/ui'
@@ -46,7 +47,8 @@ const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[o
     <BaseDrawer :open="ui.notificationsOpen" title="Notificações" @close="ui.notificationsOpen = false">
       <DataState :status="data.status" :error="data.error" @retry="data.load()"><NotificationsPanel /></DataState>
     </BaseDrawer>
-    <TaskDetailDrawer :task="openTask" :student="openTask ? data.studentsById[openTask.studentId] : undefined" :lesson="openTaskLesson" :now="data.now" @close="ui.openTaskId = null" @complete="data.complete" />
+    <TaskDetailDrawer :task="openTask" :student="openTask?.studentId ? data.studentsById[openTask.studentId] : undefined" :lesson="openTaskLesson" :now="data.now" @close="ui.openTaskId = null" @complete="data.complete" />
+    <ManualTaskDrawer />
     <LessonDetailDrawer :lesson="openLesson" :student="openLessonStudent" @close="ui.openLessonId = null" />
     <LessonPlanDrawer :lesson-id="ui.openPlanLessonId" @close="ui.openPlanLessonId = null" />
     <BaseDrawer :open="ui.moreOpen" title="Mais" @close="ui.moreOpen = false">

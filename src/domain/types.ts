@@ -176,14 +176,15 @@ export interface LevelRecord {
   revisions: LevelRevision[]
 }
 
-export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'
+export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert' | 'manual'
 /** Estado da tarefa. Urgência NÃO é estado: é calculada a partir do prazo (domain/tasks.ts). */
 export type TaskStatus = 'pending' | 'done' | 'cancelled'
 
 export interface Task {
   id: string
   type: TaskType
-  studentId: string
+  /** Ausente só em tarefa manual sem aluno. */
+  studentId?: string
   lessonId?: string
   title: string
   description: string
@@ -191,6 +192,10 @@ export interface Task {
   dueAt: Date
   status: TaskStatus
   completedAt?: Date
+  /** Só em tarefa manual (`domain/manualTasks.ts`). `dueAt` é o fim do dia do prazo, ou da data se não houver prazo. */
+  category?: string
+  date?: string
+  deadline?: string
 }
 
 /** Notificação ligada a uma tarefa; título e resumo vêm da própria tarefa. */

@@ -276,7 +276,7 @@ describe('tarefas, notificações e telas', () => {
     data.changeLesson(id, move)
     const [plan, ...rest] = data.allTasks
     expect(plan).toMatchObject({ id: `prepare_plan:${id}`, lessonId: id, status: 'pending', createdAt: NOW })
-    expect(plan!.dueAt.getTime()).toBe(spDate(2026, 11, 26, 16, 30).getTime())
+    expect(plan!.dueAt.getTime()).toBe(spDate(2026, 11, 29, 16, 30).getTime())
     expect(plan!.description).toContain('29 de dezembro às 16:30')
     rest.forEach((t, i) => expect(t).toBe(kept[i]))
     expect(data.allNotifications).toBe(notifications)

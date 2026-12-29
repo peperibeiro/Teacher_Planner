@@ -40,7 +40,7 @@ export function planAgendaRemoval(state: { lessons: readonly Lesson[]; tasks: re
   const error = removalBlock(state.lessons, id)
   if (error) return { ok: false, error }
   const target = state.lessons.find((l) => l.id === id)!
-  const cancelledTaskIds = state.tasks.filter((t) => t.lessonId === id && t.status === 'pending' && t.type !== 'resolve_cancellation').map((t) => t.id)
+  const cancelledTaskIds = state.tasks.filter((t) => t.lessonId === id && t.status === 'pending' && t.type !== 'resolve_cancellation' && t.type !== 'manual').map((t) => t.id)
   const lesson: Lesson = { ...target, agendaRemoval: { removedAt: now, previousStatus: target.status, taskIds: cancelledTaskIds } }
   const ids = new Set(cancelledTaskIds)
   return {

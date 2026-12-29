@@ -146,3 +146,5 @@
 | 2026-12-28 | 5C.1: faltas e ausências saem do quadro para "Ocorrências não ministradas"; substitui a decisão que as punha em "Aula cancelada" | Faltas não são cancelamentos |
 | 2026-12-28 | 5C.1: plano de aula que sai da agenda guarda um retrato dela (`retired`) e aparece no Histórico; a regeneração continua como antes | Não perder o plano sem mudar regras de agenda |
 | 2026-12-28 | 5C.1: versão nova só quando algum campo muda (espaços nas pontas não contam); sem restauração | Pedido da 5C.1 |
+| 2026-12-28 | 5D: preparação reutiliza a tarefa `prepare_plan:<aula>`; prazo passa a ser o horário da aula; antecedência padrão de 3 dias, guardada no navegador | Pedido da 5D |
+| 2026-12-28 | 5D: tarefas manuais usam a mesma entidade `Task` (`manual`); prazo não pode ser anterior à data; "próxima" = 7 dias; categoria em texto livre, padrão "Geral" | Detalhes não especificados; **a confirmar pela responsável** |

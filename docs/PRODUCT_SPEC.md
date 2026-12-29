@@ -101,14 +101,15 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 ### 3.5 Tarefas
 | Tipo | Prazo | Pode concluir quando |
 |---|---|---|
-| Preparar plano | início − 3 dias | o link for anexado ao planejamento (5C; retirar o link reabre) ou a professora marcar |
+| Preparar plano | horário da aula; aparece N dias corridos antes (padrão 3, configurável, inclusive 0) | o link for anexado ao planejamento (5C; retirar o link reabre) ou a professora marcar |
 | Avaliar aula | fim + 30 min | a avaliação da aula for salva (5A; não há conclusão manual) |
 | Resolver cancelamento | no momento do cancelamento [P] | houver reposição ou "perdida" |
 | Alerta de faltas | ao atingir o limite | marcar "comunicado" |
 
 - Conclusão é sempre um ato manual. [R]
 - Sem duplicação, mesmo ao regenerar a agenda.
-- Aula criada a menos de 3 dias: a tarefa nasce atrasada.
+- Aula criada dentro da antecedência: a preparação já aparece, com prazo no horário da aula. Uma por ocorrência (5D).
+- Tarefas manuais (5D): título e data obrigatórios; descrição, prazo, categoria, aluno e aula opcionais. Atrasada é calculada (fim do dia do prazo, ou da data); próxima = até 7 dias. Sem recorrência.
 - Cancelar a aula cancela as tarefas de plano e avaliação. Falta também cancela a avaliação. [P]
 - Aula futura removida por edição de horário ou pausa: a tarefa pendente dela fica oculta (não é apagada) e volta se a aula voltar. Comportamento provisório da Etapa 3. [P]
 
