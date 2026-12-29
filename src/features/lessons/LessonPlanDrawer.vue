@@ -13,6 +13,7 @@ import { durationLabel, kindLabel, statusInfo } from '@/features/calendar/labels
 import PreviousSuggestions from '@/features/evaluation/PreviousSuggestions.vue'
 import { useDataStore } from '@/stores/data'
 import { shortDateTime } from '@/utils/format'
+import PlanRevisions from './PlanRevisions.vue'
 import { useLessonPlanForm } from './useLessonPlanForm'
 
 const props = defineProps<{ lessonId: string | null }>()
@@ -71,6 +72,8 @@ function close() {
         <BaseButton type="submit">Salvar planejamento</BaseButton>
       </form>
       <p v-else class="muted small">Esta aula foi cancelada sem planejamento.</p>
+
+      <PlanRevisions v-if="c.plan.value" :key="c.plan.value.id" :revisions="c.plan.value.revisions" />
     </div>
   </BaseDrawer>
 </template>

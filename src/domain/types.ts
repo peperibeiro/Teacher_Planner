@@ -218,4 +218,32 @@ export interface LessonPlan {
   link?: string
   createdAt: Date
   updatedAt: Date
+  /** Versões anteriores, da mais antiga para a mais nova. Nunca apagadas. */
+  revisions: PlanRevision[]
+  /** Presente enquanto a aula está fora da agenda. A aula pode ter sido apagada, então os dados dela ficam aqui. */
+  retired?: PlanRetirement
+}
+
+/** Conteúdo completo de uma versão substituída. `savedAt` é quando essa versão foi salva. */
+export interface PlanRevision {
+  objective: string
+  content: string
+  activities: string
+  materials: string
+  notes: string
+  link?: string
+  savedAt: Date
+}
+
+/** Motivo da retirada: pausa, mudança no cadastro/programação, arquivamento ou remoção manual da agenda. */
+export type RetireReason = 'pause' | 'schedule' | 'archive' | 'agenda'
+
+export interface PlanRetirement {
+  at: Date
+  reason: RetireReason
+  kind: LessonKind
+  start: Date
+  /** Início antes de um reagendamento; igual a `start` se a aula nunca mudou. */
+  originalStart: Date
+  durationMinutes: number
 }

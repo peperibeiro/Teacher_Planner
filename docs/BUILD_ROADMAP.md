@@ -15,7 +15,7 @@ Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, ty
 | 4E | Detalhes da aula em linhas, 15–120 min, modo escuro | implementada e validada tecnicamente; revisão da responsável pendente | Novas durações sem quebrar o histórico; contraste AA nos dois temas | Mudar regras de negócio não pedidas |
 | 5A | Avaliações por aula e sugestões | implementada e validada tecnicamente; revisão da responsável pendente | Sugestões na próxima aula; sem avaliação não conta como nota | Gráficos |
 | 5B | Análise individual e gráficos | implementada e validada tecnicamente; revisão da responsável pendente | Só dados registrados | — |
-| 5C | Menu Aulas, planejamento, quadro de 5 colunas | concluída e validada tecnicamente (próxima: 5D); revisão da responsável pendente | Cinco colunas com transições automáticas; um plano por ocorrência | DOCX |
+| 5C | Menu Aulas, planejamento, quadro de 5 colunas (inclui a 5C.1: ocorrências não ministradas, histórico e versões) | concluída e validada tecnicamente (próxima: 5D); revisão da responsável pendente | Cinco colunas com transições automáticas; um plano por ocorrência | DOCX |
 | 5D | Tarefas personalizadas e lembretes | planejada | Sem duplicar tarefa | — |
 | 5E | Temporizador e avisos | planejada | Alertas únicos; não conclui a aula | — |
 | 5F | Financeiro | planejada | Três valores separados; reposição não cobra | Cobrança online |

@@ -5,7 +5,7 @@ import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type
 import { evaluationOf, planEvaluation, settleReviewTask, type EvaluationDraft, type EvaluationResult } from '@/domain/evaluation'
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
-import { planLessonPlan, type PlanDraft, type PlanResult } from '@/domain/lessonPlan'
+import { planLessonPlan, syncRetirement, type PlanDraft, type PlanResult } from '@/domain/lessonPlan'
 import { planLevel, type LevelInput, type LevelResult } from '@/domain/levels'
 import { planLost, planMakeup, type LostResult, type MakeupInput, type MakeupResult } from '@/domain/makeup'
 import { planOneOffLesson, type OneOffInput, type OneOffResult } from '@/domain/oneOffLesson'
@@ -20,7 +20,7 @@ import { activeIndexOf, applyStudentPlan, planPause, planRestoreStudent, planRes
 import type { StudentDraft } from '@/domain/studentValidation'
 import type { DateKey } from '@/domain/dateKey'
 import { nowSP } from '@/domain/time'
-import type { AppNotification, Lesson, LessonEvaluation, LessonPlan, LevelRecord, Student, Task } from '@/domain/types'
+import type { AppNotification, Lesson, LessonEvaluation, LessonPlan, LevelRecord, RetireReason, Student, Task } from '@/domain/types'
 import { loadAppData } from '@/services/demoService'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -82,10 +82,17 @@ export const useDataStore = defineStore('data', () => {
     if (status.value === 'ready' && dayKey(now.value) !== previous) extendHorizon()
   }
 
-  function commit(plan: StudentPlan) {
+  /** Chamar depois de toda mudança que pode retirar ou devolver aulas: o planejamento vai para o histórico ou volta. */
+  function syncPlans(before: readonly Lesson[], reason: RetireReason) {
+    lessonPlans.value = syncRetirement(lessonPlans.value, before, allLessons.value, reason, nowSP())
+  }
+
+  function commit(plan: StudentPlan, reason: RetireReason = 'schedule') {
+    const before = allLessons.value
     const next = applyStudentPlan(students.value, allLessons.value, plan)
     students.value = next.students // substituição imutável (shallowRef)
     allLessons.value = next.lessons
+    syncPlans(before, reason)
     extendHorizon() // um horário liberado pode permitir criar o que estava em conflito
   }
   type SaveOptions = { id?: string; apply?: ScheduleApply; priceFrom?: DateKey }
@@ -103,7 +110,7 @@ export const useDataStore = defineStore('data', () => {
   function pauseStudent(id: string, from: DateKey, opts?: PauseOptions): StudentPlan {
     refreshNow()
     const plan = planPause(planContext(), id, from, opts)
-    if (plan.ok) commit(plan) // aluno já pausado: nada muda
+    if (plan.ok) commit(plan, 'pause') // aluno já pausado: nada muda
     return plan
   }
   function resumeStudent(id: string, back: DateKey): StudentPlan {
@@ -125,7 +132,9 @@ export const useDataStore = defineStore('data', () => {
     const result = planArchive(archiveState(), id, opts, nowSP())
     if (!result.ok) return result
     students.value = result.students
+    const before = allLessons.value
     allLessons.value = result.lessons
+    syncPlans(before, 'archive')
     allTasks.value = result.tasks
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
     return result
@@ -282,7 +291,9 @@ export const useDataStore = defineStore('data', () => {
     refreshNow()
     const result = planAgendaRemoval({ lessons: allLessons.value, tasks: allTasks.value }, id, nowSP())
     if (!result.ok) return result
+    const before = allLessons.value
     allLessons.value = result.lessons
+    syncPlans(before, 'agenda')
     allTasks.value = result.tasks
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
     return result
@@ -292,7 +303,9 @@ export const useDataStore = defineStore('data', () => {
     refreshNow()
     const result = planAgendaRestore(changeState(), id, nowSP())
     if (!result.ok) return result
+    const before = allLessons.value
     allLessons.value = result.lessons
+    syncPlans(before, 'agenda')
     allTasks.value = result.tasks
     extendHorizon()
     return result
@@ -303,7 +316,11 @@ export const useDataStore = defineStore('data', () => {
   /** Completa a janela de 90 dias de todos os alunos. Idempotente: sem novidade, não altera as aulas. */
   function extendHorizon() {
     const result = planHorizon(students.value, allLessons.value, nowSP())
-    if (result.lessons !== allLessons.value) allLessons.value = [...result.lessons]
+    if (result.lessons !== allLessons.value) {
+      const before = allLessons.value
+      allLessons.value = [...result.lessons]
+      syncPlans(before, 'schedule') // só devolve: a janela nunca retira aulas
+    }
     horizonConflicts.value = result.conflicts
   }
 

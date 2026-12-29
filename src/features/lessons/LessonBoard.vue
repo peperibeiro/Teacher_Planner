@@ -12,7 +12,7 @@ const columns: Record<BoardColumn, { label: string; tone: string; empty: string 
   pending: { label: 'Planejamento pendente', tone: 'var(--rose)', empty: 'Nenhuma aula esperando preparo.' },
   planned: { label: 'Planejamento concluído', tone: 'var(--mint)', empty: 'Anexe o link a um planejamento para vê-lo aqui.' },
   completed: { label: 'Aula concluída', tone: 'var(--sky)', empty: 'Nenhuma aula concluída.' },
-  cancelled: { label: 'Aula cancelada', tone: 'var(--surface-muted)', empty: 'Nenhuma aula cancelada ou com falta.' },
+  cancelled: { label: 'Aula cancelada', tone: 'var(--surface-muted)', empty: 'Nenhuma aula cancelada.' },
   rescheduled: { label: 'Aula reagendada', tone: 'var(--lavender)', empty: 'Nenhuma aula reagendada.' },
 }
 </script>

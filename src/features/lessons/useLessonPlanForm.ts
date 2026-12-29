@@ -37,7 +37,7 @@ export function useLessonPlanForm(lessonId: () => string | null) {
     feedback.value = ''
     if (!result.ok) { error.value = result.error; return }
     reset()
-    feedback.value = result.plan.link ? 'Planejamento concluído.' : 'Rascunho salvo. Anexe um link para concluir.'
+    feedback.value = !result.changed ? 'Nenhuma alteração para salvar.' : result.plan.link ? 'Planejamento concluído.' : 'Rascunho salvo. Anexe um link para concluir.'
   }
 
   return { plan, form, error, message, feedback, dirty, reset, submit }

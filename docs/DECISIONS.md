@@ -143,3 +143,6 @@
 | 2026-12-28 | 5C: faltas ficam na coluna "Aula cancelada", identificadas e contadas à parte | São só cinco colunas; **a confirmar pela responsável** |
 | 2026-12-28 | 5C: anexar o link conclui "Preparar plano"; retirar reabre. Os exemplos passam a nascer com essa tarefa pendente | PRODUCT_SPEC seção 6; não há planos de exemplo |
 | 2026-12-28 | 5C: plano não protege a aula da regeneração por mudança de programação, pausa ou arquivamento; o plano fica guardado, sem cartão | Não alterar regras aprovadas; **a confirmar pela responsável** |
+| 2026-12-28 | 5C.1: faltas e ausências saem do quadro para "Ocorrências não ministradas"; substitui a decisão que as punha em "Aula cancelada" | Faltas não são cancelamentos |
+| 2026-12-28 | 5C.1: plano de aula que sai da agenda guarda um retrato dela (`retired`) e aparece no Histórico; a regeneração continua como antes | Não perder o plano sem mudar regras de agenda |
+| 2026-12-28 | 5C.1: versão nova só quando algum campo muda (espaços nas pontas não contam); sem restauração | Pedido da 5C.1 |

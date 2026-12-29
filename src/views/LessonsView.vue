@@ -9,6 +9,8 @@ import { buildBoard, lessonIndicators, planOf, UPCOMING_DAYS, upcomingLessons } 
 import StudentFilter from '@/features/calendar/StudentFilter.vue'
 import LessonBoard from '@/features/lessons/LessonBoard.vue'
 import LessonCard from '@/features/lessons/LessonCard.vue'
+import NotTaughtSection from '@/features/lessons/NotTaughtSection.vue'
+import PlanHistory from '@/features/lessons/PlanHistory.vue'
 import { useDataStore } from '@/stores/data'
 
 const data = useDataStore()
@@ -56,11 +58,12 @@ const stats = computed(() => [
       <dl class="stats">
         <BaseCard v-for="[label, value] in stats" :key="label" class="stat">
           <dt>{{ label }}</dt><dd class="tabular">{{ value }}</dd>
-          <dd v-if="label === 'Aulas canceladas' && totals.absences" class="muted small">e {{ totals.absences }} com falta</dd>
         </BaseCard>
       </dl>
       <h2>Quadro de acompanhamento</h2>
       <LessonBoard :key="studentId" :board="board" />
+      <NotTaughtSection :key="`absences-${studentId}`" :lessons="lessons" />
+      <PlanHistory :key="`history-${studentId}`" :student-id="studentId" />
     </DataState>
   </div>
 </template>

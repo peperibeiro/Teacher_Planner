@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDataStore } from '@/stores/data'
 import { lessonAt, NOW } from '@/test/helpers'
 import { previousSuggestions } from './evaluation'
-import { buildBoard, columnOf, lessonIndicators, planDraftOf, planOf, previousStart, type PlanDraft } from './lessonPlan'
+import { buildBoard, columnOf, lessonIndicators, notTaughtLessons, planDraftOf, planOf, previousStart, retiredPlans, type PlanDraft } from './lessonPlan'
 import { dayKey } from './calendar'
 import { spDate } from './time'
 import type { Lesson, Task } from './types'
@@ -95,13 +95,13 @@ describe('quadro', () => {
     expect(columnsOf(data).pending).toEqual(['perto', 'longe', 'ontem', 'velha'])
   })
 
-  it('segue o estado real: concluída, falta e cancelada, preservando o planejamento', async () => {
+  it('segue o estado real: concluída e cancelada no quadro, falta fora dele, preservando o planejamento', async () => {
     const data = await setup([lesson('a', at(21, 8)), lesson('f', at(21, 9)), lesson('c', at(22, 9))])
     for (const id of ['a', 'f', 'c']) data.saveLessonPlan(id, plan({ link: LINK }))
     data.setLessonOutcome('a', 'completed')
     data.setLessonOutcome('f', 'student_absence')
     data.cancelLesson('c', { reason: 'viagem', by: 'student' })
-    expect(columnsOf(data)).toMatchObject({ completed: ['a'], cancelled: ['c', 'f'], planned: [] })
+    expect(columnsOf(data)).toMatchObject({ completed: ['a'], cancelled: ['c'], planned: [] })
     expect(data.lessonPlans).toHaveLength(3)
     // Plano existente de aula cancelada continua editável.
     expect(data.saveLessonPlan('c', plan({ notes: 'guardar' })).ok).toBe(true)
@@ -161,7 +161,91 @@ describe('quadro', () => {
     data.saveLessonPlan('a', plan({ link: LINK }))
     const board = buildBoard(data.lessons, data.lessonPlans, data.now)
     expect(lessonIndicators(board, data.lessons, data.lessonPlans, data.now)).toEqual({
-      pending: 2, planned: 1, completed: 1, cancelled: 0, absences: 1, rescheduled: 0, upcoming: 2, prepared: 1, progress: 50,
+      pending: 2, planned: 1, completed: 1, cancelled: 0, rescheduled: 0, upcoming: 2, prepared: 1, progress: 50,
     })
+  })
+})
+
+describe('ocorrências não ministradas', () => {
+  it('ficam fora do quadro, separadas por tipo, com vínculo à aula e ao aluno', async () => {
+    const data = await setup([lesson('a', at(21, 7)), lesson('b', at(21, 8)), lesson('c', at(22, 9))])
+    data.setLessonOutcome('a', 'student_absence')
+    data.setLessonOutcome('b', 'teacher_absence')
+    data.cancelLesson('c', { reason: 'viagem', by: 'student' })
+    expect(Object.values(columnsOf(data)).flat()).toEqual(['c'])
+    const found = notTaughtLessons(data.lessons)
+    expect(found.map((l) => [l.id, l.status, l.studentId])).toEqual([['b', 'teacher_absence', 'maria'], ['a', 'student_absence', 'maria']])
+    expect(found.filter((l) => l.status === 'student_absence')).toHaveLength(1)
+    expect(found.filter((l) => l.status === 'teacher_absence')).toHaveLength(1)
+  })
+})
+
+describe('versões do planejamento', () => {
+  it('cria versão só em alteração real e preserva os dados completos com data e hora', async () => {
+    const data = await setup([lesson('a', at(22, 9))])
+    data.saveLessonPlan('a', plan({ activities: 'Ditado', link: LINK }))
+    vi.setSystemTime(addMinutes(NOW, 5))
+    const same = data.saveLessonPlan('a', plan({ activities: ' Ditado ', link: LINK }))
+    expect(same).toMatchObject({ ok: true, changed: false })
+    expect(data.lessonPlans[0]!.revisions).toEqual([])
+    expect(data.lessonPlans[0]!.updatedAt.getTime()).toBe(NOW.getTime())
+
+    data.saveLessonPlan('a', plan({ objective: 'Present Perfect' }))
+    const [first] = data.lessonPlans[0]!.revisions
+    expect(first).toMatchObject({ objective: 'Simple Past', activities: 'Ditado', link: LINK })
+    expect(first!.savedAt.getTime()).toBe(NOW.getTime())
+    vi.setSystemTime(addMinutes(NOW, 10))
+    data.saveLessonPlan('a', plan({ objective: 'Listening' }))
+    expect(data.lessonPlans[0]!.revisions.map((r) => r.objective)).toEqual(['Simple Past', 'Present Perfect'])
+  })
+})
+
+describe('histórico de planejamentos', () => {
+  const save = (data: ReturnType<typeof useDataStore>) => {
+    data.saveLessonPlan('a', plan({ materials: 'Livro' }))
+    data.saveLessonPlan('a', plan({ materials: 'Áudio', notes: 'n', link: LINK }))
+  }
+  const expectKept = (data: ReturnType<typeof useDataStore>, reason: string) => {
+    expect(data.lessons.some((l) => l.id === 'a')).toBe(false)
+    expect(Object.values(columnsOf(data)).flat()).not.toContain('a')
+    const [kept] = retiredPlans(data.lessonPlans)
+    expect(kept).toMatchObject({ lessonId: 'a', studentId: 'maria', materials: 'Áudio', notes: 'n', link: LINK, retired: { reason, durationMinutes: 30 } })
+    expect(kept!.retired!.originalStart.getTime()).toBe(at(22, 9).getTime())
+    expect(kept!.revisions).toHaveLength(1)
+  }
+
+  it('remoção da agenda guarda o plano; desfazer o devolve ao quadro', async () => {
+    const data = await setup([lesson('a', at(22, 9))])
+    save(data)
+    data.removeLessonFromAgenda('a')
+    expectKept(data, 'agenda')
+    data.restoreLessonToAgenda('a')
+    expect(retiredPlans(data.lessonPlans)).toEqual([])
+    expect(columnsOf(data).planned).toEqual(['a'])
+  })
+
+  it('pausa e arquivamento preservam o plano, mesmo quando a aula é apagada', async () => {
+    for (const reason of ['pause', 'archive'] as const) {
+      const data = await setup([lesson('a', at(22, 9), { ruleId: 'slot-1' })])
+      save(data)
+      const result = reason === 'pause'
+        ? data.pauseStudent('maria', dayKey(at(21, 9)), { withdrawRegular: true })
+        : data.archiveStudent('maria', { withdrawRegular: true })
+      expect(result.ok).toBe(true)
+      expectKept(data, reason)
+    }
+  })
+
+  it('mudança da programação preserva o plano com a data original', async () => {
+    const data = await setup([lesson('a', at(22, 9), { ruleId: 'slot-1' })])
+    save(data)
+    const maria = data.students[0]!
+    const result = data.saveStudent({
+      name: maria.name, level: maria.level, objective: maria.objective, notes: maria.notes, colorKey: maria.colorKey,
+      priceCents: maria.priceCents, absencePolicy: maria.absencePolicy, startDate: maria.schedule.startDate,
+      slots: [{ weekday: 3, startTime: '15:00', durationMinutes: 30 }],
+    }, { id: 'maria' })
+    expect(result.ok).toBe(true)
+    expectKept(data, 'schedule')
   })
 })

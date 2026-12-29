@@ -150,9 +150,12 @@ Implementado na 5A como **avaliação por aula** (`LessonEvaluation`).
 - `LessonPlan`: um por ocorrência (objetivo/tópico, conteúdo, atividades, materiais, observações, link). Acesso pelo menu Aulas, perfil e detalhes da aula.
 - Rascunho sem link é permitido. **Concluído = tem link https.** Aula cancelada sem planejamento não recebe um novo.
 - Sugestões da avaliação anterior (3.8) aparecem com a data de origem; não são copiadas.
-- Quadro, na ordem de prioridade: cancelada com reposição → Reagendada; cancelada → Cancelada; concluída → Concluída; falta (aluno ou professora) → Cancelada, identificada no cartão [?]; agendada com data ou horário alterado → Reagendada; agendada com link → Planejamento concluído; demais → Planejamento pendente. Mudar só a duração não é reagendar.
+- Quadro, na ordem de prioridade: cancelada com reposição → Reagendada; cancelada → Cancelada; concluída → Concluída; falta do aluno ou ausência da professora → fora do quadro (não é cancelamento); agendada com data ou horário alterado → Reagendada; agendada com link → Planejamento concluído; demais → Planejamento pendente. Mudar só a duração não é reagendar.
 - Ordem: futuras da mais próxima em diante; depois passadas, da mais recente para trás.
-- Indicadores: totais das colunas (faltas contadas à parte); progresso = aulas dos próximos 7 dias com plano concluído.
+- **Ocorrências não ministradas** (5C.1): seção própria no menu Aulas, com filtro e contagem por tipo.
+- **Histórico de planejamentos** (5C.1): plano de aula que saiu da agenda (pausa, programação/cadastro, arquivamento ou remoção manual), só consulta, com data original e motivo. Se a aula volta, o plano volta ao quadro.
+- **Versões** (5C.1): cada salvamento com alteração guarda a versão anterior completa, com data e hora. Sem restauração.
+- Indicadores: totais das colunas; progresso = aulas dos próximos 7 dias com plano concluído.
 
 ### 3.10 Links
 Meet e Drive **são individuais por aluno** (não existe link global). No perfil do aluno e no detalhe da aula aparecem como ações rápidas — "Acessar aula (Google Meet)" e "Abrir materiais (Google Drive)" — usando o endereço daquele aluno, em nova aba. Só URLs `https`. Sem link, o botão dá lugar a "Cadastrar link". [Decisão de 2026-12-17]

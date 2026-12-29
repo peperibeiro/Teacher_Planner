@@ -1,6 +1,6 @@
 # Instruções permanentes
 
-Antes de qualquer etapa, ler `CONTEXTO_PARA_IA.md`, `docs/VISAO_E_ROADMAP.md` e os documentos de `docs/` ligados à tarefa. A referência oficial dos requisitos é [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md). Projeto: gestão de aulas de inglês EAD para uma professora (Vue 3 + TypeScript; Supabase planejado). Interface em pt-BR; fuso America/Sao_Paulo.
+Antes de qualquer etapa, ler `CONTEXTO_PARA_IA.md`, `docs/CONTEXTO_COMPLETO.md`, `docs/VISAO_E_ROADMAP.md` e os documentos de `docs/` ligados à tarefa. A referência oficial dos requisitos é [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md). Projeto: gestão de aulas de inglês EAD para uma professora (Vue 3 + TypeScript; Supabase planejado). Interface em pt-BR; fuso America/Sao_Paulo.
 
 ## Escopo
 - Executar só a etapa pedida; nunca iniciar a seguinte sozinho.
