@@ -11,7 +11,9 @@ import LessonPlanDrawer from '@/features/lessons/LessonPlanDrawer.vue'
 import NotificationsPanel from '@/features/notifications/NotificationsPanel.vue'
 import ManualTaskDrawer from '@/features/tasks/ManualTaskDrawer.vue'
 import TaskDetailDrawer from '@/features/tasks/TaskDetailDrawer.vue'
+import TimerAlertBanner from '@/features/timer/TimerAlertBanner.vue'
 import { useDataStore } from '@/stores/data'
+import { useTimerStore } from '@/stores/timer'
 import { useUiStore } from '@/stores/ui'
 import BottomNav from './BottomNav.vue'
 import SideNav from './SideNav.vue'
@@ -20,12 +22,15 @@ import TopBar from './TopBar.vue'
 const ui = useUiStore()
 const data = useDataStore()
 const more = navItems.filter((n) => !n.primary)
+const timer = useTimerStore()
 let stopClock: (() => void) | undefined
+let stopTimer: (() => void) | undefined
 onMounted(() => {
   stopClock = startClock(data.refreshNow)
+  stopTimer = timer.init()
   if (data.status === 'idle') data.load()
 })
-onBeforeUnmount(() => stopClock?.())
+onBeforeUnmount(() => { stopClock?.(); stopTimer?.() })
 
 const openTask = computed(() => (ui.openTaskId ? data.tasksById[ui.openTaskId] ?? null : null))
 const openTaskLesson = computed(() => data.allLessons.find((l) => l.id === openTask.value?.lessonId))
@@ -60,6 +65,7 @@ const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[o
         </li>
       </ul>
     </BaseDrawer>
+    <TimerAlertBanner />
     <ToastHost />
   </div>
 </template>

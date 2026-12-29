@@ -7,6 +7,7 @@ import LessonsView from '@/views/LessonsView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 import StudentsView from '@/views/StudentsView.vue'
 import TasksView from '@/views/TasksView.vue'
+import TimerView from '@/views/TimerView.vue'
 import { navItems } from './navigation'
 
 declare module 'vue-router' {
@@ -19,7 +20,7 @@ declare module 'vue-router' {
 
 const views = {
   home: HomeView, calendar: CalendarView, lessons: LessonsView, students: StudentsView,
-  tasks: TasksView, finance: FinanceView, settings: SettingsView,
+  tasks: TasksView, timer: TimerView, finance: FinanceView, settings: SettingsView,
 } as const
 
 const menuRoutes: RouteRecordRaw[] = navItems.map((n) => ({
