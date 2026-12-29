@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BaseCard from '@/components/BaseCard.vue'
-import { forecast, monthSummary } from '@/domain/finance'
 import { formatCents } from '@/domain/money'
-import { useDataStore } from '@/stores/data'
 import { useFinanceStore } from '@/stores/finance'
 
 const props = defineProps<{ month: string; studentId: string }>()
-const data = useDataStore()
 const fin = useFinanceStore()
-const s = computed(() => monthSummary(fin.charges, fin.payments, fin.today, props.month, props.studentId))
-const f = computed(() => forecast(data.allLessons, fin.charges, fin.policy, data.now, props.month, props.studentId))
+const s = computed(() => fin.overview(props.month, props.studentId))
+const f = computed(() => s.value.forecast)
 const cards = computed(() => [
   ['Recebido no mês', formatCents(s.value.receivedCents), 'Pagamentos registrados, sem estornos', 'mint'],
   ['Saldo pendente', formatCents(s.value.pendingCents), 'Cobranças do mês ainda não pagas', 'sky'],

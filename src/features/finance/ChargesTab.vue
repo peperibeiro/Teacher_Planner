@@ -4,7 +4,7 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
-import { balanceOf, chargeStatus, isOverdue, needsAttention, paidCents, situationLabel, statusLabel, type Charge } from '@/domain/finance'
+import { attentionReason, balanceOf, chargeStatus, isOverdue, needsAttention, paidCents, situationLabel, statusLabel, type Charge } from '@/domain/finance'
 import { formatKeyBr } from '@/domain/dateKey'
 import { clock, dayKey } from '@/domain/calendar'
 import { centsToInput, formatCents, parseMoneyToCents } from '@/domain/money'
@@ -52,6 +52,15 @@ function cancel(id: string) {
   confirming.value = null
 }
 const nameOf = (id: string) => data.studentsById[id]?.name ?? 'Aluno'
+const divergent = computed(() => fin.charges.flatMap((c) => {
+  const reason = !props.studentId || c.studentId === props.studentId ? attentionReason(c, data.allLessons) : null
+  return reason ? [{ charge: c, reason, lesson: data.allLessons.find((l) => l.id === c.lessonId) }] : []
+}))
+const decideError = ref('')
+function decide(id: string, decision: 'keep' | 'cancel') {
+  const result = fin.reviewCharge(id, decision)
+  decideError.value = result.ok ? '' : result.error
+}
 const reviewError = ref('')
 function resolve(event: string, charge: boolean) {
   reviewError.value = fin.resolveReview(event, charge) ? '' : 'Não há valor nesta aula. Se for o caso, crie uma cobrança manual.'
@@ -60,6 +69,23 @@ function resolve(event: string, charge: boolean) {
 
 <template>
   <div class="stack">
+    <BaseCard v-if="divergent.length" as="section">
+      <h2>Cobranças a conferir ({{ divergent.length }})</h2>
+      <p class="muted small">A aula mudou depois do lançamento. Valor e pagamentos continuam como estão.</p>
+      <ul class="fin-list">
+        <li v-for="d in divergent" :key="d.charge.id">
+          <div class="fin-head"><span>{{ nameOf(d.charge.studentId) }} · {{ d.charge.description }}</span><span class="tabular">{{ formatCents(d.charge.amountCents) }}</span></div>
+          <span v-if="d.lesson" class="small">Aula: {{ formatKeyBr(dayKey(d.lesson.start)) }} {{ clock(d.lesson.start) }}</span>
+          <span class="small fin-error">{{ d.reason }}</span>
+          <div class="fin-actions">
+            <BaseButton variant="secondary" :aria-label="`Manter cobrança: ${nameOf(d.charge.studentId)}, ${d.charge.description}`" @click="decide(d.charge.id, 'keep')">Manter cobrança</BaseButton>
+            <BaseButton variant="ghost" :aria-label="`Cancelar cobrança divergente: ${nameOf(d.charge.studentId)}, ${d.charge.description}`" @click="decide(d.charge.id, 'cancel')">Cancelar cobrança</BaseButton>
+          </div>
+        </li>
+      </ul>
+      <p v-if="decideError" class="fin-error" role="alert">{{ decideError }}</p>
+    </BaseCard>
+
     <BaseCard v-if="fin.reviews.length" as="section">
       <h2>Para revisar ({{ fin.reviews.length }})</h2>
       <p class="muted small">Nada é cobrado sem a sua decisão.</p>
@@ -108,6 +134,7 @@ function resolve(event: string, charge: boolean) {
           </span>
           <span class="small tabular">Pago {{ formatCents(paidCents(c.id, fin.payments)) }} · saldo {{ formatCents(balanceOf(c, fin.payments)) }}</span>
           <span v-if="needsAttention(c, data.allLessons)" class="small fin-error">A aula mudou depois do lançamento. Revise esta cobrança.</span>
+          <span v-for="(r, i) in c.reviews" :key="i" class="small muted">Revisada em {{ formatKeyBr(dayKey(r.decidedAt)) }}: {{ r.decision === 'keep' ? 'mantida' : 'cancelada' }}. {{ r.reason }}</span>
           <div v-if="!c.cancelledAt" class="fin-actions">
             <BaseButton variant="ghost" :aria-label="`Editar: ${nameOf(c.studentId)}, ${c.description}`" @click="open(c)">Editar</BaseButton>
             <template v-if="confirming === c.id">

@@ -4,7 +4,7 @@ import { dayKey } from './calendar'
 import { addDaysKey, isValidKey, type DateKey } from './dateKey'
 import type { Lesson, Student } from './types'
 
-export const SITUATIONS = ['completed', 'student_absence', 'cancel_early', 'cancel_late', 'teacher_absence', 'makeup'] as const
+export const SITUATIONS = ['completed', 'student_absence', 'cancel_early', 'cancel_late', 'teacher_absence', 'makeup', 'lost'] as const
 export type Situation = (typeof SITUATIONS)[number]
 export type PolicyAction = 'charge' | 'none' | 'review'
 export interface BillingPolicy { actions: Record<Situation, PolicyAction>; noticeHours: number; dueDays: number }
@@ -12,12 +12,13 @@ export interface BillingPolicy { actions: Record<Situation, PolicyAction>; notic
 export const situationLabel: Record<Situation, string> = {
   completed: 'Aula concluída', student_absence: 'Falta do aluno', cancel_early: 'Cancelamento pelo aluno com antecedência',
   cancel_late: 'Cancelamento pelo aluno fora do prazo', teacher_absence: 'Ausência da professora', makeup: 'Reposição',
+  lost: 'Aula perdida',
 }
 export const actionLabel: Record<PolicyAction, string> = { charge: 'Cobrar integralmente', none: 'Não cobrar', review: 'Revisar manualmente' }
 
 /** Padrões seguros: só a aula concluída cobra sozinha; o que é ambíguo vai para revisão. */
 export const defaultPolicy = (): BillingPolicy => ({
-  actions: { completed: 'charge', student_absence: 'review', cancel_early: 'review', cancel_late: 'review', teacher_absence: 'none', makeup: 'review' },
+  actions: { completed: 'charge', student_absence: 'review', cancel_early: 'review', cancel_late: 'review', teacher_absence: 'none', makeup: 'review', lost: 'review' },
   noticeHours: 24, dueDays: 7,
 })
 
@@ -32,7 +33,22 @@ export interface Charge extends ChargeValues {
   cancelledAt?: Date
   /** Valores anteriores a cada edição. */
   revisions: (ChargeValues & { replacedAt: Date })[]
+  /** Como a aula de `lessonId` estava no lançamento; é com isto que o estado atual é comparado. */
+  basis?: LessonBasis
+  /** Decisões sobre alterações da aula, da mais antiga para a mais recente. Nada é removido. */
+  reviews?: ChargeReview[]
 }
+
+export interface LessonBasis { status: Lesson['status']; removed: boolean; start: number; durationMinutes: number; priceCents: number }
+export interface ChargeReview {
+  decision: 'keep' | 'cancel'
+  decidedAt: Date
+  reason: string
+  /** Estado da aula que foi avaliado (`null`: a aula não existia mais). */
+  seen: LessonBasis | null
+}
+export const basisOf = (l: Lesson): LessonBasis =>
+  ({ status: l.status, removed: !!l.agendaRemoval, start: l.start.getTime(), durationMinutes: l.durationMinutes, priceCents: l.priceCents })
 
 export const PAYMENT_METHODS = ['pix', 'cash', 'transfer', 'card', 'other'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
@@ -90,13 +106,17 @@ export function situationOf(lesson: Lesson, noticeHours: number): Situation | 'u
   if (lesson.status !== 'cancelled') return lesson.status
   const cancel = lesson.cancellation
   if (!cancel) return 'unknown'
+  // Aula perdida tem política própria; a do cancelamento deixa de valer para o que ainda não foi decidido.
+  if (lesson.resolution === 'lost') return 'lost'
   if (cancel.by === 'teacher') return 'teacher_absence'
   return lesson.start.getTime() - cancel.cancelledAt.getTime() >= noticeHours * 3_600_000 ? 'cancel_early' : 'cancel_late'
 }
 
 /** A preferência de falta cadastrada no aluno é uma regra definida e prevalece sobre a geral. */
-function actionFor(situation: Situation | 'unknown', student: Student | undefined, policy: BillingPolicy): PolicyAction {
+function actionFor(situation: Situation | 'unknown', lesson: Lesson, student: Student | undefined, policy: BillingPolicy): PolicyAction {
   if (situation === 'unknown') return 'review'
+  // Cancelada pela professora e marcada como perdida é ambígua: não cobra sozinha.
+  if (situation === 'lost' && lesson.cancellation?.by === 'teacher' && policy.actions.lost === 'charge') return 'review'
   if (situation === 'student_absence' && student && student.absencePolicy !== 'unset') return student.absencePolicy === 'charge' ? 'charge' : 'none'
   return policy.actions[situation]
 }
@@ -108,13 +128,15 @@ export interface BillingState {
 }
 
 export const autoChargeId = (occurrenceKey: string) => `charge:${occurrenceKey}`
+/** Chave da decisão: a aula perdida é um evento distinto do cancelamento que a originou. */
+const eventOf = (l: Lesson): string => `${l.id}:${l.status === 'cancelled' && l.resolution === 'lost' ? 'lost' : l.status}`
 
 function lessonCharge(origin: Lesson, lesson: Lesson, policy: BillingPolicy, now: Date): Charge {
   const date = dayKey(lesson.start)
   return {
     id: autoChargeId(origin.id), occurrenceKey: origin.id, lessonId: lesson.id, studentId: lesson.studentId, source: 'auto',
     description: `${lesson.kind === 'makeup' ? 'Reposição' : 'Aula'} de ${date.split('-').reverse().join('/')}`,
-    amountCents: origin.priceCents, date, due: addDaysKey(date, policy.dueDays), createdAt: now, revisions: [],
+    amountCents: origin.priceCents, date, due: addDaysKey(date, policy.dueDays), createdAt: now, revisions: [], basis: basisOf(lesson),
   }
 }
 
@@ -128,10 +150,12 @@ export function syncCharges(state: BillingState, lessons: readonly Lesson[], stu
   for (const lesson of lessons) {
     const situation = situationOf(lesson, policy.noticeHours)
     if (!situation) continue
-    const event = `${lesson.id}:${lesson.status}`
+    const event = eventOf(lesson)
     if (state.decided[event]) continue
     const origin = originOf(lesson, byId)
-    const action = origin ? actionFor(situation, studentById.get(lesson.studentId), policy) : 'review'
+    // Cancelamento já decidido (cobrar ou não) continua valendo quando a aula vira perdida.
+    const earlier = situation === 'lost' ? state.decided[`${lesson.id}:cancelled`] : undefined
+    const action = earlier && earlier !== 'review' ? 'none' : origin ? actionFor(situation, lesson, studentById.get(lesson.studentId), policy) : 'review'
     decided[event] = action
     if (action === 'charge' && origin && origin.priceCents > 0 && !keys.has(origin.id)) {
       added.push(lessonCharge(origin, lesson, policy, now))
@@ -149,7 +173,7 @@ export function reviewItems(state: BillingState, lessons: readonly Lesson[], pol
   const byId = new Map(lessons.map((l) => [l.id, l]))
   const keys = new Set(state.charges.flatMap((c) => (c.occurrenceKey ? [c.occurrenceKey] : [])))
   return lessons.flatMap((lesson) => {
-    const event = `${lesson.id}:${lesson.status}`
+    const event = eventOf(lesson)
     const situation = situationOf(lesson, policy.noticeHours)
     if (!situation || state.decided[event] !== 'review') return []
     const origin = originOf(lesson, byId)
@@ -157,11 +181,52 @@ export function reviewItems(state: BillingState, lessons: readonly Lesson[], pol
   }).sort((a, b) => b.lesson.start.getTime() - a.lesson.start.getTime())
 }
 
-/** A aula de uma cobrança automática mudou de situação depois do lançamento: avisar, nunca apagar. */
-export function needsAttention(charge: Charge, lessons: readonly Lesson[]): boolean {
-  if (charge.source !== 'auto' || charge.cancelledAt) return false
+const statusName: Record<Lesson['status'], string> = {
+  scheduled: 'agendada', completed: 'concluída', cancelled: 'cancelada', student_absence: 'falta do aluno', teacher_absence: 'ausência da professora',
+}
+const sameBasis = (a: LessonBasis | null, b: LessonBasis | null): boolean =>
+  a === b || (!!a && !!b && (Object.keys(a) as (keyof LessonBasis)[]).every((k) => a[k] === b[k]))
+
+/** O que mudou na aula desde o lançamento, ou `null`. Concluir uma aula cobrada antecipadamente não é divergência. */
+function changeReason(before: LessonBasis, now: LessonBasis | null): string | null {
+  if (!now) return 'A aula não existe mais.'
+  const reasons: string[] = []
+  if (now.removed && !before.removed) reasons.push('A aula foi removida da agenda.')
+  if (now.status !== before.status && !(before.status === 'scheduled' && now.status === 'completed')) {
+    reasons.push(`A aula passou de ${statusName[before.status]} para ${statusName[now.status]}.`)
+  }
+  if (now.start !== before.start) reasons.push('A data ou o horário mudou.')
+  if (now.durationMinutes !== before.durationMinutes) reasons.push('A duração mudou.')
+  if (now.priceCents !== before.priceCents) reasons.push('O valor da aula mudou.')
+  return reasons.join(' ') || null
+}
+
+/** Motivo para revisar uma cobrança ligada a uma aula. Uma decisão vale até a aula mudar de novo. */
+export function attentionReason(charge: Charge, lessons: readonly Lesson[]): string | null {
+  if (charge.cancelledAt || !charge.basis) return null
   const lesson = lessons.find((l) => l.id === charge.lessonId)
-  return !lesson || !!lesson.agendaRemoval || lesson.status === 'scheduled' || lesson.status === 'teacher_absence'
+  const current = lesson ? basisOf(lesson) : null
+  const last = charge.reviews?.at(-1)
+  if (last && sameBasis(last.seen, current)) return null
+  return changeReason(charge.basis, current)
+}
+export const needsAttention = (charge: Charge, lessons: readonly Lesson[]): boolean => attentionReason(charge, lessons) !== null
+
+/** Manter ou cancelar, por decisão explícita. Valor, origem e pagamentos ficam como estão. */
+export function decideCharge(
+  charge: Charge, decision: ChargeReview['decision'], lessons: readonly Lesson[], payments: readonly Payment[], now: Date,
+): Result<Charge> {
+  const reason = attentionReason(charge, lessons)
+  if (!reason) return fail('Não há alteração a revisar nesta cobrança.')
+  let next = charge
+  if (decision === 'cancel') {
+    const cancelled = cancelCharge(charge, payments, now)
+    if (!cancelled.ok) return cancelled
+    next = cancelled.value
+  }
+  const lesson = lessons.find((l) => l.id === charge.lessonId)
+  const review: ChargeReview = { decision, decidedAt: now, reason, seen: lesson ? basisOf(lesson) : null }
+  return { ok: true, value: { ...next, reviews: [...(charge.reviews ?? []), review] } }
 }
 
 // ---- Previsão
@@ -196,11 +261,28 @@ export function monthSummary(charges: readonly Charge[], payments: readonly Paym
   const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
   const open = active.filter((c) => balanceOf(c, payments) > 0)
   return {
+    chargedCents: sum(active.map((c) => c.amountCents)),
     receivedCents: sum(mine(payments).filter((p) => !p.reversedAt).map((p) => p.amountCents)),
     pendingCents: sum(open.map((c) => balanceOf(c, payments))),
     overdueCents: sum(open.filter((c) => c.due < today).map((c) => balanceOf(c, payments))),
     paidCount: active.length - open.length,
     pendingCount: open.length,
+  }
+}
+
+/**
+ * Fonte única dos números mostrados na Home, no perfil e no Financeiro: o mês pedido (previsto, cobrado, recebido,
+ * saldos) e a previsão de todas as aulas já geradas (até 90 dias à frente).
+ */
+export function financeOverview(
+  data: { lessons: readonly Lesson[]; charges: readonly Charge[]; payments: readonly Payment[]; policy: BillingPolicy },
+  now: Date, month: string, studentId = '',
+) {
+  const { lessons, charges, payments, policy } = data
+  return {
+    ...monthSummary(charges, payments, dayKey(now), month, studentId),
+    forecast: forecast(lessons, charges, policy, now, month, studentId),
+    horizon: forecast(lessons, charges, policy, now, '', studentId),
   }
 }
 
@@ -227,7 +309,7 @@ export function createCharge(charges: readonly Charge[], values: ChargeValues, l
     occurrenceKey = (originOf(lesson, new Map(lessons.map((l) => [l.id, l]))) ?? lesson).id
     if (charges.some((c) => c.occurrenceKey === occurrenceKey)) return fail('Esta ocorrência já tem uma cobrança.')
   }
-  return { ok: true, value: { ...values, description: values.description.trim(), id, lessonId: lesson?.id, occurrenceKey, source: 'manual', createdAt: now, revisions: [] } }
+  return { ok: true, value: { ...values, description: values.description.trim(), id, lessonId: lesson?.id, occurrenceKey, source: 'manual', createdAt: now, revisions: [], basis: lesson && basisOf(lesson) } }
 }
 
 export function editCharge(charge: Charge, values: ChargeValues, payments: readonly Payment[], now: Date): Result<Charge> {

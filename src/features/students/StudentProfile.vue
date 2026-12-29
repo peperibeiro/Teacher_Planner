@@ -136,21 +136,29 @@ function onDone(message: string) {
       </BaseCard>
 
       <BaseCard as="section">
-        <h2>Financeiro estimado</h2>
-        <p class="muted small intro">Estimativas pelo valor registrado em cada aula: não são pagamentos recebidos.</p>
+        <h2>Financeiro</h2>
+        <p class="muted small intro">Previsão não é cobrança, e cobrança não é recebimento.</p>
         <dl>
           <div>
             <dt>Valor por aula</dt>
-            <dd class="tabular">{{ formatCents(p.finance.value.priceCents) }}</dd>
-            <dd v-if="p.finance.value.nextPrice" class="muted small">{{ formatCents(p.finance.value.nextPrice.priceCents) }} a partir de {{ formatKeyBr(p.finance.value.nextPrice.from) }}</dd>
+            <dd class="tabular">{{ formatCents(p.price.value.priceCents) }}</dd>
+            <dd v-if="p.price.value.nextPrice" class="muted small">{{ formatCents(p.price.value.nextPrice.priceCents) }} a partir de {{ formatKeyBr(p.price.value.nextPrice.from) }}</dd>
           </div>
           <div>
-            <dt>Aulas futuras agendadas (próximos 90 dias, sem reposições)</dt>
-            <dd class="tabular">{{ p.finance.value.futureLessons }} · estimativa de {{ formatCents(p.finance.value.futureEstimateCents) }}</dd>
+            <dt>Previsto neste mês</dt>
+            <dd class="tabular">{{ formatCents(p.finance.value.forecast.cents) }} · {{ p.finance.value.forecast.lessons }} aulas</dd>
           </div>
           <div>
-            <dt>Restante deste mês</dt>
-            <dd class="tabular">{{ p.finance.value.monthLessons }} · estimativa de {{ formatCents(p.finance.value.monthEstimateCents) }}</dd>
+            <dt>Previsto nos próximos 90 dias</dt>
+            <dd class="tabular">{{ formatCents(p.finance.value.horizon.cents) }} · {{ p.finance.value.horizon.lessons }} aulas</dd>
+          </div>
+          <div>
+            <dt>Cobrado neste mês</dt>
+            <dd class="tabular">{{ formatCents(p.finance.value.chargedCents) }}</dd>
+          </div>
+          <div>
+            <dt>Recebido neste mês</dt>
+            <dd class="tabular">{{ formatCents(p.finance.value.receivedCents) }}</dd>
           </div>
         </dl>
       </BaseCard>

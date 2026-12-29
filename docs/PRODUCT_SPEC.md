@@ -118,8 +118,11 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 - Uma cobrança por ocorrência; a chave é a aula de origem (vale para a reposição). Valor em centavos, congelado da aula; mudança de preço não altera cobranças.
 - Situações: pendente, parcialmente paga, paga, cancelada. "Vencida" é calculada. Cancelar exige estornar antes; nada é excluído.
 - Pagamento (PIX, dinheiro, transferência, cartão, outra) alocado em uma ou várias cobranças, sem passar do saldo e sem gerar crédito. Estorno preserva o registro.
-- Políticas (cobrar, não cobrar, revisar): concluída cobra; ausência da professora não cobra; falta, cancelamentos e reposição vão para revisão até serem configurados. Cancelamento pela professora segue a ausência da professora. Antecedência padrão 24 h; vencimento automático 7 dias após a aula. A preferência de falta do aluno prevalece.
-- Mudar a política vale para ocorrências ainda não decididas. Aula corrigida depois do lançamento mantém a cobrança e recebe um aviso.
+- Políticas (cobrar, não cobrar, revisar): concluída cobra; ausência da professora não cobra; falta, cancelamentos, reposição e aula perdida vão para revisão até serem configurados. Cancelamento pela professora segue a ausência da professora. Antecedência padrão 24 h; vencimento automático 7 dias após a aula. A preferência de falta do aluno prevalece.
+- Mudar a política vale para ocorrências ainda não decididas.
+- **Aula perdida** tem política própria (5F.1): substitui a revisão pendente do cancelamento, mas respeita cancelamento já decidido e cobrança existente. Cancelada pela professora nunca cobra sozinha.
+- **Aula alterada depois do lançamento** (status, data/horário, duração, valor, remoção): a cobrança fica como está e aparece em "Cobranças a conferir". Manter ou cancelar é decisão explícita, registrada com data; novo aviso só se a aula mudar de novo. Cobrança com pagamento não é cancelada sem estorno. Concluir uma aula cobrada antecipadamente não gera aviso.
+- Home, perfil e Financeiro usam o mesmo cálculo (`financeOverview`). Na Home, "previsto no mês" conta só aulas futuras conforme a política.
 - Fora do escopo: despesas, fiscal, bancos, assinaturas.
 
 ### 3.7 Faltas

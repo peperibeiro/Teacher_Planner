@@ -1,3 +1,4 @@
+import { useFinanceStore } from '@/stores/finance'
 // Etapa 4B: reposição, aula perdida e cancelamento de reposição (regra, store, tarefas, notificações e interface sem DOM).
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +8,6 @@ import { activeMakeup } from '@/domain/cancellation'
 import { dayKey } from '@/domain/calendar'
 import { addDaysKey, weekdayOfKey } from '@/domain/dateKey'
 import type { MakeupInput } from '@/domain/makeup'
-import { studentFinance } from '@/domain/studentStats'
 import { spDate } from '@/domain/time'
 import type { Lesson } from '@/domain/types'
 import LessonCancelActions from '@/features/calendar/LessonCancelActions.vue'
@@ -15,6 +15,8 @@ import { useDataStore } from '@/stores/data'
 import { draft, lessonAt, NOW } from '@/test/helpers'
 import CancellationResolution from './CancellationResolution.vue'
 import { useCancellationResolution } from './useCancellationResolution'
+
+const monthForecast = () => useFinanceStore().overview().forecast
 
 let pinia: ReturnType<typeof createPinia>
 beforeEach(() => {
@@ -150,13 +152,14 @@ describe('reposição', () => {
 
   it('não gera cobrança nem muda previsão, histórico ou valores', async () => {
     const data = await setup()
-    const forecast = data.summary.forecast
+    const forecast = monthForecast()
     const student = data.studentsById.maria!
-    const estimate = studentFinance(student, data.lessons, NOW).futureEstimateCents
+    const estimate = useFinanceStore().overview(undefined, student.id).horizon.cents
     const others = data.allLessons.filter((l) => l.id !== 'orig')
     const made = schedule()
-    expect(data.summary.forecast).toBe(forecast)
-    expect(studentFinance(student, data.lessons, NOW).futureEstimateCents).toBe(estimate)
+    // A reposição agendada entra só na contagem "para revisar": o valor previsto não muda.
+    expect(monthForecast()).toEqual({ ...forecast, toReview: forecast.toReview + 1 })
+    expect(useFinanceStore().overview(undefined, student.id).horizon.cents).toBe(estimate)
     for (const l of others) expect(get(l.id)).toBe(l)
     data.saveStudent(draft({ name: student.name, priceCents: 99999, startDate: student.schedule.startDate, slots: student.schedule.slots.map((s) => ({ weekday: s.weekday, startTime: s.startTime, durationMinutes: s.durationMinutes })) }), { id: 'maria' })
     expect([get(made.id).priceCents, get('orig').priceCents]).toEqual([0, 1234])

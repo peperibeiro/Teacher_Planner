@@ -1,3 +1,4 @@
+import { useFinanceStore } from '@/stores/finance'
 // Perfil do aluno (Tarefa 9A). Sem DOM: a tela é testada por SSR e a reatividade pelo composable.
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +7,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { renderToString } from 'vue/server-renderer'
 import { routes } from '@/app/routes'
 import { formatCents } from '@/domain/money'
-import { lessonStats, studentFinance } from '@/domain/studentStats'
+import { lessonStats, studentPrice } from '@/domain/studentStats'
 import type { Student } from '@/domain/types'
 import { useDataStore } from '@/stores/data'
 import { NOW } from '@/test/helpers'
@@ -88,18 +89,19 @@ describe('links individuais', () => {
 })
 
 describe('análise e estimativas', () => {
-  it('usa lessonStats e studentFinance só com as aulas do aluno', async () => {
+  it('usa lessonStats e os cálculos do Financeiro só com o que é do aluno', async () => {
     const data = await setup()
     const maria = data.studentsById.maria!
     const own = data.lessons.filter((l) => l.studentId === 'maria')
     const p = effectScope().run(() => useStudentProfile(() => maria))!
     expect(p.stats.value).toEqual(lessonStats(own))
-    expect(p.finance.value).toEqual(studentFinance(maria, data.lessons, data.now))
+    expect(p.price.value).toEqual(studentPrice(maria, data.now))
+    expect(p.finance.value).toEqual(useFinanceStore().overview(undefined, 'maria'))
     const html = await render()
-    expect(html).toContain(plain(formatCents(p.finance.value.futureEstimateCents)))
-    expect(html).toContain(plain(formatCents(p.finance.value.monthEstimateCents)))
-    expect(html).toContain('Estimativas')
-    expect(html).toContain('não são pagamentos recebidos')
+    expect(html).toContain(plain(formatCents(p.finance.value.horizon.cents)))
+    expect(html).toContain(plain(formatCents(p.finance.value.forecast.cents)))
+    expect(html).toContain('Recebido neste mês')
+    expect(html).toContain('Previsão não é cobrança')
   })
 })
 
@@ -134,16 +136,16 @@ describe('atualização pela store', () => {
   it('reflete edição, pausa e reativação sem recriar o perfil', async () => {
     const data = await setup()
     const p = effectScope().run(() => useStudentProfile(() => data.studentsById.maria!))!
-    const before = p.finance.value.futureLessons
+    const before = p.finance.value.horizon.lessons
     expect(p.paused.value).toBe(false)
 
     data.pauseStudent('maria', '2026-12-21', { withdrawRegular: true })
     expect(p.paused.value).toBe(true)
     expect(p.suspended.value).toBe(true)
-    expect(p.finance.value.futureLessons).toBe(0)
+    expect(p.finance.value.horizon.lessons).toBe(0)
 
     data.resumeStudent('maria', '2026-12-21')
-    expect(p.finance.value.futureLessons).toBe(before)
+    expect(p.finance.value.horizon.lessons).toBe(before)
 
     const m = data.studentsById.maria!
     const plan = data.saveStudent({
@@ -152,7 +154,7 @@ describe('atualização pela store', () => {
       slots: m.schedule.slots.map(({ weekday, startTime, durationMinutes }) => ({ weekday, startTime, durationMinutes })),
     }, { id: 'maria' })
     expect(plan.ok).toBe(true)
-    expect(p.finance.value.futureEstimateCents).toBe(before * 10_000)
+    expect(p.finance.value.horizon.cents).toBe(before * 10_000)
     expect(p.meet.value).toBe(MEET)
   })
 })

@@ -1,18 +1,21 @@
-# Teacher Planner — contexto curto (5F)
+# Teacher Planner — contexto curto (5F.1)
 
 Planner de uma professora de inglês (Livia). Vue 3, TypeScript, Pinia, Vitest. Dados em memória.
-Branch `etapa-05-5f`, a partir de `d6c1744` (5E). `main` não foi alterada; nada publicado.
+Branch `etapa-05-5f1`, a partir de `181886e` (5F). `main` não foi alterada; nada publicado.
 Regras: [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) (3.6 para o financeiro). Estado até a 5C: [docs/CONTEXTO_COMPLETO.md](docs/CONTEXTO_COMPLETO.md).
 
-## 5F — Financeiro (`/financeiro`)
-- `domain/finance.ts` (regras), `stores/finance.ts` (acompanha `data.allLessons`; ligado no `AppShell`), `views/FinanceView.vue` e `features/finance/`.
-- Uma cobrança por aula de origem; valor = `Lesson.priceCents`; nada é apagado (cancelamento e estorno).
-- Só aula concluída cobra por padrão; falta, cancelamentos e reposição vão para revisão. Política não age no passado já decidido.
-- Testes: `domain/finance.test.ts`. 1065/1065, lint, typecheck e build aprovados; fumaça em 1440 e 375 px.
+## Financeiro (`/financeiro`)
+- `domain/finance.ts` (regras), `stores/finance.ts` (acompanha `data.allLessons`), `views/FinanceView.vue`, `features/finance/`.
+- Uma cobrança por aula de origem; valor = `Lesson.priceCents`; nada é apagado.
+- 5F.1: a cobrança guarda o estado da aula (`basis`) e as decisões (`reviews`); política "Aula perdida" (padrão: revisar); `financeOverview` é a fonte única para Home, perfil e Financeiro.
+
+## Validação
+`npm test` (1075 testes: 1073 na rodada completa; as 2 expectativas antigas foram corrigidas e seus arquivos reexecutados), lint, typecheck, build; sem rolagem horizontal em 375 e 1440 px (Home, Financeiro, perfil). Sem revisão visual detalhada.
 
 ## Limitações
 - Sem persistência: não usar como registro financeiro definitivo (Etapa 6).
-- Previsão só alcança as aulas geradas (90 dias). Home e perfil ainda mostram as estimativas anteriores, calculadas de outra forma.
-- Os dados de exemplo geram cobranças para as aulas passadas concluídas, em parte já vencidas.
+- Previsão só alcança as aulas geradas (90 dias).
+- Aula mantida num aviso que volta ao estado original e depois repete a mesma alteração não avisa de novo.
+- Cobrança cancelada continua ocupando a ocorrência: não se cria outra para a mesma aula.
 - 5E: duas abas avisam em duplicidade; sem aviso com o app fechado.
-- Pendente: revisão manual da responsável (5D, 5E, 5F) e celular real.
+- Pendente: revisão manual da responsável (5D, 5E, 5F, 5F.1) e celular real.

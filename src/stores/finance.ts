@@ -3,8 +3,8 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import {
-  autoChargeId, cancelCharge, createCharge, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
-  type BillingPolicy, type Charge, type ChargeValues, type Payment, type PaymentInput, type PolicyAction, type Result,
+  autoChargeId, basisOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
+  type BillingPolicy, type Charge, type ChargeReview, type ChargeValues, type Payment, type PaymentInput, type PolicyAction, type Result,
 } from '@/domain/finance'
 import { addDaysKey } from '@/domain/dateKey'
 import { nowSP } from '@/domain/time'
@@ -77,12 +77,25 @@ export const useFinanceStore = defineStore('finance', () => {
       charges.value = [...charges.value, {
         id: autoChargeId(origin.id), occurrenceKey: origin.id, lessonId: item.lesson.id, studentId: item.lesson.studentId, source: 'manual',
         description: `Cobrança revisada da aula de ${date.split('-').reverse().join('/')}`, amountCents, date,
-        due: addDaysKey(today.value > date ? today.value : date, policy.value.dueDays), createdAt: nowSP(), revisions: [],
+        due: addDaysKey(today.value > date ? today.value : date, policy.value.dueDays), createdAt: nowSP(), revisions: [], basis: basisOf(item.lesson),
       }]
     }
     decided.value = { ...decided.value, [event]: charge ? 'charge' : 'none' }
     return true
   }
+
+  /** Manter ou cancelar uma cobrança cuja aula mudou. */
+  function reviewCharge(id: string, decision: ChargeReview['decision']): Result<Charge> {
+    const charge = charges.value.find((c) => c.id === id)
+    if (!charge) return { ok: false, error: 'Cobrança não encontrada.' }
+    const result = decideCharge(charge, decision, data.allLessons, payments.value, nowSP())
+    if (result.ok) replace(result.value)
+    return result
+  }
+
+  /** Números de um mês (`AAAA-MM`; padrão o atual), para todos os alunos ou um só. Reativo dentro de `computed`. */
+  const overview = (month = today.value.slice(0, 7), studentId = '') => financeOverview(
+    { lessons: data.allLessons, charges: charges.value, payments: payments.value, policy: policy.value }, data.now, month, studentId)
 
   /** Vale para as ocorrências decididas daqui em diante. */
   function savePolicy(next: BillingPolicy): boolean {
@@ -93,5 +106,5 @@ export const useFinanceStore = defineStore('finance', () => {
     return true
   }
 
-  return { charges, payments, decided, policy, today, reviews, sync, addCharge, updateCharge, voidCharge, addPayment, reversePayment, resolveReview, savePolicy }
+  return { charges, payments, decided, policy, today, reviews, sync, addCharge, updateCharge, voidCharge, addPayment, reversePayment, resolveReview, reviewCharge, overview, savePolicy }
 })
