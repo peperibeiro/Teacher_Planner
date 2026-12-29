@@ -134,3 +134,6 @@
 | 2026-12-28 | "Avaliar aula" deixa de ter conclusão manual: conclui ao salvar a avaliação, com o mesmo id | 5A e PRODUCT_SPEC 3.5 |
 | 2026-12-28 | Sugestões só na próxima aula válida (concluída ou agendada não terminada); se a aula anterior não foi avaliada, não se busca uma mais antiga. Substitui "relatório anterior mais recente" | Leitura do pedido da 5A; **a confirmar pela responsável** |
 | 2026-12-28 | Aula avaliada e corrigida para falta/cancelada: avaliação preservada só para consulta; voltando a concluída, volta a valer e a tarefa fica concluída | Preservar histórico; **a confirmar pela responsável** |
+| 2026-12-28 | 5B: análise sem pontuação numérica (o antigo mapeamento 3/2/1 não é usado) e sem cálculo de tendência; aviso de amostra pequena abaixo de 5 avaliações | Pedido da 5B; limite 5 **a confirmar pela responsável** |
+| 2026-12-28 | 5B: níveis são registros manuais com revisões, separados das avaliações e de `Student.level`; arquivado só consulta | Pedido da 5B |
+| 2026-12-28 | 5B: calendário e histórico de avaliações passaram da Visão geral para a aba Análise; a aba fica no endereço (`?aba=analise`) | Reunir a análise sem duplicar telas |

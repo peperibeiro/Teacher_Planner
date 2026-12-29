@@ -139,8 +139,12 @@ Implementado na 5A como **avaliação por aula** (`LessonEvaluation`).
 - Aula avaliada e depois corrigida para falta ou cancelada: a avaliação é preservada para consulta, sem edição e sem sugestões.
 - O perfil lista as avaliações da mais recente para a mais antiga, com consulta e edição.
 
-### 3.9 Análise
-Usa só relatórios salvos. Bom/Mediano/Insuficiente = 3/2/1, com os rótulos visíveis. "Não avaliado" não vira zero. Cada gráfico informa a quantidade de aulas avaliadas e tem tabela equivalente. Inclui evolução por critério, conteúdo concluído, aulas com evolução e linha do tempo.
+### 3.9 Análise (5B)
+- Aba **Análise** no perfil (ao lado de Visão geral): frequência, níveis, desempenho, observações, sugestões, calendário do aluno e histórico de avaliações.
+- Filtro de período (30 dias, 90 dias, 12 meses, todo o histórico ou datas escolhidas), pela data da aula. Vale para frequência, desempenho, textos e histórico.
+- Frequência = ministradas ÷ (ministradas + faltas do aluno). Cancelamentos e ausências da professora ficam fora; reposição concluída é uma ministrada e a original cancelada não conta de novo. Sem denominador, não há percentual.
+- Desempenho vem só de `LessonEvaluation` de aulas que seguem ministradas: distribuição por critério, linha do tempo com acesso à avaliação original, tabela por mês, conteúdo completo e aulas com evolução. Sem pontuação numérica ou composta. Aula sem avaliação não é nota. Menos de 5 avaliações: aviso de amostra pequena; nenhuma tendência é calculada.
+- Níveis de Fala, Compreensão, Leitura e Escrita (Básico, Intermediário, Avançado): registro manual com data e observação; editar guarda os valores anteriores. Aluno arquivado: só consulta.
 
 ### 3.10 Links
 Meet e Drive **são individuais por aluno** (não existe link global). No perfil do aluno e no detalhe da aula aparecem como ações rápidas — "Acessar aula (Google Meet)" e "Abrir materiais (Google Drive)" — usando o endereço daquele aluno, em nova aba. Só URLs `https`. Sem link, o botão dá lugar a "Cadastrar link". [Decisão de 2026-12-17]

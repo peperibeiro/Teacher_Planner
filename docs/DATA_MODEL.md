@@ -130,5 +130,8 @@ A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `s
 ### Avaliação por aula (5A, em memória)
 `LessonEvaluation` (`store.evaluations`, fonte única; não fica dentro de `Lesson`): `id` (`evaluation:<lessonId>`), `lessonId` (único), `studentId`, `participation`, `comprehension`, `reading`, `writing`, `pronunciation`, `engagement` (rating), `content`, `evolved`, `evolutionNotes?`, `notes?`, `suggestions?`, `createdAt`, `updatedAt`. Na Etapa 6 corresponde a `lesson_reports` (`content` ↔ `content_completed`, `evolved` ↔ `showed_progress`, `evolutionNotes` ↔ `progress_notes`, `notes` ↔ `observations`, `suggestions` ↔ `next_suggestions`). Nunca é apagada por correção da aula, cancelamento ou arquivamento. `Lesson.hasReport` não é usado pela avaliação: aula concluída já é protegida da agenda.
 
+### Níveis de desenvolvimento (5B, em memória)
+`LevelRecord` (`store.developmentLevels`): `id`, `studentId`, `skill` (`speaking`, `comprehension`, `reading`, `writing`), `level` (`basic`, `intermediate`, `advanced`), `date` (AAAA-MM-DD, não futura), `note?`, `createdAt`, `updatedAt`, `revisions[]` (`level`, `date`, `note?`, `replacedAt`). Nível atual = registro de data mais recente da habilidade. Nunca é apagado nem calculado; `Student.level` (texto do cadastro) continua independente. Frequência e métricas são derivadas na hora e não são armazenadas.
+
 ### Ainda sem modelo (planejado)
 Níveis e métricas (5B), planejamento por ocorrência e quadro (5C), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. Desde a 4E a duração nova é de 15 a 120, de 15 em 15; registros antigos (inclusive acima de 120 min) são preservados e continuam válidos.

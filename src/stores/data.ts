@@ -5,6 +5,7 @@ import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type
 import { evaluationOf, planEvaluation, settleReviewTask, type EvaluationDraft, type EvaluationResult } from '@/domain/evaluation'
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
+import { planLevel, type LevelInput, type LevelResult } from '@/domain/levels'
 import { planLost, planMakeup, type LostResult, type MakeupInput, type MakeupResult } from '@/domain/makeup'
 import { planOneOffLesson, type OneOffInput, type OneOffResult } from '@/domain/oneOffLesson'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
@@ -18,7 +19,7 @@ import { activeIndexOf, applyStudentPlan, planPause, planRestoreStudent, planRes
 import type { StudentDraft } from '@/domain/studentValidation'
 import type { DateKey } from '@/domain/dateKey'
 import { nowSP } from '@/domain/time'
-import type { AppNotification, Lesson, LessonEvaluation, Student, Task } from '@/domain/types'
+import type { AppNotification, Lesson, LessonEvaluation, LevelRecord, Student, Task } from '@/domain/types'
 import { loadAppData } from '@/services/demoService'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -38,6 +39,8 @@ export const useDataStore = defineStore('data', () => {
   const allNotifications = shallowRef<AppNotification[]>([])
   // Avaliações (5A): entidade própria, uma por aula. Nunca são apagadas (arquivar ou corrigir a aula não as remove).
   const evaluations = shallowRef<LessonEvaluation[]>([])
+  // Níveis de desenvolvimento (5B): registro manual, com histórico. Nunca apagados.
+  const developmentLevels = shallowRef<LevelRecord[]>([])
   const now = ref<Date>(nowSP())
 
   // Visão operacional: sem as aulas removidas da agenda. Calendários, resumos, listas e conflitos usam esta.
@@ -160,6 +163,13 @@ export const useDataStore = defineStore('data', () => {
     evaluations.value = result.evaluations
     allTasks.value = result.tasks
     markTasksRead(result.completedTaskIds)
+    return result
+  }
+  /** Registra um nível de desenvolvimento ou edita um registro (`editingId`). Recusado, nada muda. */
+  function saveLevel(studentId: string, input: LevelInput, editingId?: string): LevelResult {
+    refreshNow()
+    const result = planLevel({ students: students.value, levels: developmentLevels.value }, studentId, input, nowSP(), editingId)
+    if (result.ok) developmentLevels.value = result.levels
     return result
   }
   /** Notificações de tarefas concluídas por uma ação deixam de contar como não lidas. */
@@ -292,6 +302,7 @@ export const useDataStore = defineStore('data', () => {
       students.value = data.students
       allLessons.value = data.lessons
       evaluations.value = []
+      developmentLevels.value = []
       allTasks.value = data.tasks
       allNotifications.value = data.notifications
       extendHorizon()
@@ -312,5 +323,5 @@ export const useDataStore = defineStore('data', () => {
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, evaluations, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, saveEvaluation, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, evaluations, developmentLevels, saveLevel, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, saveEvaluation, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

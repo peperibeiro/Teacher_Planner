@@ -148,6 +148,32 @@ export interface LessonEvaluation {
   updatedAt: Date
 }
 
+/** Habilidades com nível de desenvolvimento (5B). Não são os critérios da avaliação por aula. */
+export type Skill = 'speaking' | 'comprehension' | 'reading' | 'writing'
+export type DevelopmentLevel = 'basic' | 'intermediate' | 'advanced'
+
+/** Valores que um registro tinha antes de ser editado. */
+export interface LevelRevision {
+  level: DevelopmentLevel
+  /** AAAA-MM-DD, calendário de São Paulo. */
+  date: string
+  note?: string
+  replacedAt: Date
+}
+
+/** Nível registrado pela professora para uma habilidade, numa data. Nunca é calculado nem apagado. */
+export interface LevelRecord {
+  id: string
+  studentId: string
+  skill: Skill
+  level: DevelopmentLevel
+  date: string
+  note?: string
+  createdAt: Date
+  updatedAt: Date
+  revisions: LevelRevision[]
+}
+
 export type TaskType = 'prepare_plan' | 'review_lesson' | 'resolve_cancellation' | 'absence_alert'
 /** Estado da tarefa. Urgência NÃO é estado: é calculada a partir do prazo (domain/tasks.ts). */
 export type TaskStatus = 'pending' | 'done' | 'cancelled'

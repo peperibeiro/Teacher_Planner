@@ -8,13 +8,14 @@ Prioridade: **Aluno → Agenda → Planejamento → Aula → Avaliação → An�
 Não implementar multiusuário nem generalizar agora.
 
 ## 2. Estado atual
-- **IMPLEMENTADO:** etapas 0–5A (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento, ações em linhas, durações de 15 a 120 min, modo escuro e avaliação por aula). Dados em memória com mocks: recarregar repõe tudo, inclusive apaga avaliações salvas (só o tema persiste).
+- **IMPLEMENTADO:** etapas 0–5B (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento, ações em linhas, durações de 15 a 120 min, modo escuro, avaliação por aula e análise individual). Dados em memória com mocks: recarregar repõe tudo, inclusive apaga avaliações e níveis salvos (só o tema persiste).
 - **VALIDAÇÃO TÉCNICA:** `npm ci`, lint, typecheck, Vitest e build do 4D **aprovados, conforme confirmação da usuária**.
 - **PENDENTE:** validação manual do 4D (só conta com confirmação da usuária), revisão humana do 4C, QA com leitor de tela e celular real.
 - **5A:** validada tecnicamente (`npm ci`, Vitest, lint, typecheck, build; conferência visual em desktop e celular no Chromium); revisão da responsável pendente.
 - **4E:** validada tecnicamente; revisão da responsável pendente.
-- **PLANEJADO:** 5B → 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
-- **Próximo passo:** 5B (análise individual), só a pedido. Pendentes: revisão da 4E e da 5A e checklist manual do 4D.
+- **5B:** aba Análise no perfil (`features/students/analysis`, `domain/analysis.ts`, `domain/levels.ts`, `store.developmentLevels`); validada com Vitest, lint, typecheck, build e Chromium (desktop, celular, claro e escuro); revisão da responsável pendente.
+- **PLANEJADO:** 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
+- **Próximo passo:** 5C (menu Aulas), só a pedido. Pendentes: revisão da 4E, da 5A, da 5B e checklist manual do 4D.
 - **Requisitos oficiais:** [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md).
 
 Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).

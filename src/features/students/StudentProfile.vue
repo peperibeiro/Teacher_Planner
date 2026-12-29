@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Perfil individual, com o calendário só deste aluno no fim.
+// Perfil individual em duas abas: visão geral (cadastro) e análise (calendário, frequência, níveis e avaliações).
 import { Archive, ArchiveRestore, ArrowLeft, CircleCheck, CirclePause, FolderOpen, Pause, Pencil, Play, Video } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import BaseAvatar from '@/components/BaseAvatar.vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseButton from '@/components/BaseButton.vue'
@@ -11,11 +12,10 @@ import { formatKeyBr } from '@/domain/dateKey'
 import { formatCents } from '@/domain/money'
 import type { StatusAction } from '@/domain/studentStatus'
 import type { Student } from '@/domain/types'
-import EvaluationHistory from '@/features/evaluation/EvaluationHistory.vue'
+import StudentAnalysis from './analysis/StudentAnalysis.vue'
 import { colorOf } from '@/services/demoService'
 import { absenceLabels } from './labels'
 import StudentArchiveDrawer from './StudentArchiveDrawer.vue'
-import StudentCalendar from './StudentCalendar.vue'
 import StudentStatusDrawer from './StudentStatusDrawer.vue'
 import type { ArchiveMode } from './useArchiveDialog'
 import { useStudentProfile } from './useStudentProfile'
@@ -32,6 +32,9 @@ const counts = computed(() => {
   ] as const
 })
 
+const route = useRoute()
+const tab = computed(() => (route.query.aba === 'analise' ? 'analysis' : 'overview'))
+const tabTo = (aba?: 'analise') => ({ name: 'student-detail', params: { id: props.student.id }, query: aba ? { aba } : {} })
 const dialog = ref<StatusAction | null>(null)
 const archiveDialog = ref<ArchiveMode | null>(null)
 const notice = ref('')
@@ -76,7 +79,14 @@ function onDone(message: string) {
 
     <p v-if="notice" class="done" role="status">{{ notice }}</p>
 
-    <div class="grid">
+    <nav class="tabs" aria-label="Seções do perfil">
+      <RouterLink :to="tabTo()" replace :class="{ on: tab === 'overview' }" :aria-current="tab === 'overview' ? 'page' : undefined">Visão geral</RouterLink>
+      <RouterLink :to="tabTo('analise')" replace :class="{ on: tab === 'analysis' }" :aria-current="tab === 'analysis' ? 'page' : undefined">Análise</RouterLink>
+    </nav>
+
+    <StudentAnalysis v-if="tab === 'analysis'" :key="student.id" :student="student" :lessons="p.lessons.value" />
+
+    <div v-else class="grid">
       <BaseCard as="section">
         <h2>Informações</h2>
         <dl>
@@ -115,7 +125,7 @@ function onDone(message: string) {
       </BaseCard>
 
       <BaseCard as="section">
-        <h2>Análise</h2>
+        <h2>Resumo das aulas</h2>
         <p class="muted small intro">Contagens das aulas registradas. "Agendadas" são as que ainda não têm desfecho.</p>
         <dl class="counts">
           <div v-for="[label, value] in counts" :key="label"><dt>{{ label }}</dt><dd class="tabular">{{ value }}</dd></div>
@@ -143,10 +153,6 @@ function onDone(message: string) {
       </BaseCard>
     </div>
 
-    <EvaluationHistory :key="student.id" :student-id="student.id" />
-
-    <StudentCalendar :lessons="p.lessons.value" :student-id="student.archive ? undefined : student.id" />
-
     <StudentStatusDrawer :mode="dialog ?? 'pause'" :student-id="dialog ? student.id : null" @close="dialog = null" @done="onDone" />
     <StudentArchiveDrawer :mode="archiveDialog ?? 'archive'" :student-id="archiveDialog ? student.id : null" @close="archiveDialog = null" @done="onDone" />
   </div>
@@ -155,6 +161,9 @@ function onDone(message: string) {
 <style scoped>
 .profile { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
 .back { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; min-height: 44px; color: var(--primary-strong); font-weight: 600; text-decoration: none; }
+.tabs { display: inline-flex; justify-self: start; gap: var(--space-1); padding: var(--space-1); border-radius: 999px; background: var(--surface-muted); }
+.tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-5); border-radius: 999px; color: var(--text); font-weight: 600; text-decoration: none; }
+.tabs a.on { background: var(--primary); color: var(--on-primary); }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .who { flex: 1 1 200px; min-width: 0; display: grid; justify-items: start; gap: var(--space-1); }
 h1, h2, p, dd, li { overflow-wrap: anywhere; }
