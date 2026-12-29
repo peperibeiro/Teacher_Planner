@@ -113,17 +113,14 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 - Cancelar a aula cancela as tarefas de plano e avaliação. Falta também cancela a avaliação. [P]
 - Aula futura removida por edição de horário ou pausa: a tarefa pendente dela fica oculta (não é apagada) e volta se a aula voltar. Comportamento provisório da Etapa 3. [P]
 
-### 3.6 Financeiro
-Três números sempre separados e rotulados:
-- **Previsto:** soma do valor registrado em cada ocorrência normal do mês, excluindo as já definidas como não cobráveis. [P]
-- **Faturável/realizado:** aulas concluídas, mais faltas, cancelamentos e perdidas definidos como cobráveis.
-- **Recebido:** somente pagamentos registrados manualmente (data, valor, aluno, mês de referência). [P]
-
-Regras:
-- Valor copiado para a aula na criação; mudar o preço só afeta aulas futuras, a partir da vigência escolhida. [P]
-- Reposição **nunca** gera cobrança; a cobrança pertence à original, no mês dela. [P]
-- Política por aluno para falta do aluno, cancelamento pelo aluno, falta ou cancelamento da professora e aula perdida: `cobrar`, `não cobrar` ou `decidir caso a caso`. Padrão: **caso a caso**, que fica "a definir" e fora do faturável.
-- Telas: geral, por aluno, comparação mês a mês e projeção.
+### 3.6 Financeiro (5F)
+- **Previsão** (aulas futuras agendadas, até 90 dias), **cobrança** (valor lançado) e **recebimento** (pagamento registrado) são separados. Previsão não é dinheiro recebido nem repete cobrança já lançada.
+- Uma cobrança por ocorrência; a chave é a aula de origem (vale para a reposição). Valor em centavos, congelado da aula; mudança de preço não altera cobranças.
+- Situações: pendente, parcialmente paga, paga, cancelada. "Vencida" é calculada. Cancelar exige estornar antes; nada é excluído.
+- Pagamento (PIX, dinheiro, transferência, cartão, outra) alocado em uma ou várias cobranças, sem passar do saldo e sem gerar crédito. Estorno preserva o registro.
+- Políticas (cobrar, não cobrar, revisar): concluída cobra; ausência da professora não cobra; falta, cancelamentos e reposição vão para revisão até serem configurados. Cancelamento pela professora segue a ausência da professora. Antecedência padrão 24 h; vencimento automático 7 dias após a aula. A preferência de falta do aluno prevalece.
+- Mudar a política vale para ocorrências ainda não decididas. Aula corrigida depois do lançamento mantém a cobrança e recebe um aviso.
+- Fora do escopo: despesas, fiscal, bancos, assinaturas.
 
 ### 3.7 Faltas
 - Conta faltas do aluno; cancelamentos aparecem à parte.

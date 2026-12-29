@@ -18,7 +18,7 @@ Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, ty
 | 5C | Menu Aulas, planejamento, quadro de 5 colunas (inclui a 5C.1: ocorrências não ministradas, histórico e versões) | concluída e validada tecnicamente (próxima: 5D); revisão da responsável pendente | Cinco colunas com transições automáticas; um plano por ocorrência | DOCX |
 | 5D | Tarefas personalizadas e lembretes | planejada | Sem duplicar tarefa | — |
 | 5E | Temporizador e avisos | planejada | Alertas únicos; não conclui a aula | — |
-| 5F | Financeiro | planejada | Três valores separados; reposição não cobra | Cobrança online |
+| 5F | Financeiro: resumo, cobranças, pagamentos, políticas, previsão | implementada e testada; revisão da responsável pendente | Três valores separados; uma cobrança por ocorrência; nada é apagado | Cobrança online, fiscal, despesas |
 | 6 | Supabase, persistência, autenticação, perfil | planejada | Outro usuário não lê nada; constraints testadas | Multiusuário |
 | 7 | Planos de aula e DOCX | planejada | Só os campos previstos mudam; abre no Word | Alterar o modelo original |
 | 8 | PWA e instalação, Service Worker, Push API, notificações do Windows e em segundo plano, automações | planejada | Instalável; notificações e rotinas sem duplicar | Prometer push sem a infraestrutura |

@@ -14,6 +14,7 @@ import TaskDetailDrawer from '@/features/tasks/TaskDetailDrawer.vue'
 import TimerAlertBanner from '@/features/timer/TimerAlertBanner.vue'
 import { useDataStore } from '@/stores/data'
 import { useTimerStore } from '@/stores/timer'
+import { useFinanceStore } from '@/stores/finance'
 import { useUiStore } from '@/stores/ui'
 import BottomNav from './BottomNav.vue'
 import SideNav from './SideNav.vue'
@@ -21,6 +22,7 @@ import TopBar from './TopBar.vue'
 
 const ui = useUiStore()
 const data = useDataStore()
+useFinanceStore() // acompanha as aulas desde o início, para lançar as cobranças na conclusão
 const more = navItems.filter((n) => !n.primary)
 const timer = useTimerStore()
 let stopClock: (() => void) | undefined

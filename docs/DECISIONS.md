@@ -148,3 +148,5 @@
 | 2026-12-28 | 5C.1: versão nova só quando algum campo muda (espaços nas pontas não contam); sem restauração | Pedido da 5C.1 |
 | 2026-12-28 | 5D: preparação reutiliza a tarefa `prepare_plan:<aula>`; prazo passa a ser o horário da aula; antecedência padrão de 3 dias, guardada no navegador | Pedido da 5D |
 | 2026-12-28 | 5D: tarefas manuais usam a mesma entidade `Task` (`manual`); prazo não pode ser anterior à data; "próxima" = 7 dias; categoria em texto livre, padrão "Geral" | Detalhes não especificados; **a confirmar pela responsável** |
+| 2026-12-29 | 5F: política vale só para ocorrências ainda não decididas; nunca cobra o passado | Evita cobrança retroativa |
+| 2026-12-29 | 5F: vencimento automático 7 dias após a aula e antecedência de 24 h, ambos configuráveis; cancelamento pela professora tratado como ausência dela | Padrões propostos; a confirmar |

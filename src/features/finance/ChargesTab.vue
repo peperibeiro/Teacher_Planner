@@ -1,0 +1,130 @@
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import BaseButton from '@/components/BaseButton.vue'
+import BaseCard from '@/components/BaseCard.vue'
+import BaseField from '@/components/BaseField.vue'
+import BaseSelect from '@/components/BaseSelect.vue'
+import { balanceOf, chargeStatus, isOverdue, needsAttention, paidCents, situationLabel, statusLabel, type Charge } from '@/domain/finance'
+import { formatKeyBr } from '@/domain/dateKey'
+import { clock, dayKey } from '@/domain/calendar'
+import { centsToInput, formatCents, parseMoneyToCents } from '@/domain/money'
+import { useDataStore } from '@/stores/data'
+import { useFinanceStore } from '@/stores/finance'
+import { studentOptions } from './options'
+
+const props = defineProps<{ month: string; studentId: string }>()
+const data = useDataStore()
+const fin = useFinanceStore()
+
+const filter = ref('all')
+const allMonths = ref(false)
+const filters = [{ value: 'all', label: 'Todas' }, { value: 'pending', label: 'Pendente' }, { value: 'partial', label: 'Parcialmente paga' }, { value: 'paid', label: 'Paga' }, { value: 'overdue', label: 'Vencida' }, { value: 'cancelled', label: 'Cancelada' }]
+const list = computed(() => fin.charges
+  .filter((c) => (allMonths.value || c.date.startsWith(props.month)) && (!props.studentId || c.studentId === props.studentId))
+  .filter((c) => filter.value === 'all' || (filter.value === 'overdue' ? isOverdue(c, fin.payments, fin.today) : chargeStatus(c, fin.payments) === filter.value))
+  .sort((a, b) => b.date.localeCompare(a.date)))
+
+const editing = ref<string | null>(null) // id, 'new' ou fechado
+const form = reactive({ studentId: '', lessonId: '', description: '', amount: '', date: '', due: '' })
+const error = ref('')
+const lessonOptions = computed(() => [{ value: '', label: 'Sem aula vinculada' }, ...data.allLessons
+  .filter((l) => l.studentId === form.studentId && !l.agendaRemoval)
+  .sort((a, b) => b.start.getTime() - a.start.getTime())
+  .map((l) => ({ value: l.id, label: `${formatKeyBr(dayKey(l.start))} ${clock(l.start)}` }))])
+
+function open(charge?: Charge) {
+  error.value = ''
+  editing.value = charge?.id ?? 'new'
+  Object.assign(form, charge
+    ? { studentId: charge.studentId, lessonId: charge.lessonId ?? '', description: charge.description, amount: centsToInput(charge.amountCents), date: charge.date, due: charge.due }
+    : { studentId: props.studentId, lessonId: '', description: '', amount: '', date: fin.today, due: fin.today })
+}
+function save() {
+  const values = { studentId: form.studentId, description: form.description, amountCents: parseMoneyToCents(form.amount) ?? 0, date: form.date, due: form.due }
+  const result = editing.value === 'new' ? fin.addCharge(values, form.lessonId || undefined) : fin.updateCharge(editing.value!, values)
+  if (result.ok) editing.value = null
+  else error.value = result.error
+}
+const confirming = ref<string | null>(null)
+function cancel(id: string) {
+  const result = fin.voidCharge(id)
+  error.value = result.ok ? '' : result.error
+  confirming.value = null
+}
+const nameOf = (id: string) => data.studentsById[id]?.name ?? 'Aluno'
+const reviewError = ref('')
+function resolve(event: string, charge: boolean) {
+  reviewError.value = fin.resolveReview(event, charge) ? '' : 'Não há valor nesta aula. Se for o caso, crie uma cobrança manual.'
+}
+</script>
+
+<template>
+  <div class="stack">
+    <BaseCard v-if="fin.reviews.length" as="section">
+      <h2>Para revisar ({{ fin.reviews.length }})</h2>
+      <p class="muted small">Nada é cobrado sem a sua decisão.</p>
+      <ul class="fin-list">
+        <li v-for="r in fin.reviews.filter((x) => !props.studentId || x.lesson.studentId === props.studentId)" :key="r.event">
+          <div class="fin-head"><span>{{ nameOf(r.lesson.studentId) }} · {{ formatKeyBr(dayKey(r.lesson.start)) }}</span><span class="tabular">{{ formatCents((r.origin ?? r.lesson).priceCents) }}</span></div>
+          <span class="small">{{ r.situation === 'unknown' ? 'Situação ou origem não identificada' : situationLabel[r.situation] }}</span>
+          <div class="fin-actions">
+            <BaseButton variant="secondary" @click="resolve(r.event, true)">Cobrar</BaseButton>
+            <BaseButton variant="ghost" @click="resolve(r.event, false)">Não cobrar</BaseButton>
+          </div>
+        </li>
+      </ul>
+      <p v-if="reviewError" class="fin-error" role="alert">{{ reviewError }}</p>
+    </BaseCard>
+
+    <BaseCard as="section">
+      <h2>Cobranças</h2>
+      <div class="fin-form">
+        <BaseSelect v-model="filter" label="Situação" :options="filters" />
+        <label class="check"><input v-model="allMonths" type="checkbox" /> Todos os períodos</label>
+      </div>
+      <p v-if="error && !editing" class="fin-error" role="alert">{{ error }}</p>
+      <div v-if="!editing" class="fin-actions"><BaseButton @click="open()">Nova cobrança</BaseButton></div>
+      <form v-else class="fin-form" novalidate @submit.prevent="save">
+        <BaseSelect v-model="form.studentId" label="Aluno" placeholder="Escolha" :options="studentOptions(data.students)" :disabled="editing !== 'new'" />
+        <BaseSelect v-if="editing === 'new'" v-model="form.lessonId" label="Aula relacionada" :options="lessonOptions" />
+        <BaseField v-model="form.description" label="Descrição" />
+        <BaseField v-model="form.amount" label="Valor (R$)" />
+        <BaseField v-model="form.date" type="date" label="Data de referência" />
+        <BaseField v-model="form.due" type="date" label="Vencimento" />
+        <p v-if="error" class="fin-error wide" role="alert">{{ error }}</p>
+        <div class="fin-actions wide">
+          <BaseButton type="submit">Salvar cobrança</BaseButton>
+          <BaseButton variant="ghost" @click="editing = null">Voltar</BaseButton>
+        </div>
+      </form>
+
+      <p v-if="!list.length" class="muted">Nenhuma cobrança neste filtro.</p>
+      <ul class="fin-list">
+        <li v-for="c in list" :key="c.id">
+          <div class="fin-head"><span>{{ nameOf(c.studentId) }} · {{ c.description }}</span><span class="tabular">{{ formatCents(c.amountCents) }}</span></div>
+          <span class="small">
+            {{ statusLabel[chargeStatus(c, fin.payments)] }}<strong v-if="isOverdue(c, fin.payments, fin.today)" class="fin-error"> · Vencida</strong>
+            · {{ c.source === 'auto' ? 'automática' : 'manual' }} · referência {{ formatKeyBr(c.date) }} · vence {{ formatKeyBr(c.due) }}
+          </span>
+          <span class="small tabular">Pago {{ formatCents(paidCents(c.id, fin.payments)) }} · saldo {{ formatCents(balanceOf(c, fin.payments)) }}</span>
+          <span v-if="needsAttention(c, data.allLessons)" class="small fin-error">A aula mudou depois do lançamento. Revise esta cobrança.</span>
+          <div v-if="!c.cancelledAt" class="fin-actions">
+            <BaseButton variant="ghost" :aria-label="`Editar: ${nameOf(c.studentId)}, ${c.description}`" @click="open(c)">Editar</BaseButton>
+            <template v-if="confirming === c.id">
+              <BaseButton variant="secondary" @click="cancel(c.id)">Confirmar cancelamento</BaseButton>
+              <BaseButton variant="ghost" @click="confirming = null">Manter</BaseButton>
+            </template>
+            <BaseButton v-else variant="ghost" :aria-label="`Cancelar: ${nameOf(c.studentId)}, ${c.description}`" @click="confirming = c.id">Cancelar cobrança</BaseButton>
+          </div>
+        </li>
+      </ul>
+    </BaseCard>
+  </div>
+</template>
+
+<style scoped src="./finance.css"></style>
+<style scoped>
+.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; align-self: end; }
+.fin-actions { margin-block: var(--space-2); }
+form { margin-block: var(--space-3); }
+</style>

@@ -1,21 +1,18 @@
-# Teacher Planner — contexto curto (5E)
+# Teacher Planner — contexto curto (5F)
 
 Planner de uma professora de inglês (Livia). Vue 3, TypeScript, Pinia, Vitest. Dados em memória.
-Branch `etapa-05-5e`, a partir de `6244194` (5D). `main` não foi alterada; nada publicado.
-Regras: [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md). Estado até a 5C: [docs/CONTEXTO_COMPLETO.md](docs/CONTEXTO_COMPLETO.md). Documentos em `docs/` não foram atualizados para a 5E.
+Branch `etapa-05-5f`, a partir de `d6c1744` (5E). `main` não foi alterada; nada publicado.
+Regras: [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) (3.6 para o financeiro). Estado até a 5C: [docs/CONTEXTO_COMPLETO.md](docs/CONTEXTO_COMPLETO.md).
 
-## 5E — Temporizador (`/temporizador`)
-- `domain/timer.ts` (regras), `stores/timer.ts` (estado único, `localStorage` `teacher-planner:timer`), `views/TimerView.vue`, `features/timer/TimerAlertBanner.vue`; relógio ligado no `AppShell`.
-- Início manual; tempo por `Date.now()`; uma sessão; aula travada enquanto roda ou pausada; não muda a aula nem a agenda.
-- Alertas: 10 min (sessão > 10), término e intervalo opcional. Vários vencidos juntos geram um aviso só.
-- Notificação do navegador só com permissão pedida por botão. Sem Push nem Service Worker (etapa 8).
-- Testes: `integration/temporizador5e.test.ts`. 1055/1055, lint, typecheck e build aprovados.
-
-## 5D
-- Tarefas manuais, filtros e preparação automática (`domain/prepTasks.ts`); antecedência em `localStorage`.
+## 5F — Financeiro (`/financeiro`)
+- `domain/finance.ts` (regras), `stores/finance.ts` (acompanha `data.allLessons`; ligado no `AppShell`), `views/FinanceView.vue` e `features/finance/`.
+- Uma cobrança por aula de origem; valor = `Lesson.priceCents`; nada é apagado (cancelamento e estorno).
+- Só aula concluída cobra por padrão; falta, cancelamentos e reposição vão para revisão. Política não age no passado já decidido.
+- Testes: `domain/finance.test.ts`. 1065/1065, lint, typecheck e build aprovados; fumaça em 1440 e 375 px.
 
 ## Limitações
-- Duas abas abertas avisam em duplicidade.
-- Com o app fechado não há aviso; em segundo plano o navegador pode atrasar o alerta.
-- Em alguns navegadores móveis só o aviso na tela funciona.
-- Pendente: revisão manual da responsável (5D e 5E) e teste em celular real.
+- Sem persistência: não usar como registro financeiro definitivo (Etapa 6).
+- Previsão só alcança as aulas geradas (90 dias). Home e perfil ainda mostram as estimativas anteriores, calculadas de outra forma.
+- Os dados de exemplo geram cobranças para as aulas passadas concluídas, em parte já vencidas.
+- 5E: duas abas avisam em duplicidade; sem aviso com o app fechado.
+- Pendente: revisão manual da responsável (5D, 5E, 5F) e celular real.

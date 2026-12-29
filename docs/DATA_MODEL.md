@@ -138,3 +138,6 @@ A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `s
 
 ### Ainda sem modelo (planejado)
 Níveis e métricas (5B), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. Desde a 4E a duração nova é de 15 a 120, de 15 em 15; registros antigos (inclusive acima de 120 min) são preservados e continuam válidos.
+
+### Financeiro (5F, em memória)
+`Charge` (aluno, aula, `occurrenceKey`, origem manual/automática, valor, referência, vencimento, `cancelledAt`, `revisions`), `Payment` (aluno, valor, data, forma, observação, `allocations`, `reversedAt`), `BillingPolicy` e `decided` (decisão por `aula:estado`). Regras em `domain/finance.ts`, estado em `stores/finance.ts`. Na Etapa 6: unicidade por `occurrenceKey`.

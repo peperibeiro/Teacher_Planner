@@ -1,0 +1,276 @@
+// Financeiro (5F). Regras puras, valores inteiros em centavos. Nada é apagado: cobranças são canceladas e
+// pagamentos estornados. Cobrança (lançada), recebimento (pago) e previsão (aulas futuras) nunca se misturam.
+import { dayKey } from './calendar'
+import { addDaysKey, isValidKey, type DateKey } from './dateKey'
+import type { Lesson, Student } from './types'
+
+export const SITUATIONS = ['completed', 'student_absence', 'cancel_early', 'cancel_late', 'teacher_absence', 'makeup'] as const
+export type Situation = (typeof SITUATIONS)[number]
+export type PolicyAction = 'charge' | 'none' | 'review'
+export interface BillingPolicy { actions: Record<Situation, PolicyAction>; noticeHours: number; dueDays: number }
+
+export const situationLabel: Record<Situation, string> = {
+  completed: 'Aula concluída', student_absence: 'Falta do aluno', cancel_early: 'Cancelamento pelo aluno com antecedência',
+  cancel_late: 'Cancelamento pelo aluno fora do prazo', teacher_absence: 'Ausência da professora', makeup: 'Reposição',
+}
+export const actionLabel: Record<PolicyAction, string> = { charge: 'Cobrar integralmente', none: 'Não cobrar', review: 'Revisar manualmente' }
+
+/** Padrões seguros: só a aula concluída cobra sozinha; o que é ambíguo vai para revisão. */
+export const defaultPolicy = (): BillingPolicy => ({
+  actions: { completed: 'charge', student_absence: 'review', cancel_early: 'review', cancel_late: 'review', teacher_absence: 'none', makeup: 'review' },
+  noticeHours: 24, dueDays: 7,
+})
+
+export interface ChargeValues { studentId: string; description: string; amountCents: number; date: DateKey; due: DateKey }
+export interface Charge extends ChargeValues {
+  id: string
+  lessonId?: string
+  /** Aula de origem: identificador estável que impede duas cobranças da mesma ocorrência (e da reposição dela). */
+  occurrenceKey?: string
+  source: 'manual' | 'auto'
+  createdAt: Date
+  cancelledAt?: Date
+  /** Valores anteriores a cada edição. */
+  revisions: (ChargeValues & { replacedAt: Date })[]
+}
+
+export const PAYMENT_METHODS = ['pix', 'cash', 'transfer', 'card', 'other'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+export const methodLabel: Record<PaymentMethod, string> = { pix: 'PIX', cash: 'Dinheiro', transfer: 'Transferência', card: 'Cartão', other: 'Outra' }
+export interface Allocation { chargeId: string; cents: number }
+export interface Payment {
+  id: string
+  studentId: string
+  amountCents: number
+  date: DateKey
+  method: PaymentMethod
+  note?: string
+  allocations: Allocation[]
+  createdAt: Date
+  reversedAt?: Date
+}
+
+const validCents = (n: number) => Number.isSafeInteger(n) && n > 0
+
+export function paidCents(chargeId: string, payments: readonly Payment[]): number {
+  return payments.filter((p) => !p.reversedAt).flatMap((p) => p.allocations).filter((a) => a.chargeId === chargeId).reduce((sum, a) => sum + a.cents, 0)
+}
+export const balanceOf = (c: Charge, payments: readonly Payment[]): number => (c.cancelledAt ? 0 : c.amountCents - paidCents(c.id, payments))
+
+export type ChargeStatus = 'pending' | 'partial' | 'paid' | 'cancelled'
+export const statusLabel: Record<ChargeStatus, string> = { pending: 'Pendente', partial: 'Parcialmente paga', paid: 'Paga', cancelled: 'Cancelada' }
+export function chargeStatus(c: Charge, payments: readonly Payment[]): ChargeStatus {
+  if (c.cancelledAt) return 'cancelled'
+  const paid = paidCents(c.id, payments)
+  return paid >= c.amountCents ? 'paid' : paid > 0 ? 'partial' : 'pending'
+}
+/** Vencida é sempre calculada: saldo restante e vencimento anterior a hoje. */
+export const isOverdue = (c: Charge, payments: readonly Payment[], today: DateKey): boolean => c.due < today && balanceOf(c, payments) > 0
+
+// ---- Aulas → cobranças
+
+/** Aula de origem (segue as reposições). `null` quando a origem não pode ser identificada. */
+export function originOf(lesson: Lesson, byId: ReadonlyMap<string, Lesson>): Lesson | null {
+  let current = lesson
+  const seen = new Set<string>()
+  while (current.kind === 'makeup') {
+    const parent: Lesson | undefined = current.makeupForId ? byId.get(current.makeupForId) : undefined
+    if (!parent || seen.has(parent.id)) return null
+    seen.add(current.id)
+    current = parent
+  }
+  return current
+}
+
+/** Situação financeira de uma aula, ou `null` se não há o que decidir (agendada ou removida da agenda). */
+export function situationOf(lesson: Lesson, noticeHours: number): Situation | 'unknown' | null {
+  if (lesson.agendaRemoval || lesson.status === 'scheduled') return null
+  // Reposição cancelada não decide nada: vale o cancelamento da aula de origem.
+  if (lesson.kind === 'makeup') return lesson.status === 'cancelled' ? null : lesson.status === 'completed' ? 'makeup' : 'unknown'
+  if (lesson.status !== 'cancelled') return lesson.status
+  const cancel = lesson.cancellation
+  if (!cancel) return 'unknown'
+  if (cancel.by === 'teacher') return 'teacher_absence'
+  return lesson.start.getTime() - cancel.cancelledAt.getTime() >= noticeHours * 3_600_000 ? 'cancel_early' : 'cancel_late'
+}
+
+/** A preferência de falta cadastrada no aluno é uma regra definida e prevalece sobre a geral. */
+function actionFor(situation: Situation | 'unknown', student: Student | undefined, policy: BillingPolicy): PolicyAction {
+  if (situation === 'unknown') return 'review'
+  if (situation === 'student_absence' && student && student.absencePolicy !== 'unset') return student.absencePolicy === 'charge' ? 'charge' : 'none'
+  return policy.actions[situation]
+}
+
+export interface BillingState {
+  charges: readonly Charge[]
+  /** Decisão já tomada para cada ocorrência (`aula:situação`). Mudar a política não revê o passado. */
+  decided: Readonly<Record<string, PolicyAction>>
+}
+
+export const autoChargeId = (occurrenceKey: string) => `charge:${occurrenceKey}`
+
+function lessonCharge(origin: Lesson, lesson: Lesson, policy: BillingPolicy, now: Date): Charge {
+  const date = dayKey(lesson.start)
+  return {
+    id: autoChargeId(origin.id), occurrenceKey: origin.id, lessonId: lesson.id, studentId: lesson.studentId, source: 'auto',
+    description: `${lesson.kind === 'makeup' ? 'Reposição' : 'Aula'} de ${date.split('-').reverse().join('/')}`,
+    amountCents: origin.priceCents, date, due: addDaysKey(date, policy.dueDays), createdAt: now, revisions: [],
+  }
+}
+
+/** Aplica a política às ocorrências ainda não decididas. Idempotente: sem novidade, devolve o mesmo estado. */
+export function syncCharges(state: BillingState, lessons: readonly Lesson[], students: readonly Student[], policy: BillingPolicy, now: Date): BillingState {
+  const byId = new Map(lessons.map((l) => [l.id, l]))
+  const studentById = new Map(students.map((s) => [s.id, s]))
+  const keys = new Set(state.charges.flatMap((c) => (c.occurrenceKey ? [c.occurrenceKey] : [])))
+  const added: Charge[] = []
+  const decided: Record<string, PolicyAction> = {}
+  for (const lesson of lessons) {
+    const situation = situationOf(lesson, policy.noticeHours)
+    if (!situation) continue
+    const event = `${lesson.id}:${lesson.status}`
+    if (state.decided[event]) continue
+    const origin = originOf(lesson, byId)
+    const action = origin ? actionFor(situation, studentById.get(lesson.studentId), policy) : 'review'
+    decided[event] = action
+    if (action === 'charge' && origin && origin.priceCents > 0 && !keys.has(origin.id)) {
+      added.push(lessonCharge(origin, lesson, policy, now))
+      keys.add(origin.id)
+    }
+  }
+  if (!Object.keys(decided).length) return state
+  return { charges: added.length ? [...state.charges, ...added] : state.charges, decided: { ...state.decided, ...decided } }
+}
+
+export interface ReviewItem { lesson: Lesson; situation: Situation | 'unknown'; origin: Lesson | null; event: string }
+
+/** Ocorrências que esperam decisão da professora. */
+export function reviewItems(state: BillingState, lessons: readonly Lesson[], policy: BillingPolicy): ReviewItem[] {
+  const byId = new Map(lessons.map((l) => [l.id, l]))
+  const keys = new Set(state.charges.flatMap((c) => (c.occurrenceKey ? [c.occurrenceKey] : [])))
+  return lessons.flatMap((lesson) => {
+    const event = `${lesson.id}:${lesson.status}`
+    const situation = situationOf(lesson, policy.noticeHours)
+    if (!situation || state.decided[event] !== 'review') return []
+    const origin = originOf(lesson, byId)
+    return keys.has((origin ?? lesson).id) ? [] : [{ lesson, situation, origin, event }]
+  }).sort((a, b) => b.lesson.start.getTime() - a.lesson.start.getTime())
+}
+
+/** A aula de uma cobrança automática mudou de situação depois do lançamento: avisar, nunca apagar. */
+export function needsAttention(charge: Charge, lessons: readonly Lesson[]): boolean {
+  if (charge.source !== 'auto' || charge.cancelledAt) return false
+  const lesson = lessons.find((l) => l.id === charge.lessonId)
+  return !lesson || !!lesson.agendaRemoval || lesson.status === 'scheduled' || lesson.status === 'teacher_absence'
+}
+
+// ---- Previsão
+
+export interface Forecast { cents: number; lessons: number; toReview: number }
+
+/** Aulas futuras agendadas do período, sem as que já têm cobrança. Não é dinheiro lançado nem recebido. */
+export function forecast(lessons: readonly Lesson[], charges: readonly Charge[], policy: BillingPolicy, now: Date, month: string, studentId = ''): Forecast {
+  const byId = new Map(lessons.map((l) => [l.id, l]))
+  const keys = new Set(charges.flatMap((c) => (c.occurrenceKey ? [c.occurrenceKey] : [])))
+  const result = { cents: 0, lessons: 0, toReview: 0 }
+  const future = lessons.filter((l) => l.status === 'scheduled' && !l.agendaRemoval && l.start.getTime() > now.getTime()
+    && dayKey(l.start).startsWith(month) && (!studentId || l.studentId === studentId))
+  for (const lesson of future) {
+    const origin = originOf(lesson, byId)
+    if (origin && keys.has(origin.id)) continue
+    const action = origin ? policy.actions[lesson.kind === 'makeup' ? 'makeup' : 'completed'] : 'review'
+    if (action === 'review') result.toReview++
+    if (action !== 'charge' || !origin || origin.priceCents <= 0) continue
+    keys.add(origin.id)
+    result.cents += origin.priceCents
+    result.lessons++
+  }
+  return result
+}
+
+/** Painel do mês (`AAAA-MM`). Saldos e contagens pelas cobranças com referência no mês; recebido pela data do pagamento. */
+export function monthSummary(charges: readonly Charge[], payments: readonly Payment[], today: DateKey, month: string, studentId = '') {
+  const mine = <T extends { studentId: string; date: DateKey }>(list: readonly T[]) =>
+    list.filter((x) => x.date.startsWith(month) && (!studentId || x.studentId === studentId))
+  const active = mine(charges).filter((c) => !c.cancelledAt)
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+  const open = active.filter((c) => balanceOf(c, payments) > 0)
+  return {
+    receivedCents: sum(mine(payments).filter((p) => !p.reversedAt).map((p) => p.amountCents)),
+    pendingCents: sum(open.map((c) => balanceOf(c, payments))),
+    overdueCents: sum(open.filter((c) => c.due < today).map((c) => balanceOf(c, payments))),
+    paidCount: active.length - open.length,
+    pendingCount: open.length,
+  }
+}
+
+// ---- Cobranças e pagamentos
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+const fail = (error: string): { ok: false; error: string } => ({ ok: false, error })
+
+function chargeError(v: ChargeValues): string | null {
+  if (!v.studentId) return 'Escolha o aluno.'
+  if (!v.description.trim()) return 'Informe a descrição.'
+  if (!validCents(v.amountCents)) return 'Informe um valor maior que zero.'
+  if (!isValidKey(v.date)) return 'Informe a data de referência.'
+  if (!isValidKey(v.due) || v.due < v.date) return 'O vencimento deve ser igual ou posterior à data de referência.'
+  return null
+}
+
+export function createCharge(charges: readonly Charge[], values: ChargeValues, lesson: Lesson | undefined, lessons: readonly Lesson[], id: string, now: Date): Result<Charge> {
+  const error = chargeError(values)
+  if (error) return fail(error)
+  let occurrenceKey: string | undefined
+  if (lesson) {
+    if (lesson.studentId !== values.studentId) return fail('A aula é de outro aluno.')
+    occurrenceKey = (originOf(lesson, new Map(lessons.map((l) => [l.id, l]))) ?? lesson).id
+    if (charges.some((c) => c.occurrenceKey === occurrenceKey)) return fail('Esta ocorrência já tem uma cobrança.')
+  }
+  return { ok: true, value: { ...values, description: values.description.trim(), id, lessonId: lesson?.id, occurrenceKey, source: 'manual', createdAt: now, revisions: [] } }
+}
+
+export function editCharge(charge: Charge, values: ChargeValues, payments: readonly Payment[], now: Date): Result<Charge> {
+  if (charge.cancelledAt) return fail('Cobrança cancelada não pode ser editada.')
+  const next = { ...values, studentId: charge.studentId }
+  const error = chargeError(next)
+  if (error) return fail(error)
+  if (next.amountCents < paidCents(charge.id, payments)) return fail('O valor não pode ser menor que o já pago.')
+  const { studentId, description, amountCents, date, due } = charge
+  return { ok: true, value: { ...charge, ...next, description: next.description.trim(), revisions: [...charge.revisions, { studentId, description, amountCents, date, due, replacedAt: now }] } }
+}
+
+export function cancelCharge(charge: Charge, payments: readonly Payment[], now: Date): Result<Charge> {
+  if (charge.cancelledAt) return fail('A cobrança já está cancelada.')
+  if (paidCents(charge.id, payments) > 0) return fail('Estorne os pagamentos antes de cancelar a cobrança.')
+  return { ok: true, value: { ...charge, cancelledAt: now } }
+}
+
+export interface PaymentInput { studentId: string; amountCents: number; date: DateKey; method: string; note?: string; allocations: Allocation[] }
+
+export function createPayment(charges: readonly Charge[], payments: readonly Payment[], input: PaymentInput, today: DateKey, id: string, now: Date): Result<Payment> {
+  if (!input.studentId) return fail('Escolha o aluno.')
+  if (!validCents(input.amountCents)) return fail('Informe um valor maior que zero.')
+  if (!isValidKey(input.date) || input.date > today) return fail('Informe a data do pagamento, até hoje.')
+  if (!(PAYMENT_METHODS as readonly string[]).includes(input.method)) return fail('Escolha a forma de pagamento.')
+  const allocations = input.allocations.filter((a) => a.cents !== 0)
+  if (!allocations.length) return fail('Informe quanto vai para cada cobrança.')
+  if (new Set(allocations.map((a) => a.chargeId)).size !== allocations.length) return fail('Cobrança repetida na distribuição.')
+  for (const a of allocations) {
+    const charge = charges.find((c) => c.id === a.chargeId)
+    if (!charge || charge.studentId !== input.studentId || charge.cancelledAt) return fail('Cobrança inválida para este aluno.')
+    if (!validCents(a.cents) || a.cents > balanceOf(charge, payments)) return fail('Não é possível pagar mais que o saldo da cobrança.')
+  }
+  if (allocations.reduce((sum, a) => sum + a.cents, 0) !== input.amountCents) return fail('A soma distribuída deve ser igual ao valor pago.')
+  return { ok: true, value: { id, studentId: input.studentId, amountCents: input.amountCents, date: input.date, method: input.method as PaymentMethod, note: input.note?.trim() || undefined, allocations, createdAt: now } }
+}
+
+/** Distribui o valor pelas cobranças em aberto, da que vence primeiro. A sobra não vira crédito. */
+export function distribute(amountCents: number, charges: readonly Charge[], payments: readonly Payment[]): Allocation[] {
+  let left = amountCents
+  return [...charges].sort((a, b) => a.due.localeCompare(b.due)).flatMap((c) => {
+    const cents = Math.min(left, balanceOf(c, payments))
+    left -= cents
+    return cents > 0 ? [{ chargeId: c.id, cents }] : []
+  })
+}
