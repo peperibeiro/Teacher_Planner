@@ -15,11 +15,13 @@ export interface MakeupInput {
   /** "HH:mm", em São Paulo. */
   time: string
   durationMinutes: number
+  /** Outras aulas originais atendidas pela mesma reposição, além da principal. */
+  otherOriginIds?: string[]
 }
 
 /** Por que um cancelamento não pode (mais) ser resolvido. */
 export type ResolutionBlock = 'not_found' | 'not_cancelled' | 'not_original' | 'has_makeup' | 'already_lost'
-export type MakeupError = ResolutionBlock | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'past' | 'paused' | 'archived' | 'conflict'
+export type MakeupError = ResolutionBlock | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'past' | 'paused' | 'archived' | 'conflict' | 'duplicate_origin' | 'invalid_origin'
 
 export type MakeupResult =
   | { ok: false; error: MakeupError; conflicts: Conflict[]; candidate?: Lesson }
@@ -76,9 +78,15 @@ export function planMakeup(
   const original = lessons.find((l) => l.id === originalId)!
   const [y, m, d] = parseKey(input.date)
   const [hour, minute] = input.time.split(':').map(Number)
+  const others = input.otherOriginIds ?? []
+  const ids = [originalId, ...others]
+  if (new Set(ids).size !== ids.length) return refuse('duplicate_origin')
+  // Só originais canceladas, pendentes e livres, do mesmo aluno. Reposição nunca é origem (não há ciclo).
+  if (others.some((o) => resolutionBlock(lessons, o) !== null || lessons.find((l) => l.id === o)!.studentId !== original.studentId)) return refuse('invalid_origin')
   const makeup: Lesson = {
     id: makeupId(lessons, originalId), studentId: original.studentId, start: spDate(y, m - 1, d, hour!, minute!),
     durationMinutes: input.durationMinutes, kind: 'makeup', status: 'scheduled', priceCents: 0, makeupForId: originalId,
+    ...(others.length ? { makeupForIds: ids } : {}),
   }
   if (makeup.start.getTime() <= now.getTime()) return refuse('past', makeup)
   const student = students.find((s) => s.id === original.studentId)
@@ -94,11 +102,16 @@ export function planMakeup(
   const conflicts = detectConflicts([makeup], indexLessonsByDay(agenda))
   if (conflicts.length) return refuse('conflict', makeup, conflicts)
 
-  const next = lessons.map((l): Lesson => (l === original ? { ...original, resolution: 'makeup_scheduled' } : l))
+  const next = lessons.map((l): Lesson => (ids.includes(l.id) ? { ...l, resolution: 'makeup_scheduled' } : l))
+  let resolved = { tasks: [...tasks], completedTaskIds: [] as string[] }
+  for (const o of ids) {
+    const step = completeResolution(resolved.tasks, o, now)
+    resolved = { tasks: step.tasks, completedTaskIds: [...resolved.completedTaskIds, ...step.completedTaskIds] }
+  }
   return {
     ok: true, makeup,
     lessons: [...next, makeup].sort((a, b) => a.start.getTime() - b.start.getTime()),
-    ...completeResolution(tasks, originalId, now),
+    ...resolved,
   }
 }
 

@@ -1,3 +1,4 @@
+import { parseMoneyToCents } from '@/domain/money'
 import { computed, reactive, ref } from 'vue'
 import { describeConflict, type Conflict } from '@/domain/conflicts'
 import { changeInputOf, isChangeCorrection, type LessonChangeError, type LessonChangeInput } from '@/domain/lessonChange'
@@ -19,6 +20,7 @@ const messages: Record<LessonChangeError, string> = {
   paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',
   conflict: 'Este horário conflita com outra aula. Nada foi salvo.',
   confirmation_required: 'Confirme a correção da aula já registrada.',
+  invalid_price: 'Use um valor em reais maior que zero, como 80 ou 80,50.',
 }
 /** Impedimentos mostrados enquanto se preenche; os demais só depois de tentar confirmar. */
 const LIVE: readonly LessonChangeError[] = ['not_found', 'cancelled', 'not_ended', 'past', 'archived', 'paused', 'conflict']
@@ -45,8 +47,9 @@ export function useLessonChange(lesson: () => Lesson) {
   const open = ref(false)
   const tried = ref(false)
   const feedback = ref('')
-  const form = reactive({ date: '', time: '', duration: '', confirmCorrection: false })
-  const input = (): LessonChangeInput => ({ date: form.date, time: form.time, durationMinutes: Number(form.duration), confirmCorrection: form.confirmCorrection })
+  const form = reactive({ date: '', time: '', duration: '', price: '', confirmCorrection: false })
+  const input = (): LessonChangeInput => ({ date: form.date, time: form.time, durationMinutes: Number(form.duration), confirmCorrection: form.confirmCorrection,
+    priceCents: form.price.trim() === '' ? undefined : parseMoneyToCents(form.price) ?? 0 })
 
   const available = computed(() => lesson().status !== 'cancelled')
   const correction = computed(() => isChangeCorrection(lesson()))
@@ -63,7 +66,7 @@ export function useLessonChange(lesson: () => Lesson) {
 
   function start() {
     const now = changeInputOf(lesson())
-    Object.assign(form, { date: now.date, time: now.time, duration: String(now.durationMinutes), confirmCorrection: false })
+    Object.assign(form, { date: now.date, time: now.time, duration: String(now.durationMinutes), price: '', confirmCorrection: false })
     tried.value = false
     feedback.value = ''
     open.value = true

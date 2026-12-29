@@ -122,7 +122,7 @@ describe('reposições', () => {
     const lessons = [origin('a', -3), makeup('a', 120)]
     const state = run(lessons, [student()], charged('a'))
     expect(state.charges).toHaveLength(1)
-    expect(reviewItems(state, lessons, policy())).toMatchObject([{ excess: true }])
+    expect(reviewItems(state, lessons, policy())).toMatchObject([{ excess: { minutes: 60 } }])
   })
   it('origem sem cobrança segue a política, uma única vez', () => {
     const lessons = [origin('a', -3), makeup('a', 60)]

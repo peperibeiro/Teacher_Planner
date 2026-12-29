@@ -31,6 +31,7 @@ export interface PauseInterval { from: string; to?: string }
 
 /** Valor por aula em vigor a partir de `from` (até a entrada seguinte). */
 export type PriceModel = 'hourly' | 'fixed'
+export interface PriceChange { at: Date; from: { priceCents: number; hourlyCents?: number }; to: { priceCents: number; hourlyCents?: number } }
 /** `model` ausente = valor fixo por aula (cadastros anteriores à 5F.3). */
 export interface PricePeriod { from: string; priceCents: number; model?: PriceModel }
 
@@ -128,6 +129,10 @@ export interface Lesson {
   hasReport?: boolean
   /** Reposição: id da aula original cancelada. */
   makeupForId?: string
+  /** Reposição com várias origens (5F.4); `makeupForId` é a primeira. Leia sempre com `originIds`. */
+  makeupForIds?: string[]
+  /** Alterações explícitas do preço só desta aula, da mais antiga para a mais recente. */
+  priceChanges?: PriceChange[]
   /** Preenchido ao cancelar pelo aplicativo. */
   cancellation?: Cancellation
   /** Só em aula original cancelada: nasce `pending`; a reposição ou a perda mudam o valor. Reposição cancelada não tem. */

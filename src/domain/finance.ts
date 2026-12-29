@@ -1,7 +1,8 @@
 // Financeiro (5F). Regras puras, valores inteiros em centavos. Nada é apagado: cobranças são canceladas e
 // pagamentos estornados. Cobrança (lançada), recebimento (pago) e previsão (aulas futuras) nunca se misturam.
 import { billingExcludes, isBillingOn, type OffPeriod } from './billing'
-import { composition, hourlyAmount } from './price'
+import { originIds } from './cancellation'
+import { composition, hourlyAmount, isHourly, periodOn } from './price'
 import { dayKey } from './calendar'
 import { addDaysKey, isValidKey, type DateKey } from './dateKey'
 import type { CancellationAuthor, Lesson, LessonResolution, Student } from './types'
@@ -37,6 +38,8 @@ export interface Charge extends ChargeValues {
   source: 'manual' | 'auto'
   /** Composição do valor por hora no lançamento. */
   hourly?: { rateCents: number; minutes: number }
+  /** Cobrança complementar de reposição: só o que excedeu as origens já cobradas. */
+  complement?: { excessMinutes: number; billedMinutes: number; originLessonIds: string[]; originChargeIds: string[] }
   createdAt: Date
   cancelledAt?: Date
   /** Valores anteriores a cada edição. */
@@ -79,8 +82,8 @@ export function basisOf(l: Lesson, lessons: readonly Lesson[]): Required<LessonB
     status: l.status, removed: !!l.agendaRemoval, start: l.start.getTime(), durationMinutes: l.durationMinutes, priceCents: l.priceCents,
     kind: l.kind, resolution: l.resolution ?? null,
     cancelledBy: l.cancellation?.by ?? null, cancelledAt: l.cancellation?.cancelledAt.getTime() ?? null, cancelReason: l.cancellation?.reason ?? null,
-    makeupForId: l.makeupForId ?? null,
-    makeupId: lessons.find((m) => m.makeupForId === l.id && m.status !== 'cancelled' && !m.agendaRemoval)?.id ?? null,
+    makeupForId: originIds(l).join(',') || null,
+    makeupId: lessons.find((m) => originIds(m).includes(l.id) && m.status !== 'cancelled' && !m.agendaRemoval)?.id ?? null,
   }
 }
 
@@ -111,12 +114,26 @@ const excluded = (lesson: Lesson, student: Student | undefined, policy: BillingP
 /** Decisão sobre o que a reposição durou além do que já foi cobrado na origem. */
 const excessKey = (event: string) => `${event}:excess`
 
-/** Reposição concluída mais longa que a aula original já cobrada: a diferença nunca é cobrada sozinha. */
-function exceedsBilled(lesson: Lesson, origin: Lesson, charges: readonly Charge[]): boolean {
-  const charge = charges.find((c) => c.occurrenceKey === origin.id && !c.cancelledAt)
-  if (!charge || charge.lessonId === lesson.id) return false
-  const billed = (charge.lessonId === origin.id ? charge.basis?.durationMinutes : undefined) ?? origin.durationMinutes
-  return lesson.durationMinutes > billed
+const complementKey = (makeupId: string) => `complement:${makeupId}`
+
+/** Aulas originais cujo serviço está num complemento lançado: não podem ser cobradas outra vez. */
+const coveredByComplement = (charges: readonly Charge[]) =>
+  new Set(charges.flatMap((c) => (c.complement && !c.cancelledAt ? c.complement.originLessonIds : [])))
+
+/** Origens da reposição que já têm cobrança válida (pendente também é faturada), com a duração faturada de cada uma. */
+export function billedOrigins(lesson: Lesson, byId: ReadonlyMap<string, Lesson>, charges: readonly Charge[]) {
+  const seen = new Set<string>()
+  return originIds(lesson).flatMap((id) => {
+    const parent = byId.get(id)
+    const root = parent && originOf(parent, byId)
+    if (!root || seen.has(root.id)) return []
+    seen.add(root.id)
+    const charge = charges.find((c) => c.occurrenceKey === root.id && !c.cancelledAt)
+    // Cobrança lançada para a própria reposição não é crédito dela.
+    if (!charge || charge.lessonId === lesson.id) return []
+    const minutes = (charge.lessonId === root.id ? charge.basis?.durationMinutes : undefined) ?? root.durationMinutes
+    return [{ lessonId: root.id, chargeId: charge.id, minutes }]
+  })
 }
 
 const validCents = (n: number) => Number.isSafeInteger(n) && n > 0
@@ -197,7 +214,7 @@ function lessonCharge(origin: Lesson, lesson: Lesson, lessons: readonly Lesson[]
 export function syncCharges(state: BillingState, lessons: readonly Lesson[], students: readonly Student[], policy: BillingPolicy, now: Date): BillingState {
   const byId = new Map(lessons.map((l) => [l.id, l]))
   const studentById = new Map(students.map((s) => [s.id, s]))
-  const keys = new Set(state.charges.flatMap((c) => (c.occurrenceKey ? [c.occurrenceKey] : [])))
+  const keys = new Set([...state.charges.flatMap((c) => (c.occurrenceKey ? [c.occurrenceKey] : [])), ...coveredByComplement(state.charges)])
   const added: Charge[] = []
   const decided: Record<string, PolicyAction> = {}
   for (const lesson of lessons) {
@@ -213,6 +230,12 @@ export function syncCharges(state: BillingState, lessons: readonly Lesson[], stu
     // Cancelamento já decidido (cobrar ou não) continua valendo quando a aula vira perdida.
     const earlier = situation === 'lost' ? state.decided[`${lesson.id}:cancelled`] : undefined
     const action = earlier && earlier !== 'review' ? 'none' : origin ? actionFor(situation, lesson, studentById.get(lesson.studentId), policy) : 'review'
+    // Várias origens: nunca há cobrança integral automática.
+    if (lesson.kind === 'makeup' && situation === 'makeup' && originIds(lesson).length > 1) {
+      const billed = billedOrigins(lesson, byId, [...state.charges, ...added]).length
+      decided[event] = billed || policy.actions.makeup === 'none' ? 'none' : 'review'
+      continue
+    }
     decided[event] = action
     if (action === 'charge' && origin && origin.priceCents > 0 && !keys.has(origin.id)) {
       added.push(lessonCharge(origin, lesson, lessons, policy, now))
@@ -226,20 +249,29 @@ export function syncCharges(state: BillingState, lessons: readonly Lesson[], stu
 export interface ReviewItem {
   lesson: Lesson; situation: Situation | 'unknown'; origin: Lesson | null; event: string
   /** Reposição mais longa que o já cobrado: só a professora decide sobre a diferença. */
-  excess?: boolean
+  excess?: { minutes: number; billedMinutes: number; billed: ReturnType<typeof billedOrigins> }
 }
 
 /** Ocorrências que esperam decisão da professora. */
 export function reviewItems(state: BillingState, lessons: readonly Lesson[], policy: BillingPolicy): ReviewItem[] {
   const byId = new Map(lessons.map((l) => [l.id, l]))
-  const keys = new Set(state.charges.flatMap((c) => (c.occurrenceKey ? [c.occurrenceKey] : [])))
+  const keys = new Set([...state.charges.flatMap((c) => (c.occurrenceKey ? [c.occurrenceKey] : [])), ...coveredByComplement(state.charges)])
   return lessons.flatMap((lesson) => {
     const event = eventOf(lesson)
     const situation = situationOf(lesson, policy.noticeHours)
     if (!situation) return []
     const origin = originOf(lesson, byId)
-    if (situation === 'makeup' && origin && exceedsBilled(lesson, origin, state.charges)) {
-      return state.decided[excessKey(event)] ? [] : [{ lesson, situation, origin, event: excessKey(event), excess: true }]
+    if (situation === 'makeup' && origin) {
+      const billed = billedOrigins(lesson, byId, state.charges)
+      const multi = originIds(lesson).length > 1
+      const billedMinutes = billed.reduce((sum, b) => sum + b.minutes, 0)
+      const excessMinutes = lesson.durationMinutes - billedMinutes
+      const open = !state.decided[excessKey(event)] && !keys.has(complementKey(lesson.id))
+      const item = (): ReviewItem[] => (open && excessMinutes > 0
+        ? [{ lesson, situation, origin, event: excessKey(event), excess: { minutes: excessMinutes, billedMinutes, billed } }] : [])
+      if (billed.length) return item()
+      // Várias origens sem nenhuma cobrança: a reposição inteira é excedente, e só a professora decide.
+      if (multi) return state.decided[event] === 'review' ? item() : []
     }
     if (state.decided[event] !== 'review') return []
     return keys.has((origin ?? lesson).id) ? [] : [{ lesson, situation, origin, event }]
@@ -329,7 +361,9 @@ export function forecast(
   for (const lesson of future) {
     const origin = originOf(lesson, byId)
     if (origin && keys.has(origin.id)) continue
-    const action = origin ? policy.actions[lesson.kind === 'makeup' ? 'makeup' : 'completed'] : 'review'
+    if (lesson.kind === 'makeup' && billedOrigins(lesson, byId, charges).length) continue
+    const action = !origin ? 'review' : lesson.kind !== 'makeup' ? policy.actions.completed
+      : originIds(lesson).length > 1 && policy.actions.makeup === 'charge' ? 'review' : policy.actions.makeup
     if (action === 'review') result.toReview++
     if (action !== 'charge' || !origin || origin.priceCents <= 0) continue
     keys.add(origin.id)
@@ -392,10 +426,50 @@ export function createCharge(charges: readonly Charge[], values: ChargeValues, l
   let occurrenceKey: string | undefined
   if (lesson) {
     if (lesson.studentId !== values.studentId) return fail('A aula é de outro aluno.')
+    if (originIds(lesson).length > 1 || billedOrigins(lesson, new Map(lessons.map((l) => [l.id, l])), charges).length) {
+      return fail('Esta reposição usa o crédito das aulas originais: a diferença é cobrada pelo complemento, na revisão.')
+    }
     occurrenceKey = (originOf(lesson, new Map(lessons.map((l) => [l.id, l]))) ?? lesson).id
     if (charges.some((c) => c.occurrenceKey === occurrenceKey)) return fail('Esta ocorrência já tem uma cobrança.')
+    if (coveredByComplement(charges).has(occurrenceKey)) return fail('Esta aula já está incluída no complemento de uma reposição.')
   }
   return { ok: true, value: { ...values, description: values.description.trim(), id, lessonId: lesson?.id, occurrenceKey, source: 'manual', createdAt: now, revisions: [], basis: lesson && basisOf(lesson, lessons) } }
+}
+
+/** Valor sugerido do excedente pelo preço por hora vigente na data da reposição; `null` = informar à mão. */
+export function suggestComplement(item: ReviewItem, student: Student | undefined): { rateCents: number; cents: number } | null {
+  if (!student || !item.excess) return null
+  const period = periodOn(student, dayKey(item.lesson.start))
+  return isHourly(period.model) && period.priceCents > 0
+    ? { rateCents: period.priceCents, cents: hourlyAmount(period.priceCents, item.excess.minutes) } : null
+}
+
+/** Cobrança complementar, sempre por confirmação explícita. Uma por reposição, vinculada a ela e às origens. */
+export function createComplement(
+  charges: readonly Charge[], item: ReviewItem, amountCents: number, confirmed: boolean, student: Student | undefined,
+  lessons: readonly Lesson[], policy: BillingPolicy, now: Date,
+): Result<Charge> {
+  if (!item.excess) return fail('Não há excedente a cobrar nesta aula.')
+  if (!confirmed) return fail('Confirme a cobrança complementar.')
+  const key = complementKey(item.lesson.id)
+  if (charges.some((c) => c.occurrenceKey === key)) return fail('Esta reposição já tem um complemento.')
+  const date = dayKey(item.lesson.start), today = dayKey(now)
+  const values: ChargeValues = {
+    studentId: item.lesson.studentId, description: `Complemento de reposição de ${date.split('-').reverse().join('/')}`,
+    amountCents, date, due: addDaysKey(today > date ? today : date, policy.dueDays),
+  }
+  const error = chargeError(values)
+  if (error) return fail(error)
+  const suggestion = suggestComplement(item, student)
+  return { ok: true, value: {
+    ...values, id: `charge:${key}`, occurrenceKey: key, lessonId: item.lesson.id, source: 'manual', createdAt: now, revisions: [],
+    basis: basisOf(item.lesson, lessons),
+    hourly: suggestion ? { rateCents: suggestion.rateCents, minutes: item.excess.minutes } : undefined,
+    complement: {
+      excessMinutes: item.excess.minutes, billedMinutes: item.excess.billedMinutes,
+      originLessonIds: originIds(item.lesson), originChargeIds: item.excess.billed.map((b) => b.chargeId),
+    },
+  } }
 }
 
 export function editCharge(charge: Charge, values: ChargeValues, payments: readonly Payment[], now: Date): Result<Charge> {

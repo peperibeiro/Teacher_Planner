@@ -5,7 +5,7 @@ import ActionRow from '@/components/ActionRow.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
 import BaseTextarea from '@/components/BaseTextarea.vue'
-import { activeMakeup, originalLessonId } from '@/domain/cancellation'
+import { activeMakeup, originIds, originalLessonId } from '@/domain/cancellation'
 import type { Lesson } from '@/domain/types'
 import { useDataStore } from '@/stores/data'
 import { shortDateTime } from '@/utils/format'
@@ -16,7 +16,11 @@ const props = defineProps<{ lesson: Lesson }>()
 const c = useLessonCancel(() => props.lesson)
 // Vínculo entre a aula cancelada e a reposição, visto dos dois lados.
 const data = useDataStore()
-const original = computed(() => (props.lesson.makeupForId ? data.lessons.find((l) => l.id === originalLessonId(data.lessons, props.lesson)) : undefined))
+const originals = computed(() => originIds(props.lesson).flatMap((id) => {
+  const parent = data.lessons.find((l) => l.id === id)
+  const root = parent && data.lessons.find((l) => l.id === originalLessonId(data.lessons, parent))
+  return root ? [root] : []
+}))
 const makeup = computed(() => (props.lesson.status === 'cancelled' && !props.lesson.makeupForId ? activeMakeup(data.lessons, props.lesson.id) : undefined))
 
 const authors = Object.entries(cancellationAuthorLabel).map(([value, label]) => ({ value, label }))
@@ -44,8 +48,8 @@ async function run(action: () => void) {
     </dl>
     <p v-if="makeup" class="small">Reposição: <span class="tabular">{{ shortDateTime(makeup.start) }}</span> · {{ statusInfo[makeup.status].label }}.</p>
     <p v-else-if="lesson.resolution === 'pending'" class="muted small">Para remarcar ou marcar como perdida, abra a tarefa "Resolver cancelamento".</p>
-    <p v-if="original" class="small">
-      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>, sem nova cobrança.
+    <p v-for="original in originals" :key="original.id" class="small">
+      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>, sem nova cobrança integral.
       <template v-if="original.resolution">Resolução da original: {{ resolutionLabel[original.resolution] }}.</template>
     </p>
 

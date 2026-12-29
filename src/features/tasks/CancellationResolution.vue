@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFinanceStore } from '@/stores/finance'
 import { nextTick, ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -11,6 +12,8 @@ import { useCancellationResolution } from './useCancellationResolution'
 
 const props = defineProps<{ task: Task; originalId: string }>()
 const r = useCancellationResolution(() => props.originalId)
+const fin = useFinanceStore()
+const billed = (id: string) => fin.charges.some((c) => c.occurrenceKey === id && !c.cancelledAt)
 const summary = (l: Lesson) => `${shortDateTime(l.start).slice(0, -5)}${timeRange(l)} · ${durationLabel(l.durationMinutes)}`
 
 // O botão acionado some da tela: o foco vai para a seção, para não se perder.
@@ -40,8 +43,15 @@ async function run(action: () => void) {
         <BaseField v-model="r.form.date" type="date" label="Data da reposição" :min="r.today.value" :error="r.error.value === 'invalid_date' ? r.message.value : undefined" />
         <BaseField v-model="r.form.time" type="time" label="Horário inicial" :error="r.error.value === 'invalid_time' ? r.message.value : undefined" />
         <BaseSelect v-model="r.form.duration" label="Duração" placeholder="Escolha" :options="durationChoices()" :error="r.error.value === 'invalid_duration' ? r.message.value : undefined" />
+        <fieldset v-if="r.candidates.value.length" class="origins">
+          <legend class="small">Incluir outras aulas canceladas nesta reposição (opcional)</legend>
+          <label v-for="l in r.candidates.value" :key="l.id" class="check small">
+            <input v-model="r.form.others" type="checkbox" :value="l.id" />
+            <span class="tabular">{{ summary(l) }} · {{ billed(l.id) ? 'com cobrança' : 'sem cobrança' }}</span>
+          </label>
+        </fieldset>
         <p v-if="r.candidate.value" class="small tabular"><strong>Reposição:</strong> {{ summary(r.candidate.value) }}</p>
-        <p class="small">Sem nova cobrança. A programação semanal do aluno continua como está.</p>
+        <p class="small">Sem nova cobrança integral. Se durar mais que o já cobrado nas aulas originais, o excedente vai para revisão. A programação semanal do aluno continua como está.</p>
         <div v-if="r.error.value && !r.error.value.startsWith('invalid_')" role="alert">
           <strong>{{ r.message.value }}</strong>
           <ul v-if="r.conflicts.value.length" class="small">
@@ -74,6 +84,8 @@ async function run(action: () => void) {
 .resolution:focus { outline: none; }
 .form { display: grid; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--lavender); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.origins { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; min-width: 0; }
+.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .note, .feedback:not(:empty) { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-muted); }
 .feedback:not(:empty) { font-weight: 600; }
 ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); }

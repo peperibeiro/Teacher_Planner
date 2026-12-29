@@ -18,6 +18,8 @@ const messages: Record<MakeupError, string> = {
   archived: 'O aluno está arquivado ou ainda não retornou nesse período. Nenhuma aula pode ser marcada nele.',
   paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',
   conflict: 'Este horário conflita com outra aula. Nada foi salvo.',
+  duplicate_origin: 'A mesma aula foi escolhida duas vezes.',
+  invalid_origin: 'Uma das aulas escolhidas não pode mais ser usada. Escolha novamente.',
 }
 /** Impedimentos mostrados enquanto se preenche; os de campo só depois de tentar confirmar. */
 const LIVE: readonly MakeupError[] = ['past', 'archived', 'paused', 'conflict']
@@ -29,8 +31,8 @@ export function useCancellationResolution(originalId: () => string) {
   const tried = ref(false)
   const feedback = ref('')
   const failure = ref<MakeupError | null>(null)
-  const form = reactive({ date: '', time: '', duration: '' })
-  const input = (): MakeupInput => ({ date: form.date, time: form.time, durationMinutes: Number(form.duration) })
+  const form = reactive({ date: '', time: '', duration: '', others: [] as string[] })
+  const input = (): MakeupInput => ({ date: form.date, time: form.time, durationMinutes: Number(form.duration), otherOriginIds: [...form.others] })
 
   const original = computed(() => data.lessons.find((l) => l.id === originalId()))
   const block = computed(() => resolutionBlock(data.allLessons, originalId()))
@@ -45,6 +47,9 @@ export function useCancellationResolution(originalId: () => string) {
   const message = computed(() => (error.value ? messages[error.value] : ''))
   const conflicts = computed(() => (preview.value && !preview.value.ok ? conflictLines(preview.value.conflicts, data) : []))
   const today = computed(() => dayKey(data.now))
+  /** Outras aulas canceladas do mesmo aluno que podem entrar na mesma reposição. */
+  const candidates = computed(() => data.allLessons.filter((l) => l.id !== originalId() && l.studentId === original.value?.studentId
+    && resolutionBlock(data.allLessons, l.id) === null))
 
   function reset(next: 'choose' | 'makeup' | 'lost') {
     step.value = next
@@ -55,7 +60,7 @@ export function useCancellationResolution(originalId: () => string) {
   function startMakeup() {
     const lesson = original.value
     if (!lesson) return
-    Object.assign(form, { date: '', time: clock(lesson.start), duration: isValidDuration(lesson.durationMinutes) ? String(lesson.durationMinutes) : '' })
+    Object.assign(form, { others: [], date: '', time: clock(lesson.start), duration: isValidDuration(lesson.durationMinutes) ? String(lesson.durationMinutes) : '' })
     reset('makeup')
   }
   const startLost = () => reset('lost')
@@ -77,5 +82,5 @@ export function useCancellationResolution(originalId: () => string) {
     feedback.value = 'Aula marcada como perdida. Tarefa concluída.'
   }
 
-  return { step, form, original, block, candidate, error, message, conflicts, today, feedback, startMakeup, startLost, back, confirmMakeup, confirmLost }
+  return { step, form, original, block, candidate, candidates, error, message, conflicts, today, feedback, startMakeup, startLost, back, confirmMakeup, confirmLost }
 }

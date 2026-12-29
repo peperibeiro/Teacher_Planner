@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatCents } from '@/domain/money'
 import { nextTick, ref } from 'vue'
 import { CalendarClock } from '@lucide/vue'
 import ActionRow from '@/components/ActionRow.vue'
@@ -30,6 +31,10 @@ async function run(action: () => void) {
       Alterada individualmente. Origem: {{ summary(lesson.origin) }}.
     </p>
 
+    <p v-for="(p, i) in lesson.priceChanges" :key="i" class="muted small tabular">
+      Preço alterado em {{ shortDateTime(p.at) }}: {{ formatCents(p.from.priceCents) }} → {{ formatCents(p.to.priceCents) }}.
+    </p>
+
     <ActionRow v-if="c.available.value && !c.open.value" :icon="CalendarClock" @click="run(c.start)">
       {{ c.correction.value ? 'Corrigir data e horário' : 'Alterar data e horário' }}
     </ActionRow>
@@ -42,8 +47,16 @@ async function run(action: () => void) {
       <BaseField v-model="c.form.time" type="time" label="Horário inicial" :error="c.error.value === 'invalid_time' ? c.message.value : undefined" />
       <BaseSelect v-model="c.form.duration" label="Duração" :options="durationChoices(lesson.durationMinutes)" :error="c.error.value === 'invalid_duration' ? c.message.value : undefined" />
 
+      <BaseField
+        v-if="lesson.kind !== 'makeup'" v-model="c.form.price"
+        :label="lesson.hourlyCents === undefined ? 'Novo valor desta aula (R$, opcional)' : 'Novo valor por hora desta aula (R$, opcional)'"
+        :hint="`Em branco, mantém ${formatCents(lesson.hourlyCents ?? lesson.priceCents)}. Cobranças já lançadas não mudam.`"
+        :error="c.error.value === 'invalid_price' ? c.message.value : undefined"
+      />
+
       <dl class="compare">
         <div><dt>Aluno</dt><dd>{{ studentName }}</dd></div>
+        <div v-if="c.candidate.value && c.candidate.value.priceCents !== lesson.priceCents"><dt>Valor da aula</dt><dd class="tabular">{{ formatCents(lesson.priceCents) }} → {{ formatCents(c.candidate.value.priceCents) }}</dd></div>
         <div><dt>Data, horário e duração {{ lesson.origin || isOneOff(lesson) ? 'atuais' : 'originais' }}</dt><dd class="tabular">{{ summary(lesson) }}</dd></div>
         <div><dt>Nova data, horário e duração</dt><dd class="tabular">{{ c.candidate.value ? summary(c.candidate.value) : 'Sem mudança' }}</dd></div>
       </dl>

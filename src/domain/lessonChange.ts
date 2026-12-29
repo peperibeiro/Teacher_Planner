@@ -19,10 +19,12 @@ export interface LessonChangeInput {
   durationMinutes: number
   /** Exigido para corrigir uma aula concluída ou com falta. */
   confirmCorrection?: boolean
+  /** Novo preço só desta aula (por hora se ela é por hora; senão, o valor da aula). Ausente = mantém. */
+  priceCents?: number
 }
 
 export type LessonChangeError =
-  | 'not_found' | 'cancelled' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'unchanged' | 'not_ended' | 'past' | 'paused' | 'archived' | 'conflict' | 'confirmation_required'
+  | 'not_found' | 'cancelled' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'unchanged' | 'not_ended' | 'past' | 'paused' | 'archived' | 'conflict' | 'confirmation_required' | 'invalid_price'
 
 export type LessonChangeResult =
   | { ok: false; error: LessonChangeError; conflicts: Conflict[]; candidate?: Lesson }
@@ -70,11 +72,18 @@ export function planLessonChange(
   const [y, m, d] = parseKey(input.date)
   const [hour, minute] = input.time.split(':').map(Number)
   const start = spDate(y, m - 1, d, hour!, minute!)
-  if (start.getTime() === target.start.getTime() && input.durationMinutes === target.durationMinutes) return refuse('unchanged')
+  const newPrice = target.kind === 'makeup' || input.priceCents === (target.hourlyCents ?? target.priceCents) ? undefined : input.priceCents
+  if (newPrice !== undefined && !(Number.isSafeInteger(newPrice) && newPrice > 0)) return refuse('invalid_price')
+  if (start.getTime() === target.start.getTime() && input.durationMinutes === target.durationMinutes && newPrice === undefined) return refuse('unchanged')
   const candidate: Lesson = {
     ...target, start, durationMinutes: input.durationMinutes,
     // Preço por hora: a nova duração usa o mesmo valor por hora já registrado na aula.
     ...(target.hourlyCents !== undefined && target.kind !== 'makeup' ? { priceCents: hourlyAmount(target.hourlyCents, input.durationMinutes) } : {}),
+  }
+  if (newPrice !== undefined) {
+    const value = target.hourlyCents === undefined ? { priceCents: newPrice } : { priceCents: hourlyAmount(newPrice, input.durationMinutes), hourlyCents: newPrice }
+    Object.assign(candidate, value)
+    candidate.priceChanges = [...(target.priceChanges ?? []), { at: now, from: { priceCents: target.priceCents, hourlyCents: target.hourlyCents }, to: value }]
   }
   // Aula avulsa não é exceção de nenhuma programação: não guarda origem.
   if (!isOneOff(target)) candidate.origin = target.origin ?? { start: target.start, durationMinutes: target.durationMinutes }

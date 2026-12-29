@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ComplementForm from './ComplementForm.vue'
 import { composition, durationLabel } from '@/domain/price'
 import { computed, reactive, ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
@@ -16,6 +17,10 @@ import { studentOptions } from './options'
 const props = defineProps<{ month: string; studentId: string }>()
 const data = useDataStore()
 const fin = useFinanceStore()
+const originsOf = (c: Charge) => {
+  const names = fin.charges.filter((o) => c.complement?.originChargeIds.includes(o.id)).map((o) => o.description)
+  return names.length ? ` (origem: ${names.join('; ')})` : ''
+}
 
 const filter = ref('all')
 const allMonths = ref(false)
@@ -94,8 +99,9 @@ function resolve(event: string, charge: boolean) {
         <li v-for="r in fin.reviews.filter((x) => !props.studentId || x.lesson.studentId === props.studentId)" :key="r.event">
           <div class="fin-head"><span>{{ nameOf(r.lesson.studentId) }} · {{ formatKeyBr(dayKey(r.lesson.start)) }}</span><span v-if="!r.excess" class="tabular">{{ formatCents((r.origin ?? r.lesson).priceCents) }}</span></div>
           <span v-if="!r.excess && (r.origin ?? r.lesson).hourlyCents !== undefined" class="small muted">{{ composition((r.origin ?? r.lesson).hourlyCents!, (r.origin ?? r.lesson).durationMinutes) }}</span>
-          <span v-if="r.excess" class="small">Reposição de {{ durationLabel(r.lesson.durationMinutes) }} excede a aula original já cobrada. A diferença não é cobrada automaticamente; se for cobrar, use o lançamento manual.</span>
+          <span v-if="r.excess" class="small">Reposição de {{ durationLabel(r.lesson.durationMinutes) }}; já cobrado nas aulas originais: {{ r.excess.billedMinutes ? durationLabel(r.excess.billedMinutes) : 'nada' }}. Excedente de {{ durationLabel(r.excess.minutes) }}, sem cobrança automática.</span>
           <span v-else class="small">{{ r.situation === 'unknown' ? 'Situação ou origem não identificada' : situationLabel[r.situation] }}</span>
+          <ComplementForm v-if="r.excess" :item="r" />
           <div class="fin-actions">
             <BaseButton v-if="!r.excess" variant="secondary" @click="resolve(r.event, true)">Cobrar</BaseButton>
             <BaseButton variant="ghost" @click="resolve(r.event, false)">{{ r.excess ? 'Sem cobrança adicional' : 'Não cobrar' }}</BaseButton>
@@ -136,6 +142,7 @@ function resolve(event: string, charge: boolean) {
             · {{ c.source === 'auto' ? 'automática' : 'manual' }} · referência {{ formatKeyBr(c.date) }} · vence {{ formatKeyBr(c.due) }}
           </span>
           <span v-if="compositionOf(c)" class="small muted tabular">{{ compositionOf(c) }}</span>
+          <span v-if="c.complement" class="small muted">Complemento: {{ durationLabel(c.complement.excessMinutes) }} além de {{ c.complement.billedMinutes ? durationLabel(c.complement.billedMinutes) : '0 min' }} já cobrados{{ originsOf(c) }}.</span>
           <span class="small tabular">Pago {{ formatCents(paidCents(c.id, fin.payments)) }} · saldo {{ formatCents(balanceOf(c, fin.payments)) }}</span>
           <span v-if="fin.attentionOf(c)" class="small fin-error">A aula mudou depois do lançamento. Revise esta cobrança.</span>
           <span v-for="(r, i) in c.reviews" :key="i" class="small muted">Revisada em {{ formatKeyBr(dayKey(r.decidedAt)) }}: {{ r.decision === 'keep' ? 'mantida' : 'cancelada' }}. {{ r.reason }}</span>

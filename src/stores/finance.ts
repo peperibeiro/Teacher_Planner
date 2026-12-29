@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import {
-  attentionReason, autoChargeId, basisOf, hourlyOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
+  attentionReason, autoChargeId, basisOf, createComplement, hourlyOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
   type BillingPolicy, type Charge, type ChargeReview, type ChargeValues, type Payment, type PaymentInput, type PolicyAction, type Result,
 } from '@/domain/finance'
 import { addDaysKey } from '@/domain/dateKey'
@@ -87,6 +87,18 @@ export const useFinanceStore = defineStore('finance', () => {
     return true
   }
 
+  /** Complemento do excedente de uma reposição em revisão. */
+  function addComplement(event: string, amountCents: number, confirmed: boolean): Result<Charge> {
+    const item = reviews.value.find((r) => r.event === event)
+    if (!item) return { ok: false, error: 'Esta revisão não existe mais.' }
+    const result = createComplement(charges.value, item, amountCents, confirmed, data.studentsById[item.lesson.studentId], data.allLessons, policy.value, nowSP())
+    if (result.ok) {
+      charges.value = [...charges.value, result.value]
+      decided.value = { ...decided.value, [event]: 'charge' }
+    }
+    return result
+  }
+
   /** Manter ou cancelar uma cobrança cuja aula mudou. */
   function reviewCharge(id: string, decision: ChargeReview['decision']): Result<Charge> {
     const charge = charges.value.find((c) => c.id === id)
@@ -119,5 +131,5 @@ export const useFinanceStore = defineStore('finance', () => {
   const attentionOf = (c: Charge) =>
     enabled.value && isBillingOn(data.studentsById[c.studentId]?.billingOff) ? attentionReason(c, data.allLessons) : null
 
-  return { enabled, setEnabled, attentionOf, charges, payments, decided, policy, today, reviews, sync, addCharge, updateCharge, voidCharge, addPayment, reversePayment, resolveReview, reviewCharge, overview, savePolicy }
+  return { enabled, setEnabled, attentionOf, addComplement, charges, payments, decided, policy, today, reviews, sync, addCharge, updateCharge, voidCharge, addPayment, reversePayment, resolveReview, reviewCharge, overview, savePolicy }
 })

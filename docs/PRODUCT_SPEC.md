@@ -124,7 +124,10 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 - **Aula alterada depois do lançamento** (status, data/horário, duração, valor, remoção, responsável, data ou motivo do cancelamento, tipo, desfecho, vínculo de reposição): a cobrança fica como está e aparece em "Cobranças a conferir". Manter ou cancelar é decisão explícita, registrada com data. Depois de decidir, a comparação é com o estado analisado (o do lançamento nunca muda): qualquer nova mudança avisa de novo, inclusive voltar ao estado anterior (5F.2). Cobrança com pagamento não é cancelada sem estorno. Concluir uma aula cobrada antecipadamente não gera aviso.
 - Home, perfil e Financeiro usam o mesmo cálculo (`financeOverview`). Na Home, "previsto no mês" conta só aulas futuras conforme a política.
 - **Controle de cobranças (5F.3):** "Cobranças habilitadas" (geral) e "Participa do controle financeiro" (aluno), ambos ligados por padrão. Desligado: sem cobrança automática, previsão ou revisão nova; histórico acessível e lançamento manual permitido. Reativar não cobra o que ocorreu no período desligado.
-- **Reposição mais longa (5F.3):** se a aula original já foi cobrada e a reposição dura mais, a diferença vai para revisão e nunca é cobrada sozinha. Cada reposição liga-se a uma única aula original.
+- **Reposição mais longa (5F.3):** se a aula original já foi cobrada e a reposição dura mais, a diferença vai para revisão e nunca é cobrada sozinha.
+- **Várias origens (5F.4):** uma reposição atende uma ou várias aulas canceladas do mesmo aluno; cada uma entra em uma só reposição e não sobra saldo. Só contam as origens com cobrança não cancelada.
+- **Complemento (5F.4):** o excedente é lançado só com confirmação, um por reposição, com valor editável (sugerido pelo preço por hora da data; manual no preço fixo). As origens ligadas a um complemento não são cobradas outra vez.
+- **Preço (5F.4):** aula recorrente futura segue a vigência da data; avulsa e reagendada mantêm o combinado; o preço de uma aula pode ser alterado no reagendamento, com registro.
 - Fora do escopo: despesas, fiscal, bancos, assinaturas.
 
 ### 3.7 Faltas

@@ -89,6 +89,7 @@ Fonte: `src/domain/types.ts`. A Etapa 6 converte para as tabelas acima.
 | `Student.priceCents` | último valor definido (pode ainda não estar em vigor) |
 | `Student.priceHistory? [{from, priceCents, model?}]` | vigências do valor e do modelo (`hourly`/`fixed`; ausente = fixo); `lessonPrice(aluno, data, minutos)` calcula |
 | `Student.priceModel?`, `Student.billingOff? [{from, to?}]` | modelo do último valor; intervalos fora do controle financeiro (5F.3) |
+| `Lesson.makeupForIds?`, `Lesson.priceChanges?` | origens de uma reposição (`originIds`; antigo: só `makeupForId`); histórico de preço da aula (5F.4) |
 | `Lesson.hourlyCents?` | valor por hora usado em `Lesson.priceCents` |
 | `Lesson.priceCents` | valor congelado da aula; reposição = 0 |
 | `Lesson.ruleId?` | horário recorrente de origem |

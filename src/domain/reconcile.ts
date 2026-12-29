@@ -1,3 +1,4 @@
+import { originIds } from './cancellation'
 import { dayKey } from './calendar'
 import { addDaysKey, maxKey, type DateKey } from './dateKey'
 import { isOneOff } from './oneOff'
@@ -19,7 +20,7 @@ export interface ReconcilePlan {
 }
 
 /** Ids de aulas originais que já têm reposição. */
-export const makeupOrigins = (lessons: readonly Lesson[]) => new Set(lessons.flatMap((l) => (l.makeupForId ? [l.makeupForId] : [])))
+export const makeupOrigins = (lessons: readonly Lesson[]) => new Set(lessons.flatMap(originIds))
 
 /**
  * Instantes em que a recorrência do próprio aluno deixa de criar a ocorrência sem avisar. Onde a aula não segura o
@@ -93,7 +94,9 @@ export function applyPlan(lessons: readonly Lesson[], plan: Pick<ReconcilePlan, 
 export function planReprice(student: Student, lessons: readonly Lesson[], now: Date, from: DateKey): Lesson[] {
   const origins = makeupOrigins(lessons)
   return lessons.flatMap((l) => {
-    if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || l.agendaRemoval || isOneOff(l) || origins.has(l.id)) return []
+    if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || l.agendaRemoval || isOneOff(l) || origins.has(l.id)
+      // Reagendada ou com preço alterado: vale o que foi combinado para ela.
+      || l.origin || l.priceChanges?.length) return []
     const key = dayKey(l.start)
     if (l.start.getTime() <= now.getTime() || key < from) return []
     const price = lessonPrice(student, key, l.durationMinutes)

@@ -152,3 +152,6 @@
 | 2026-12-29 | 5F: vencimento automático 7 dias após a aula e antecedência de 24 h, ambos configuráveis; cancelamento pela professora tratado como ausência dela | Padrões propostos; a confirmar |
 | 2026-12-29 | 5F.3: o que ocorre com cobranças desligadas fica decidido como "não cobrar"; reativar não retroage | Pedido da 5F.3 |
 | 2026-12-29 | 5F.3: mantido o vínculo de reposição com uma única aula original; reposição maior que o já cobrado vai para revisão | Não criar outro sistema de créditos; **a confirmar pela responsável** |
+| 2026-12-29 | 5F.4: reposição aceita várias origens, sem saldo parcial; substitui o vínculo único da 5F.3 | Pedido da 5F.4 |
+| 2026-12-29 | 5F.4: origens de um complemento não podem ser cobradas outra vez enquanto ele não for cancelado | Evitar cobrança dupla |
+| 2026-12-29 | 5F.4: aula reagendada mantém o preço; no preço por hora, nova duração usa o mesmo valor por hora | Preço combinado; **a confirmar pela responsável** |
