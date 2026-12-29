@@ -137,3 +137,9 @@
 | 2026-12-28 | 5B: análise sem pontuação numérica (o antigo mapeamento 3/2/1 não é usado) e sem cálculo de tendência; aviso de amostra pequena abaixo de 5 avaliações | Pedido da 5B; limite 5 **a confirmar pela responsável** |
 | 2026-12-28 | 5B: níveis são registros manuais com revisões, separados das avaliações e de `Student.level`; arquivado só consulta | Pedido da 5B |
 | 2026-12-28 | 5B: calendário e histórico de avaliações passaram da Visão geral para a aba Análise; a aba fica no endereço (`?aba=analise`) | Reunir a análise sem duplicar telas |
+| 2026-12-28 | 5C: conclusão do planejamento e coluna do quadro são derivadas (link e estado da aula), sem campo de situação | Evitar inconsistência entre cartão, aula e plano |
+| 2026-12-28 | 5C: aula com data/horário alterado vai para "Aula reagendada", mantendo o mesmo id e plano; cancelada com reposição também | Pedido da 5C |
+| 2026-12-28 | 5C: aula avulsa reagendada passa a guardar `movedFrom` | Ela não tem `origin`; sem isso o reagendamento não seria identificado |
+| 2026-12-28 | 5C: faltas ficam na coluna "Aula cancelada", identificadas e contadas à parte | São só cinco colunas; **a confirmar pela responsável** |
+| 2026-12-28 | 5C: anexar o link conclui "Preparar plano"; retirar reabre. Os exemplos passam a nascer com essa tarefa pendente | PRODUCT_SPEC seção 6; não há planos de exemplo |
+| 2026-12-28 | 5C: plano não protege a aula da regeneração por mudança de programação, pausa ou arquivamento; o plano fica guardado, sem cartão | Não alterar regras aprovadas; **a confirmar pela responsável** |

@@ -133,5 +133,8 @@ A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `s
 ### Níveis de desenvolvimento (5B, em memória)
 `LevelRecord` (`store.developmentLevels`): `id`, `studentId`, `skill` (`speaking`, `comprehension`, `reading`, `writing`), `level` (`basic`, `intermediate`, `advanced`), `date` (AAAA-MM-DD, não futura), `note?`, `createdAt`, `updatedAt`, `revisions[]` (`level`, `date`, `note?`, `replacedAt`). Nível atual = registro de data mais recente da habilidade. Nunca é apagado nem calculado; `Student.level` (texto do cadastro) continua independente. Frequência e métricas são derivadas na hora e não são armazenadas.
 
+### Planejamento (5C, em memória)
+`LessonPlan { id: plan:<lessonId>, lessonId, studentId, objective, content, activities, materials, notes, link?, createdAt, updatedAt }`, em `store.lessonPlans`. No máximo um por `lessonId`; nunca apagado. Situação e coluna do quadro não são armazenadas (`domain/lessonPlan.ts`). `Lesson.movedFrom?` guarda o primeiro início de uma aula avulsa reagendada (as recorrentes e reposições usam `origin`). Na Etapa 6: chave única em `lesson_id`.
+
 ### Ainda sem modelo (planejado)
-Níveis e métricas (5B), planejamento por ocorrência e quadro (5C), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. Desde a 4E a duração nova é de 15 a 120, de 15 em 15; registros antigos (inclusive acima de 120 min) são preservados e continuam válidos.
+Níveis e métricas (5B), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. Desde a 4E a duração nova é de 15 a 120, de 15 em 15; registros antigos (inclusive acima de 120 min) são preservados e continuam válidos.

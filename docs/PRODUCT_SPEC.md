@@ -101,7 +101,7 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 ### 3.5 Tarefas
 | Tipo | Prazo | Pode concluir quando |
 |---|---|---|
-| Preparar plano | início − 3 dias | a professora marcar |
+| Preparar plano | início − 3 dias | o link for anexado ao planejamento (5C; retirar o link reabre) ou a professora marcar |
 | Avaliar aula | fim + 30 min | a avaliação da aula for salva (5A; não há conclusão manual) |
 | Resolver cancelamento | no momento do cancelamento [P] | houver reposição ou "perdida" |
 | Alerta de faltas | ao atingir o limite | marcar "comunicado" |
@@ -145,6 +145,14 @@ Implementado na 5A como **avaliação por aula** (`LessonEvaluation`).
 - Frequência = ministradas ÷ (ministradas + faltas do aluno). Cancelamentos e ausências da professora ficam fora; reposição concluída é uma ministrada e a original cancelada não conta de novo. Sem denominador, não há percentual.
 - Desempenho vem só de `LessonEvaluation` de aulas que seguem ministradas: distribuição por critério, linha do tempo com acesso à avaliação original, tabela por mês, conteúdo completo e aulas com evolução. Sem pontuação numérica ou composta. Aula sem avaliação não é nota. Menos de 5 avaliações: aviso de amostra pequena; nenhuma tendência é calculada.
 - Níveis de Fala, Compreensão, Leitura e Escrita (Básico, Intermediário, Avançado): registro manual com data e observação; editar guarda os valores anteriores. Aluno arquivado: só consulta.
+
+### 3.9.1 Menu Aulas e planejamento (5C)
+- `LessonPlan`: um por ocorrência (objetivo/tópico, conteúdo, atividades, materiais, observações, link). Acesso pelo menu Aulas, perfil e detalhes da aula.
+- Rascunho sem link é permitido. **Concluído = tem link https.** Aula cancelada sem planejamento não recebe um novo.
+- Sugestões da avaliação anterior (3.8) aparecem com a data de origem; não são copiadas.
+- Quadro, na ordem de prioridade: cancelada com reposição → Reagendada; cancelada → Cancelada; concluída → Concluída; falta (aluno ou professora) → Cancelada, identificada no cartão [?]; agendada com data ou horário alterado → Reagendada; agendada com link → Planejamento concluído; demais → Planejamento pendente. Mudar só a duração não é reagendar.
+- Ordem: futuras da mais próxima em diante; depois passadas, da mais recente para trás.
+- Indicadores: totais das colunas (faltas contadas à parte); progresso = aulas dos próximos 7 dias com plano concluído.
 
 ### 3.10 Links
 Meet e Drive **são individuais por aluno** (não existe link global). No perfil do aluno e no detalhe da aula aparecem como ações rápidas — "Acessar aula (Google Meet)" e "Abrir materiais (Google Drive)" — usando o endereço daquele aluno, em nova aba. Só URLs `https`. Sem link, o botão dá lugar a "Cadastrar link". [Decisão de 2026-12-17]

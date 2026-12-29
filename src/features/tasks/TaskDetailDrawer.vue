@@ -44,6 +44,9 @@ const tag = computed(() => (props.task ? taskTag(props.task, props.now) : 'norma
       </dl>
       <!-- `key`: formulário e aviso não passam de uma tarefa para outra. -->
       <CancellationResolution v-if="task.type === 'resolve_cancellation' && task.lessonId" :key="task.id" :task="task" :original-id="task.lessonId" />
+      <template v-if="task.type === 'prepare_plan' && lesson && lesson.status !== 'cancelled' && !lesson.agendaRemoval">
+        <BaseButton variant="secondary" @click="ui.openPlan(lesson.id)">Abrir planejamento</BaseButton>
+      </template>
       <template v-if="task.type === 'review_lesson'">
         <p class="note small">Esta tarefa é concluída ao salvar a avaliação da aula.</p>
         <BaseButton v-if="lesson && canEvaluate(lesson)" @click="openLesson(lesson.id)">Abrir aula para avaliar</BaseButton>

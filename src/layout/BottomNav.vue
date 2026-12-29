@@ -30,7 +30,7 @@ const primary = navItems.filter((n) => n.primary)
   gap: var(--space-1); padding: var(--space-2); background: var(--nav-dark); border-radius: 999px; box-shadow: var(--shadow);
 }
 a, button {
-  flex: 1; min-width: 0; min-height: 52px; display: grid; place-items: center; align-content: center; gap: 2px;
+  flex: 1 1 auto; min-width: 0; min-height: 52px; display: grid; place-items: center; align-content: center; gap: 2px;
   border: 0; border-radius: 999px; background: transparent; color: #fff; font: 500 11px var(--font-ui); text-decoration: none; cursor: pointer;
 }
 span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

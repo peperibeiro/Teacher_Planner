@@ -113,6 +113,8 @@ export interface Lesson {
    * Guarda o que a programação gerou, gravado na primeira alteração e nunca mais mudado.
    */
   origin?: { start: Date; durationMinutes: number }
+  /** Só em aula avulsa reagendada (não tem `origin`): o primeiro início, gravado uma vez. */
+  movedFrom?: Date
   /** Já tem relatório (Etapa 5): a aula fica protegida contra alterações da agenda. */
   hasReport?: boolean
   /** Reposição: id da aula original cancelada. */
@@ -197,4 +199,23 @@ export interface AppNotification {
   taskId: string
   createdAt: Date
   read: boolean
+}
+
+/**
+ * Planejamento de uma ocorrência (5C). No máximo um por `lessonId`. Não guarda situação: ela vem do link
+ * (`isPlanComplete`) e a coluna do quadro vem da aula (`domain/lessonPlan.ts`).
+ */
+export interface LessonPlan {
+  id: string
+  lessonId: string
+  studentId: string
+  objective: string
+  content: string
+  activities: string
+  materials: string
+  notes: string
+  /** https. Sem ele o planejamento é um rascunho. */
+  link?: string
+  createdAt: Date
+  updatedAt: Date
 }

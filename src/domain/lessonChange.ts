@@ -76,6 +76,7 @@ export function planLessonChange(
   }
   // Aula avulsa não é exceção de nenhuma programação: não guarda origem.
   if (!isOneOff(target)) candidate.origin = target.origin ?? { start: target.start, durationMinutes: target.durationMinutes }
+  else if (start.getTime() !== target.start.getTime()) candidate.movedFrom = target.movedFrom ?? target.start
   // Concluída e falta só existem em aula que já terminou (4A.1): a correção não pode levá-la para o futuro.
   if (isChangeCorrection(target) && endMs(candidate) > now.getTime()) return refuse('not_ended', candidate)
 

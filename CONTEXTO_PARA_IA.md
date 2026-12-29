@@ -1,6 +1,6 @@
 # CONTEXTO DO PROJETO — TEACHER PLANNER
 
-Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026 na branch `etapa-05-5a`, criada de `4065b8c` (4E; a `main` em `c5e8b1b` ainda não a contém). Confira o HEAD com `git rev-parse HEAD`.
+Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026 na branch `etapa-05-5c`, criada de `9452ec8` (5B); a `main` em `c5e8b1b` contém só até o 4D. Confira o HEAD com `git rev-parse HEAD`.
 
 ## 1. Propósito
 Planner de uma única professora de inglês particular EAD (Livia).
@@ -8,14 +8,15 @@ Prioridade: **Aluno → Agenda → Planejamento → Aula → Avaliação → An�
 Não implementar multiusuário nem generalizar agora.
 
 ## 2. Estado atual
-- **IMPLEMENTADO:** etapas 0–5B (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento, ações em linhas, durações de 15 a 120 min, modo escuro, avaliação por aula e análise individual). Dados em memória com mocks: recarregar repõe tudo, inclusive apaga avaliações e níveis salvos (só o tema persiste).
+- **IMPLEMENTADO:** etapas 0–5C (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento, ações em linhas, durações de 15 a 120 min, modo escuro, avaliação por aula, análise individual, menu Aulas e planejamento). Dados em memória com mocks: recarregar repõe tudo, inclusive apaga avaliações, níveis e planejamentos salvos (só o tema persiste).
 - **VALIDAÇÃO TÉCNICA:** `npm ci`, lint, typecheck, Vitest e build do 4D **aprovados, conforme confirmação da usuária**.
 - **PENDENTE:** validação manual do 4D (só conta com confirmação da usuária), revisão humana do 4C, QA com leitor de tela e celular real.
 - **5A:** validada tecnicamente (`npm ci`, Vitest, lint, typecheck, build; conferência visual em desktop e celular no Chromium); revisão da responsável pendente.
 - **4E:** validada tecnicamente; revisão da responsável pendente.
 - **5B:** aba Análise no perfil (`features/students/analysis`, `domain/analysis.ts`, `domain/levels.ts`, `store.developmentLevels`); validada com Vitest, lint, typecheck, build e Chromium (desktop, celular, claro e escuro); revisão da responsável pendente.
-- **PLANEJADO:** 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
-- **Próximo passo:** 5C (menu Aulas), só a pedido. Pendentes: revisão da 4E, da 5A, da 5B e checklist manual do 4D.
+- **5C:** concluída: menu `/aulas`, `LessonPlan` (`domain/lessonPlan.ts`, `features/lessons/`), quadro de 5 colunas; validada com Vitest, lint, typecheck, build e Chromium (1440 e 375 px); revisão da responsável pendente.
+- **PLANEJADO:** 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
+- **Próximo passo:** 5D, só a pedido. Pendentes: revisão da 4E, 5A, 5B, 5C e checklist manual do 4D.
 - **Requisitos oficiais:** [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md).
 
 Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
@@ -27,8 +28,8 @@ Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
 4. O pedido da tarefa atual define o que fazer.
 
 - Confira `git status`, branch, `git log --oneline -10` e HEAD. Preserve alterações locais.
-- Branch de trabalho: `etapa-04-05-4e` (antes: `etapa-04-05-4d`). `main` em `c5e8b1b`, com as etapas 0–4D.
-- A branch da 4E não foi publicada; verificar o remoto antes de usar.
+- Branch de trabalho: `etapa-05-5c`. `main` em `c5e8b1b`, com as etapas 0–4D.
+- Verificar o remoto antes de usar; nada da 5C foi publicado.
 - Sem push, merge, force push ou release sem autorização.
 - Git: [histórico completo](docs/HISTORICO.md), com commits, resultados e limitações de cada entrega.
 
@@ -46,6 +47,9 @@ Comandos: `npm ci`, `npm run dev`, `lint`, `typecheck`, `test`, `build`.
 Modelos: `docs/DATA_MODEL.md`. Arquitetura: `docs/TECHNICAL_ARCHITECTURE.md`.
 
 ## 5. Regras de negócio que não podem ser quebradas
+
+### Planejamento e quadro (5C)
+- Um `LessonPlan` por ocorrência; concluído só com link https. Situação e coluna são derivadas, nunca armazenadas. Regras em `docs/PRODUCT_SPEC.md` 3.9.1.
 
 ### Aulas e horários
 - Duração de 15, 30, 45, 60, 75, 90, 105 ou 120 min (`DURATIONS` em `domain/schedule.ts`); o início aceita qualquer minuto. Durações históricas são preservadas: podem ser mantidas na própria recorrência ou aula, mas não usadas em horário, aula avulsa ou reposição novos.
@@ -92,6 +96,8 @@ Modelos: `docs/DATA_MODEL.md`. Arquitetura: `docs/TECHNICAL_ARCHITECTURE.md`.
 - Interface pt-BR e responsiva.
 
 ## 6. Limitações conhecidas (não mudar regra sem confirmar)
+- 5C (a confirmar): faltas ficam na coluna "Aula cancelada"; mudança de programação, pausa ou arquivamento pode retirar aula futura com plano (o plano fica guardado, sem cartão).
+- 5C: sem histórico de revisões do planejamento (só `createdAt`/`updatedAt`).
 - Aulas são geradas 90 dias à frente; a checagem posterior compara programações e pode acusar uma ocorrência que foi movida.
 - Não há tela para ver ou restaurar aulas removidas depois que o aviso "Desfazer" vence.
 - Aulas novas (cadastro, reposição, avulsa) não geram tarefa de preparação.

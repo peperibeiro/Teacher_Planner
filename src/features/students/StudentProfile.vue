@@ -12,6 +12,7 @@ import { formatKeyBr } from '@/domain/dateKey'
 import { formatCents } from '@/domain/money'
 import type { StatusAction } from '@/domain/studentStatus'
 import type { Student } from '@/domain/types'
+import ProfilePlans from '@/features/lessons/ProfilePlans.vue'
 import StudentAnalysis from './analysis/StudentAnalysis.vue'
 import { colorOf } from '@/services/demoService'
 import { absenceLabels } from './labels'
@@ -113,6 +114,8 @@ function onDone(message: string) {
           <div v-if="student.schedule.endDate"><dt>Data final</dt><dd>{{ formatKeyBr(student.schedule.endDate) }}</dd></div>
         </dl>
       </BaseCard>
+
+      <ProfilePlans :student-id="student.id" />
 
       <BaseCard as="section">
         <h2>Links</h2>

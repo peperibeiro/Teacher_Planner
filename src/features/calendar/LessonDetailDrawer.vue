@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FolderOpen, Link2, Video } from '@lucide/vue'
+import { FolderOpen, Link2, NotebookPen, Video } from '@lucide/vue'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { computed } from 'vue'
@@ -10,9 +10,12 @@ import BaseDrawer from '@/components/BaseDrawer.vue'
 import LessonEvaluationActions from '@/features/evaluation/LessonEvaluationActions.vue'
 import PreviousSuggestions from '@/features/evaluation/PreviousSuggestions.vue'
 import { linkEditTarget } from '@/app/linkTarget'
+import { canPlan, isPlanComplete, planOf } from '@/domain/lessonPlan'
 import { safeLink } from '@/domain/links'
 import type { Lesson, Student } from '@/domain/types'
 import { colorOf } from '@/services/demoService'
+import { useDataStore } from '@/stores/data'
+import { useUiStore } from '@/stores/ui'
 import { durationLabel, kindLabel, statusInfo, timeRange } from './labels'
 import LessonCancelActions from './LessonCancelActions.vue'
 import LessonChangeActions from './LessonChangeActions.vue'
@@ -22,6 +25,9 @@ import LessonRemoveActions from './LessonRemoveActions.vue'
 const props = defineProps<{ lesson: Lesson | null; student: Student | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 
+const data = useDataStore()
+const ui = useUiStore()
+const plan = computed(() => (props.lesson ? planOf(data.lessonPlans, props.lesson.id) : undefined))
 const color = computed(() => colorOf(props.student?.colorKey ?? ''))
 // Links individuais do aluno. Sem link válido, o botão dá lugar a um aviso (cadastro na Etapa 3).
 const meet = computed(() => safeLink(props.student?.meetUrl))
@@ -50,6 +56,11 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
 
       <PreviousSuggestions :lesson="lesson" />
 
+      <div v-if="canPlan(lesson, plan)" class="actions">
+        <BaseBadge :tone="isPlanComplete(plan) ? 'mint' : 'neutral'">{{ isPlanComplete(plan) ? 'Planejamento concluído' : 'Planejamento pendente' }}</BaseBadge>
+        <ActionRow :icon="NotebookPen" @click="ui.openPlan(lesson.id)">{{ plan ? 'Ver planejamento' : 'Preparar aula' }}</ActionRow>
+      </div>
+
       <!-- `key`: confirmação e aviso não passam de uma aula para outra. -->
       <LessonChangeActions :key="`change-${lesson.id}`" :lesson="lesson" :student-name="student.name" />
       <LessonOutcomeActions :key="lesson.id" :lesson="lesson" />
@@ -68,7 +79,6 @@ const when = computed(() => (props.lesson ? format(props.lesson.start, "EEEE, d 
         </p>
         <ActionRow v-if="!drive" :icon="Link2" :to="linkEditTarget(student.id, 'drive')">Cadastrar link<span class="sr-only"> do Google Drive</span></ActionRow>
       </div>
-      <p class="muted small">O plano de aula será acessado aqui em uma próxima etapa.</p>
       <LessonRemoveActions :key="`remove-${lesson.id}`" :lesson="lesson" />
     </div>
   </BaseDrawer>

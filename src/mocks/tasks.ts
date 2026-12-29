@@ -14,11 +14,11 @@ export function buildDemoTasks(lessons: Lesson[], students: Student[], now: Date
   const add = (t: Omit<Task, 'id' | 'title'>) =>
     tasks.push({ ...t, id: `${t.type}:${t.lessonId}`, title: taskTitles[t.type] })
   const upcoming = lessons.filter((l) => l.kind === 'normal' && l.status === 'scheduled' && l.start > now && l.start < addDays(now, 7))
-  upcoming.forEach((l, i) => {
-    const done = i === 0
+  // Pendentes: "Preparar plano" se conclui anexando o link no planejamento (5C), e os exemplos não têm planos.
+  upcoming.forEach((l) => {
     add({ type: 'prepare_plan', studentId: l.studentId, lessonId: l.id, createdAt: addDays(l.start, -7), dueAt: lessonTaskDueAt('prepare_plan', l)!,
       description: lessonTaskDescription('prepare_plan', name.get(l.studentId)!, l.start),
-      status: done ? 'done' : 'pending', completedAt: done ? addHours(now, -2) : undefined })
+      status: 'pending' })
   })
   for (const l of lessons) {
     const end = lessonEnd(l)

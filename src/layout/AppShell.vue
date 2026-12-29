@@ -7,6 +7,7 @@ import ToastHost from '@/components/ToastHost.vue'
 import DataState from '@/components/DataState.vue'
 import HorizonWarning from '@/features/calendar/HorizonWarning.vue'
 import LessonDetailDrawer from '@/features/calendar/LessonDetailDrawer.vue'
+import LessonPlanDrawer from '@/features/lessons/LessonPlanDrawer.vue'
 import NotificationsPanel from '@/features/notifications/NotificationsPanel.vue'
 import TaskDetailDrawer from '@/features/tasks/TaskDetailDrawer.vue'
 import { useDataStore } from '@/stores/data'
@@ -47,6 +48,7 @@ const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[o
     </BaseDrawer>
     <TaskDetailDrawer :task="openTask" :student="openTask ? data.studentsById[openTask.studentId] : undefined" :lesson="openTaskLesson" :now="data.now" @close="ui.openTaskId = null" @complete="data.complete" />
     <LessonDetailDrawer :lesson="openLesson" :student="openLessonStudent" @close="ui.openLessonId = null" />
+    <LessonPlanDrawer :lesson-id="ui.openPlanLessonId" @close="ui.openPlanLessonId = null" />
     <BaseDrawer :open="ui.moreOpen" title="Mais" @close="ui.moreOpen = false">
       <ul class="more">
         <li v-for="item in more" :key="item.name">

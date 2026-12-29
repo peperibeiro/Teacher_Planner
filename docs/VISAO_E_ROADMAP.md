@@ -38,7 +38,7 @@ A aprovação técnica do 4D foi informada pela usuária; a atualização docume
 
 **Só marcar a validação manual do 4D como concluída após confirmação da usuária.**
 
-A 5A (avaliação por aula) foi implementada em 28/12/2026. A 5B (análise individual) também foi implementada. Ainda não existem: persistência, login, menu Aulas, tarefas personalizadas, temporizador, financeiro (a tela é provisória), configurações (tela provisória), DOCX e PWA.
+A 5A (avaliação por aula) foi implementada em 28/12/2026. A 5B (análise individual) e a 5C (menu Aulas e planejamento) também foram implementadas. Ainda não existem: persistência, login, tarefas personalizadas, temporizador, financeiro (a tela é provisória), configurações (tela provisória), DOCX e PWA.
 
 ## Roadmap oficial (PLANEJADO)
 Uma etapa por vez, só quando pedida.
