@@ -77,7 +77,7 @@ export const useFinanceStore = defineStore('finance', () => {
       charges.value = [...charges.value, {
         id: autoChargeId(origin.id), occurrenceKey: origin.id, lessonId: item.lesson.id, studentId: item.lesson.studentId, source: 'manual',
         description: `Cobrança revisada da aula de ${date.split('-').reverse().join('/')}`, amountCents, date,
-        due: addDaysKey(today.value > date ? today.value : date, policy.value.dueDays), createdAt: nowSP(), revisions: [], basis: basisOf(item.lesson),
+        due: addDaysKey(today.value > date ? today.value : date, policy.value.dueDays), createdAt: nowSP(), revisions: [], basis: basisOf(item.lesson, data.allLessons),
       }]
     }
     decided.value = { ...decided.value, [event]: charge ? 'charge' : 'none' }

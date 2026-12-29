@@ -36,7 +36,7 @@ const cancel = (l: Lesson, by: 'student' | 'teacher' = 'student', hours = 1): Le
 })
 const charged = (lesson: Lesson): Charge => ({
   id: 'c', studentId: 'a', lessonId: lesson.id, occurrenceKey: lesson.id, source: 'auto', description: 'Aula', amountCents: 8000,
-  date: '2026-12-10', due: '2026-12-17', createdAt: NOW, revisions: [], basis: basisOf(lesson),
+  date: '2026-12-10', due: '2026-12-17', createdAt: NOW, revisions: [], basis: basisOf(lesson, [lesson]),
 })
 const paid: Payment = { id: 'p', studentId: 'a', amountCents: 3000, date: '2026-12-12', method: 'pix', createdAt: NOW, allocations: [{ chargeId: 'c', cents: 3000 }] }
 const removal = { removedAt: NOW, previousStatus: 'scheduled' as const, taskIds: [] }
@@ -68,12 +68,12 @@ describe('alterações que exigem revisão', () => {
     const absent = [{ ...done, status: 'student_absence' as const }]
     const kept = decideCharge(charged(done), 'keep', absent, [paid], NOW)
     if (!kept.ok) throw new Error(kept.error)
-    expect(kept.value).toMatchObject({ amountCents: 8000, occurrenceKey: 'l', source: 'auto', basis: basisOf(done) })
+    expect(kept.value).toMatchObject({ amountCents: 8000, occurrenceKey: 'l', source: 'auto', basis: basisOf(done, [done]) })
     expect(kept.value.reviews).toMatchObject([{ decision: 'keep', decidedAt: NOW }])
     expect(kept.value.cancelledAt).toBeUndefined()
     expect(needsAttention(kept.value, absent)).toBe(false)
     expect(decideCharge(kept.value, 'keep', absent, [], NOW).ok).toBe(false)
-    expect(needsAttention(kept.value, [done])).toBe(false) // voltou ao que foi cobrado
+    expect(needsAttention(kept.value, [done])).toBe(true) // voltar também é mudança sobre o que foi analisado
     expect(needsAttention(kept.value, [cancel(done)])).toBe(true)
   })
 
@@ -86,6 +86,89 @@ describe('alterações que exigem revisão', () => {
     expect(charge.reviews).toBeUndefined()
     const cancelled = decideCharge(charge, 'cancel', absent, [{ ...paid, reversedAt: NOW }], NOW)
     expect(cancelled).toMatchObject({ ok: true, value: { cancelledAt: NOW, amountCents: 8000, reviews: [{ decision: 'cancel' }] } })
+  })
+})
+
+describe('revisões sucessivas (5F.2)', () => {
+  const done = past('l')
+  const absent: Lesson = { ...done, status: 'student_absence' }
+  const keep = (charge: Charge, lesson: Lesson, lessons: Lesson[] = [lesson]) => {
+    const r = decideCharge(charge, 'keep', lessons, [], NOW)
+    if (!r.ok) throw new Error(r.error)
+    return r.value
+  }
+
+  it('concluída → falta → manter → concluída → falta: cada divergência avisa uma vez', () => {
+    const original = charged(done)
+    const basis = structuredClone(original.basis)
+    let charge = original
+    for (const lesson of [absent, done, absent, done]) {
+      expect(needsAttention(charge, [lesson])).toBe(true)
+      charge = keep(charge, lesson)
+      expect(needsAttention(charge, [lesson])).toBe(false)
+      expect(decideCharge(charge, 'keep', [lesson], [], NOW).ok).toBe(false)
+      expect(charge.reviews!.at(-1)!.seen).toEqual(basisOf(lesson, [lesson]))
+    }
+    expect(charge.reviews).toHaveLength(4)
+    expect(charge.basis).toEqual(basis)
+    expect(original.reviews).toBeUndefined()
+    expect([charge.amountCents, charge.cancelledAt]).toEqual([8000, undefined])
+  })
+
+  it('aviso pendente é único e some se a aula volta ao que foi analisado', () => {
+    const kept = keep(charged(done), absent)
+    expect(attentionReason(kept, [done])).toBe('A aula passou de falta do aluno para concluída.')
+    expect(attentionReason(kept, [absent])).toBeNull()
+    expect(kept.reviews).toHaveLength(1)
+  })
+
+  const base = { ...cancel(past('l')), resolution: 'pending' as const }
+  const cancellation = base.cancellation!
+  const makeup = past('m', { kind: 'makeup', makeupForId: 'l', status: 'scheduled', priceCents: 0 })
+  it.each<[string, Lesson[], RegExp]>([
+    ['responsável', [{ ...base, cancellation: { ...cancellation, by: 'teacher' } }], /de aluno para professora/],
+    ['motivo', [{ ...base, cancellation: { ...cancellation, reason: 'outro' } }], /motivo/],
+    ['data do cancelamento', [{ ...base, cancellation: { ...cancellation, cancelledAt: NOW } }], /data do cancelamento/],
+    ['desfecho', [{ ...base, resolution: 'lost' }], /para aula perdida/],
+    ['reposição vinculada', [base, makeup], /vínculo de reposição/],
+  ])('mesmo status, muda %s', (_, lessons, expected) => {
+    const charge = charged(base)
+    expect(attentionReason(charge, [base])).toBeNull()
+    expect(attentionReason(charge, lessons)).toMatch(expected)
+    const kept = keep(charge, lessons[0]!, lessons)
+    expect(needsAttention(kept, lessons)).toBe(false)
+    expect(needsAttention(kept, [base])).toBe(true)
+  })
+
+  it('reposição que troca a aula original avisa', () => {
+    const rep = past('m', { kind: 'makeup', makeupForId: 'o', priceCents: 0 })
+    expect(attentionReason(charged(rep), [{ ...rep, makeupForId: 'outra' }])).toMatch(/vínculo/)
+  })
+
+  it('cobrança antiga, sem os campos novos, não gera falso aviso e passa a registrá-los ao revisar', () => {
+    const old = { status: 'cancelled' as const, removed: false, start: base.start.getTime(), durationMinutes: base.durationMinutes, priceCents: base.priceCents }
+    const legacy: Charge = { ...charged(base), basis: old }
+    expect(needsAttention(legacy, [base])).toBe(false)
+    expect(needsAttention(legacy, [{ ...base, resolution: 'lost' }])).toBe(false) // não havia registro para comparar
+    const reviewedOld: Charge = { ...legacy, reviews: [{ decision: 'keep', decidedAt: NOW, reason: 'x', seen: old }] }
+    expect(needsAttention(reviewedOld, [base])).toBe(false)
+    const kept = keep(legacy, done)
+    expect(kept.basis).toBe(old)
+    expect(needsAttention(kept, [base])).toBe(true)
+    expect(kept.reviews![0]!.seen).toHaveProperty('cancelledBy', null)
+  })
+
+  it('pagamentos e estornos ficam como estão; cancelada não avisa mais', () => {
+    const payments: Payment[] = [{ ...paid, reversedAt: NOW }, { ...paid, id: 'p2' }]
+    const before = structuredClone(payments)
+    const kept = decideCharge(charged(done), 'keep', [absent], payments, NOW)
+    if (!kept.ok) throw new Error(kept.error)
+    expect(decideCharge(kept.value, 'cancel', [done], payments, NOW)).toMatchObject({ ok: false, error: expect.stringContaining('Estorne') })
+    const cancelled = decideCharge(kept.value, 'cancel', [done], [payments[0]!], NOW)
+    if (!cancelled.ok) throw new Error(cancelled.error)
+    expect(cancelled.value.reviews!.map((r) => r.decision)).toEqual(['keep', 'cancel'])
+    expect(needsAttention(cancelled.value, [absent])).toBe(false)
+    expect(payments).toEqual(before)
   })
 })
 
