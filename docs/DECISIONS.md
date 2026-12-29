@@ -150,3 +150,5 @@
 | 2026-12-28 | 5D: tarefas manuais usam a mesma entidade `Task` (`manual`); prazo não pode ser anterior à data; "próxima" = 7 dias; categoria em texto livre, padrão "Geral" | Detalhes não especificados; **a confirmar pela responsável** |
 | 2026-12-29 | 5F: política vale só para ocorrências ainda não decididas; nunca cobra o passado | Evita cobrança retroativa |
 | 2026-12-29 | 5F: vencimento automático 7 dias após a aula e antecedência de 24 h, ambos configuráveis; cancelamento pela professora tratado como ausência dela | Padrões propostos; a confirmar |
+| 2026-12-29 | 5F.3: o que ocorre com cobranças desligadas fica decidido como "não cobrar"; reativar não retroage | Pedido da 5F.3 |
+| 2026-12-29 | 5F.3: mantido o vínculo de reposição com uma única aula original; reposição maior que o já cobrado vai para revisão | Não criar outro sistema de créditos; **a confirmar pela responsável** |

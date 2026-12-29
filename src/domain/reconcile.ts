@@ -2,7 +2,7 @@ import { dayKey } from './calendar'
 import { addDaysKey, maxKey, type DateKey } from './dateKey'
 import { isOneOff } from './oneOff'
 import { blockedPeriods } from './pauses'
-import { priceOn } from './price'
+import { lessonPrice } from './price'
 import { generateOccurrences } from './schedule'
 import type { Lesson, Student } from './types'
 
@@ -59,7 +59,7 @@ export function planReconcile(input: { student: Student; lessons: readonly Lesso
   const to = editable.reduce((m, l) => maxKey(m, dayKey(l.start)), addDaysKey(todayKey, HORIZON_DAYS))
   const desired: Lesson[] = generateOccurrences(student.id, student.schedule, { from, to }, blockedPeriods(student))
     .filter((l) => l.start.getTime() > now.getTime())
-    .map((l) => ({ ...l, priceCents: priceOn(student, dayKey(l.start)) }))
+    .map((l) => ({ ...l, ...lessonPrice(student, dayKey(l.start), l.durationMinutes) }))
   const desiredIds = new Set(desired.map((l) => l.id))
   const existingIds = new Set(mine.map((l) => l.id))
   const toRemove = editable.filter((l) => !desiredIds.has(l.id))
@@ -96,7 +96,7 @@ export function planReprice(student: Student, lessons: readonly Lesson[], now: D
     if (l.studentId !== student.id || l.kind !== 'normal' || l.status !== 'scheduled' || l.hasReport || l.agendaRemoval || isOneOff(l) || origins.has(l.id)) return []
     const key = dayKey(l.start)
     if (l.start.getTime() <= now.getTime() || key < from) return []
-    const priceCents = priceOn(student, key)
-    return priceCents === l.priceCents ? [] : [{ ...l, priceCents }]
+    const price = lessonPrice(student, key, l.durationMinutes)
+    return price.priceCents === l.priceCents && price.hourlyCents === l.hourlyCents ? [] : [{ ...l, ...price }]
   })
 }

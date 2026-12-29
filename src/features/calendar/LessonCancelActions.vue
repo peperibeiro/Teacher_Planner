@@ -59,7 +59,7 @@ async function run(action: () => void) {
       <BaseSelect v-model="c.form.by" label="Quem cancelou" placeholder="Escolha" :options="authors" :error="c.error.value === 'responsible_required' ? c.message.value : undefined" />
       <label v-if="c.correction.value" class="check">
         <input v-model="c.form.confirmCorrection" type="checkbox" />
-        Confirmo a correção para Cancelada
+        Confirmo a correção para aula cancelada
       </label>
       <p v-if="c.error.value && !['reason_required', 'responsible_required'].includes(c.error.value)" role="alert"><strong>{{ c.message.value }}</strong></p>
       <ul class="consequences small">

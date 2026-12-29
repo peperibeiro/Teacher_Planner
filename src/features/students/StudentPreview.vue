@@ -10,7 +10,7 @@ import { HORIZON_DAYS } from '@/domain/reconcile'
 import { openSlots, summarizeSlots } from '@/domain/schedule'
 import { weeklyPlan } from '@/domain/studentList'
 import type { StudentPlan } from '@/domain/studentPlan'
-import { priceOn } from '@/domain/price'
+import { priceOn, isHourly } from '@/domain/price'
 import { MAKEUP_SKIP_TEXT, pausedPreviewText } from '@/domain/studentStatus'
 import type { AbsencePolicy, Student } from '@/domain/types'
 import { shortDateTime } from '@/utils/format'
@@ -58,7 +58,7 @@ const unscheduled = computed(() => props.plan.unscheduled.map((c) => describeCon
       <div><dt>Idade</dt><dd>{{ student.age ?? 'Não informada' }}</dd></div>
       <div><dt>Cor</dt><dd>{{ colorOf(student.colorKey).label }}</dd></div>
       <div>
-        <dt>Valor por aula</dt>
+        <dt>{{ isHourly(student.priceModel) ? 'Valor por hora' : 'Valor por aula' }}</dt>
         <dd class="tabular">{{ formatCents(student.priceCents) }}</dd>
         <dd v-if="plan.priceFrom" class="muted small">
           A partir de {{ brDate(plan.priceFrom) }}<template v-if="plan.priceFrom > today"> (até lá, {{ formatCents(priceOn(student, today)) }})</template>.

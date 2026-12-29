@@ -5,7 +5,7 @@ import { detectConflicts, endMs, type Conflict } from './conflicts'
 import { isOneOff } from './oneOff'
 import { blockedPeriods, isArchivedFor, overlapsPause } from './pauses'
 import { addDaysKey, isValidKey, parseKey, type DateKey } from './dateKey'
-import { priceOn } from './price'
+import { hourlyAmount, lessonPrice } from './price'
 import { heldInstants } from './reconcile'
 import { generateOccurrences, isValidDuration, isValidTime } from './schedule'
 import { lessonTaskDescription, lessonTaskDueAt } from './tasks'
@@ -47,7 +47,7 @@ export function pendingOccurrences(students: readonly Student[], lessons: readon
     if (changed && changed.studentId === s.id && changed.ruleId !== undefined && changed.origin) held.add(changed.origin.start.getTime())
     return generateOccurrences(s.id, s.schedule, { from: addDaysKey(date, -1), to: addDaysKey(date, 1) }, blockedPeriods(s))
       .filter((o) => !ids.has(o.id) && o.start.getTime() > now.getTime() && !held.has(o.start.getTime()))
-      .map((o): Lesson => ({ ...o, priceCents: priceOn(s, dayKey(o.start)) }))
+      .map((o): Lesson => ({ ...o, ...lessonPrice(s, dayKey(o.start), o.durationMinutes) }))
   })
 }
 
@@ -73,6 +73,8 @@ export function planLessonChange(
   if (start.getTime() === target.start.getTime() && input.durationMinutes === target.durationMinutes) return refuse('unchanged')
   const candidate: Lesson = {
     ...target, start, durationMinutes: input.durationMinutes,
+    // Preço por hora: a nova duração usa o mesmo valor por hora já registrado na aula.
+    ...(target.hourlyCents !== undefined && target.kind !== 'makeup' ? { priceCents: hourlyAmount(target.hourlyCents, input.durationMinutes) } : {}),
   }
   // Aula avulsa não é exceção de nenhuma programação: não guarda origem.
   if (!isOneOff(target)) candidate.origin = target.origin ?? { start: target.start, durationMinutes: target.durationMinutes }

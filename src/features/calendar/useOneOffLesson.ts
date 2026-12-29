@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import { isValidKey } from '@/domain/dateKey'
 import { formatCents } from '@/domain/money'
-import { priceOn } from '@/domain/price'
+import { composition, lessonPrice } from '@/domain/price'
 import type { OneOffError, OneOffInput } from '@/domain/oneOffLesson'
 import { useDataStore } from '@/stores/data'
 import { useToastStore } from '@/stores/toast'
@@ -43,7 +43,9 @@ export function useOneOffLesson() {
   /** Valor que a aula terá: o vigente na data escolhida, mesmo antes de o horário ser informado. */
   const price = computed(() => {
     const student = data.studentsById[form.studentId]
-    return student && isValidKey(form.date) ? formatCents(priceOn(student, form.date)) : ''
+    if (!student || !isValidKey(form.date)) return ''
+    const value = lessonPrice(student, form.date, Number(form.duration))
+    return value.hourlyCents === undefined ? formatCents(value.priceCents) : composition(value.hourlyCents, Number(form.duration))
   })
   const today = computed(() => dayKey(data.now))
 

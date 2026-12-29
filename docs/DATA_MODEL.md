@@ -87,7 +87,9 @@ Fonte: `src/domain/types.ts`. A Etapa 6 converte para as tabelas acima.
 | `Student.status`, `pauses [{from, to?}]` | `active` ou `paused`; nada é gerado dentro de uma pausa |
 | `Student.schedule {startDate, endDate?, slots}` | horários semanais; cada um com `validFrom?` e `validUntil?` |
 | `Student.priceCents` | último valor definido (pode ainda não estar em vigor) |
-| `Student.priceHistory? [{from, priceCents}]` | vigências do valor; `priceOn(aluno, data)` consulta |
+| `Student.priceHistory? [{from, priceCents, model?}]` | vigências do valor e do modelo (`hourly`/`fixed`; ausente = fixo); `lessonPrice(aluno, data, minutos)` calcula |
+| `Student.priceModel?`, `Student.billingOff? [{from, to?}]` | modelo do último valor; intervalos fora do controle financeiro (5F.3) |
+| `Lesson.hourlyCents?` | valor por hora usado em `Lesson.priceCents` |
 | `Lesson.priceCents` | valor congelado da aula; reposição = 0 |
 | `Lesson.ruleId?` | horário recorrente de origem |
 | `Lesson.hasReport?` | protege a aula contra a agenda e a reprecificação |

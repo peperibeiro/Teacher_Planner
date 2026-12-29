@@ -1,3 +1,4 @@
+import type { OffPeriod } from './billing'
 // Tipos de domínio puros (sem Vue nem Supabase). Espelham docs/DATA_MODEL.md.
 export type LessonKind = 'normal' | 'makeup'
 export type LessonStatus = 'scheduled' | 'completed' | 'cancelled' | 'student_absence' | 'teacher_absence'
@@ -29,7 +30,9 @@ export interface Schedule {
 export interface PauseInterval { from: string; to?: string }
 
 /** Valor por aula em vigor a partir de `from` (até a entrada seguinte). */
-export interface PricePeriod { from: string; priceCents: number }
+export type PriceModel = 'hourly' | 'fixed'
+/** `model` ausente = valor fixo por aula (cadastros anteriores à 5F.3). */
+export interface PricePeriod { from: string; priceCents: number; model?: PriceModel }
 
 /** Aluno arquivado (Etapa 4D). `Student.status` não muda enquanto arquivado. */
 export interface StudentArchive {
@@ -51,6 +54,10 @@ export interface Student {
    * Para saber o valor de uma data use `priceOn`; para cálculos sobre aulas use `Lesson.priceCents`.
    */
   priceCents: number
+  /** Modelo do último valor definido. Ausente = fixo por aula. */
+  priceModel?: PriceModel
+  /** Intervalos fora do controle financeiro; um intervalo aberto = não participa. */
+  billingOff?: OffPeriod[]
   /** Vigências do valor, em ordem. Ausente enquanto o valor nunca mudou. */
   priceHistory?: PricePeriod[]
   status: StudentStatus
@@ -106,6 +113,8 @@ export interface Lesson {
   status: LessonStatus
   /** Valor congelado desta aula, em centavos. Reposição é sempre 0: a cobrança é da aula original. */
   priceCents: number
+  /** Valor por hora usado em `priceCents`. Ausente = valor fixo por aula. */
+  hourlyCents?: number
   /** Horário recorrente (ScheduleSlot.id) que originou a aula; ausente em aulas avulsas e reposições. */
   ruleId?: string
   /**

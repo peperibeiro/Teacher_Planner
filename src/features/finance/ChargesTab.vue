@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { composition, durationLabel } from '@/domain/price'
 import { computed, reactive, ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
-import { attentionReason, balanceOf, chargeStatus, isOverdue, needsAttention, paidCents, situationLabel, statusLabel, type Charge } from '@/domain/finance'
+import { balanceOf, chargeStatus, isOverdue, compositionOf, paidCents, situationLabel, statusLabel, type Charge } from '@/domain/finance'
 import { formatKeyBr } from '@/domain/dateKey'
 import { clock, dayKey } from '@/domain/calendar'
 import { centsToInput, formatCents, parseMoneyToCents } from '@/domain/money'
@@ -53,7 +54,7 @@ function cancel(id: string) {
 }
 const nameOf = (id: string) => data.studentsById[id]?.name ?? 'Aluno'
 const divergent = computed(() => fin.charges.flatMap((c) => {
-  const reason = !props.studentId || c.studentId === props.studentId ? attentionReason(c, data.allLessons) : null
+  const reason = !props.studentId || c.studentId === props.studentId ? fin.attentionOf(c) : null
   return reason ? [{ charge: c, reason, lesson: data.allLessons.find((l) => l.id === c.lessonId) }] : []
 }))
 const decideError = ref('')
@@ -91,11 +92,13 @@ function resolve(event: string, charge: boolean) {
       <p class="muted small">Nada é cobrado sem a sua decisão.</p>
       <ul class="fin-list">
         <li v-for="r in fin.reviews.filter((x) => !props.studentId || x.lesson.studentId === props.studentId)" :key="r.event">
-          <div class="fin-head"><span>{{ nameOf(r.lesson.studentId) }} · {{ formatKeyBr(dayKey(r.lesson.start)) }}</span><span class="tabular">{{ formatCents((r.origin ?? r.lesson).priceCents) }}</span></div>
-          <span class="small">{{ r.situation === 'unknown' ? 'Situação ou origem não identificada' : situationLabel[r.situation] }}</span>
+          <div class="fin-head"><span>{{ nameOf(r.lesson.studentId) }} · {{ formatKeyBr(dayKey(r.lesson.start)) }}</span><span v-if="!r.excess" class="tabular">{{ formatCents((r.origin ?? r.lesson).priceCents) }}</span></div>
+          <span v-if="!r.excess && (r.origin ?? r.lesson).hourlyCents !== undefined" class="small muted">{{ composition((r.origin ?? r.lesson).hourlyCents!, (r.origin ?? r.lesson).durationMinutes) }}</span>
+          <span v-if="r.excess" class="small">Reposição de {{ durationLabel(r.lesson.durationMinutes) }} excede a aula original já cobrada. A diferença não é cobrada automaticamente; se for cobrar, use o lançamento manual.</span>
+          <span v-else class="small">{{ r.situation === 'unknown' ? 'Situação ou origem não identificada' : situationLabel[r.situation] }}</span>
           <div class="fin-actions">
-            <BaseButton variant="secondary" @click="resolve(r.event, true)">Cobrar</BaseButton>
-            <BaseButton variant="ghost" @click="resolve(r.event, false)">Não cobrar</BaseButton>
+            <BaseButton v-if="!r.excess" variant="secondary" @click="resolve(r.event, true)">Cobrar</BaseButton>
+            <BaseButton variant="ghost" @click="resolve(r.event, false)">{{ r.excess ? 'Sem cobrança adicional' : 'Não cobrar' }}</BaseButton>
           </div>
         </li>
       </ul>
@@ -132,8 +135,9 @@ function resolve(event: string, charge: boolean) {
             {{ statusLabel[chargeStatus(c, fin.payments)] }}<strong v-if="isOverdue(c, fin.payments, fin.today)" class="fin-error"> · Vencida</strong>
             · {{ c.source === 'auto' ? 'automática' : 'manual' }} · referência {{ formatKeyBr(c.date) }} · vence {{ formatKeyBr(c.due) }}
           </span>
+          <span v-if="compositionOf(c)" class="small muted tabular">{{ compositionOf(c) }}</span>
           <span class="small tabular">Pago {{ formatCents(paidCents(c.id, fin.payments)) }} · saldo {{ formatCents(balanceOf(c, fin.payments)) }}</span>
-          <span v-if="needsAttention(c, data.allLessons)" class="small fin-error">A aula mudou depois do lançamento. Revise esta cobrança.</span>
+          <span v-if="fin.attentionOf(c)" class="small fin-error">A aula mudou depois do lançamento. Revise esta cobrança.</span>
           <span v-for="(r, i) in c.reviews" :key="i" class="small muted">Revisada em {{ formatKeyBr(dayKey(r.decidedAt)) }}: {{ r.decision === 'keep' ? 'mantida' : 'cancelada' }}. {{ r.reason }}</span>
           <div v-if="!c.cancelledAt" class="fin-actions">
             <BaseButton variant="ghost" :aria-label="`Editar: ${nameOf(c.studentId)}, ${c.description}`" @click="open(c)">Editar</BaseButton>

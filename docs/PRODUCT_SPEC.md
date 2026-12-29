@@ -43,7 +43,7 @@ Navegação: Início, Calendário, Alunos, Tarefas, Financeiro, Configurações 
 Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **link individual do Google Meet**, **link individual da pasta do Google Drive**, valor por aula, dias da semana, horário e duração. Os dois links são opcionais, editáveis depois e só aceitam URL `https`. Duração de 15, 30, 45, 60, 75, 90, 105 ou 120 min (4E). Registros anteriores com outras durações são preservados e podem ser mantidos ao editar outros campos; o início aceita qualquer minuto. Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
 - Cada dia pode ter horário e duração próprios.
 - A tela (cartão e perfil) mostra o resumo calculado da recorrência, por exemplo "4 encontros por semana, 120 min" (número de encontros e total de minutos da semana).
-- **Valor por aula:** cada aula guarda o próprio valor. Ao editar o valor, há uma data de vigência (padrão: hoje; pode ser futura). Só mudam as aulas normais futuras, agendadas e sem relatório ou reposição, a partir da data. Aulas novas usam o valor vigente na data delas. Reposição nunca gera cobrança.
+- **Valor por aula:** cada aula guarda o próprio valor. Ao editar o valor, há uma data de vigência (padrão: hoje; pode ser futura). O preço é **por hora** (padrão para novos preços; valor da aula = preço × minutos / 60, arredondado em centavos) ou **fixo por aula**; a vigência guarda modelo e valor, e preço sem modelo registrado é fixo (5F.3). Só mudam as aulas normais futuras, agendadas e sem relatório ou reposição, a partir da data. Aulas novas usam o valor vigente na data delas. Reposição nunca gera cobrança.
 - Pacotes de créditos ou minutos não entram na v1; recorrência não é pacote. [P]
 - Aluno com histórico é inativado, não apagado.
 
@@ -123,6 +123,8 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 - **Aula perdida** tem política própria (5F.1): substitui a revisão pendente do cancelamento, mas respeita cancelamento já decidido e cobrança existente. Cancelada pela professora nunca cobra sozinha.
 - **Aula alterada depois do lançamento** (status, data/horário, duração, valor, remoção, responsável, data ou motivo do cancelamento, tipo, desfecho, vínculo de reposição): a cobrança fica como está e aparece em "Cobranças a conferir". Manter ou cancelar é decisão explícita, registrada com data. Depois de decidir, a comparação é com o estado analisado (o do lançamento nunca muda): qualquer nova mudança avisa de novo, inclusive voltar ao estado anterior (5F.2). Cobrança com pagamento não é cancelada sem estorno. Concluir uma aula cobrada antecipadamente não gera aviso.
 - Home, perfil e Financeiro usam o mesmo cálculo (`financeOverview`). Na Home, "previsto no mês" conta só aulas futuras conforme a política.
+- **Controle de cobranças (5F.3):** "Cobranças habilitadas" (geral) e "Participa do controle financeiro" (aluno), ambos ligados por padrão. Desligado: sem cobrança automática, previsão ou revisão nova; histórico acessível e lançamento manual permitido. Reativar não cobra o que ocorreu no período desligado.
+- **Reposição mais longa (5F.3):** se a aula original já foi cobrada e a reposição dura mais, a diferença vai para revisão e nunca é cobrada sozinha. Cada reposição liga-se a uma única aula original.
 - Fora do escopo: despesas, fiscal, bancos, assinaturas.
 
 ### 3.7 Faltas

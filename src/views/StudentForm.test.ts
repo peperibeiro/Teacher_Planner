@@ -30,7 +30,7 @@ describe('tela de cadastro', () => {
     await useDataStore().load()
     const html = await render(StudentCreateView)
     for (const text of ['Novo aluno', 'Nome completo', 'Nível de inglês', 'Idade (opcional)', 'Objetivo', 'Observações', 'Cor de identificação',
-      'Valor por aula (R$)', 'Link do Google Meet', 'Link do Google Drive', 'Cobrança por falta do aluno', 'Data inicial', 'Data final (opcional)', 'Adicionar horário', 'Ver prévia']) {
+      'Modelo de preço', 'Valor por hora (R$)', 'Participa do controle financeiro', 'Link do Google Meet', 'Link do Google Drive', 'Cobrança por falta do aluno', 'Data inicial', 'Data final (opcional)', 'Adicionar horário', 'Ver prévia']) {
       expect(html).toContain(text)
     }
     expect(html).not.toContain('Horário 1')

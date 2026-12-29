@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Perfil individual em duas abas: visão geral (cadastro) e análise (calendário, frequência, níveis e avaliações).
+import { isBillingOn } from '@/domain/billing'
 import { Archive, ArchiveRestore, ArrowLeft, CircleCheck, CirclePause, FolderOpen, Pause, Pencil, Play, Video } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -140,9 +141,13 @@ function onDone(message: string) {
         <p class="muted small intro">Previsão não é cobrança, e cobrança não é recebimento.</p>
         <dl>
           <div>
-            <dt>Valor por aula</dt>
+            <dt>{{ p.price.value.hourly ? 'Valor por hora' : 'Valor por aula' }}</dt>
             <dd class="tabular">{{ formatCents(p.price.value.priceCents) }}</dd>
-            <dd v-if="p.price.value.nextPrice" class="muted small">{{ formatCents(p.price.value.nextPrice.priceCents) }} a partir de {{ formatKeyBr(p.price.value.nextPrice.from) }}</dd>
+            <dd v-if="p.price.value.nextPrice" class="muted small">{{ formatCents(p.price.value.nextPrice.priceCents) }}{{ p.price.value.nextPrice.model === 'hourly' ? '/h' : ' por aula' }} a partir de {{ formatKeyBr(p.price.value.nextPrice.from) }}</dd>
+          </div>
+          <div>
+            <dt>Participa do controle financeiro</dt>
+            <dd>{{ isBillingOn(student.billingOff) ? 'Sim' : 'Não' }}</dd>
           </div>
           <div>
             <dt>Previsto neste mês</dt>

@@ -1,9 +1,10 @@
 // Estado financeiro em memória (sem persistência até a Etapa 6). Acompanha as aulas da store principal.
+import { isBillingOn, setBilling } from '@/domain/billing'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import {
-  autoChargeId, basisOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
+  attentionReason, autoChargeId, basisOf, hourlyOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
   type BillingPolicy, type Charge, type ChargeReview, type ChargeValues, type Payment, type PaymentInput, type PolicyAction, type Result,
 } from '@/domain/finance'
 import { addDaysKey } from '@/domain/dateKey'
@@ -69,6 +70,8 @@ export const useFinanceStore = defineStore('finance', () => {
   function resolveReview(event: string, charge: boolean): boolean {
     const item = reviews.value.find((r) => r.event === event)
     if (!item) return false
+    // Diferença de reposição: apenas encerra a revisão; o valor, se houver, é um lançamento manual.
+    if (item.excess && charge) return false
     if (charge) {
       const origin = item.origin ?? item.lesson
       const amountCents = origin.priceCents || item.lesson.priceCents
@@ -76,7 +79,7 @@ export const useFinanceStore = defineStore('finance', () => {
       const date = dayKey(item.lesson.start)
       charges.value = [...charges.value, {
         id: autoChargeId(origin.id), occurrenceKey: origin.id, lessonId: item.lesson.id, studentId: item.lesson.studentId, source: 'manual',
-        description: `Cobrança revisada da aula de ${date.split('-').reverse().join('/')}`, amountCents, date,
+        description: `Cobrança revisada da aula de ${date.split('-').reverse().join('/')}`, amountCents, date, hourly: amountCents === origin.priceCents ? hourlyOf(origin) : undefined,
         due: addDaysKey(today.value > date ? today.value : date, policy.value.dueDays), createdAt: nowSP(), revisions: [], basis: basisOf(item.lesson, data.allLessons),
       }]
     }
@@ -95,16 +98,26 @@ export const useFinanceStore = defineStore('finance', () => {
 
   /** Números de um mês (`AAAA-MM`; padrão o atual), para todos os alunos ou um só. Reativo dentro de `computed`. */
   const overview = (month = today.value.slice(0, 7), studentId = '') => financeOverview(
-    { lessons: data.allLessons, charges: charges.value, payments: payments.value, policy: policy.value }, data.now, month, studentId)
+    { students: data.students, lessons: data.allLessons, charges: charges.value, payments: payments.value, policy: policy.value }, data.now, month, studentId)
 
   /** Vale para as ocorrências decididas daqui em diante. */
   function savePolicy(next: BillingPolicy): boolean {
     const whole = (n: number) => Number.isInteger(n) && n >= 0 && n <= 720
     if (!whole(next.noticeHours) || !whole(next.dueDays)) return false
     sync()
-    policy.value = { ...next, actions: { ...next.actions } }
+    policy.value = { ...next, off: policy.value.off, actions: { ...next.actions } }
     return true
   }
 
-  return { charges, payments, decided, policy, today, reviews, sync, addCharge, updateCharge, voidCharge, addPayment, reversePayment, resolveReview, reviewCharge, overview, savePolicy }
+  const enabled = computed(() => isBillingOn(policy.value.off))
+  /** Cobranças habilitadas (geral). Não apaga nada; reativar não cobra o período desligado. */
+  function setEnabled(on: boolean) {
+    sync()
+    policy.value = { ...policy.value, off: setBilling(policy.value.off, on, nowSP().getTime()) }
+  }
+  /** Aviso de aula alterada; não surge enquanto o geral ou o aluno estiver fora do controle. */
+  const attentionOf = (c: Charge) =>
+    enabled.value && isBillingOn(data.studentsById[c.studentId]?.billingOff) ? attentionReason(c, data.allLessons) : null
+
+  return { enabled, setEnabled, attentionOf, charges, payments, decided, policy, today, reviews, sync, addCharge, updateCharge, voidCharge, addPayment, reversePayment, resolveReview, reviewCharge, overview, savePolicy }
 })

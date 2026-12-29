@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Formulário compartilhado por cadastro e edição. Sem `student`, cadastra.
 // O pai usa `:key` com o id: os campos são carregados uma vez, ao abrir.
+import { parseMoneyToCents } from '@/domain/money'
+import { composition } from '@/domain/price'
 import { Plus, Trash2 } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -70,6 +72,12 @@ function confirm() {
   if (id) router.push(route.query.origem === 'perfil' ? { name: 'student-detail', params: { id } } : { name: 'students' })
 }
 const back = computed(() => (props.student ? { name: 'student-detail', params: { id: props.student.id } } : { name: 'students' }))
+const priceModels = [{ value: 'hourly', label: 'Por hora' }, { value: 'fixed', label: 'Valor fixo por aula' }]
+const priceHint = computed(() => {
+  const cents = parseMoneyToCents(form.price)
+  if (cents === null) return undefined
+  return form.priceModel === 'hourly' ? `Ex.: ${composition(cents, 90)}` : 'Mesmo valor para qualquer duração.'
+})
 </script>
 
 <template>
@@ -89,9 +97,14 @@ const back = computed(() => (props.student ? { name: 'student-detail', params: {
     <BaseCard>
       <h2>Aulas e links</h2>
       <div class="grid">
-        <BaseField v-model="form.price" label="Valor por aula (R$)" placeholder="80,00" :error="errors.price" />
+        <BaseSelect v-model="form.priceModel" label="Modelo de preço" :options="priceModels" />
+        <BaseField v-model="form.price" :label="form.priceModel === 'hourly' ? 'Valor por hora (R$)' : 'Valor por aula (R$)'" placeholder="80,00" :hint="priceHint" :error="errors.price" />
         <BaseField v-if="asksPrice" v-model="priceDate" type="date" label="Novo valor vale a partir de" :min="today" :error="errors.priceDate" hint="Aulas anteriores a essa data mantêm o valor que já tinham." />
         <BaseSelect v-model="form.absencePolicy" label="Cobrança por falta do aluno" hint="Só registra a preferência." :options="policyOptions" />
+        <label class="wide check">
+          <input v-model="form.billing" type="checkbox" />
+          <span>Participa do controle financeiro<small class="muted"> — desligado, não gera cobranças, previsões nem revisões novas. Reativar não cobra o período anterior.</small></span>
+        </label>
         <BaseField v-model="form.meetUrl" class="wide" data-field="meetUrl" type="url" label="Link do Google Meet (opcional)" :error="errors.meetUrl" />
         <BaseField v-model="form.driveUrl" class="wide" data-field="driveUrl" type="url" label="Link do Google Drive (opcional)" :error="errors.driveUrl" />
       </div>
@@ -157,6 +170,7 @@ const back = computed(() => (props.student ? { name: 'student-detail', params: {
 </template>
 
 <style scoped>
+.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .student-form { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
 h2 { margin-bottom: var(--space-4); }
 h2:focus:not(:focus-visible) { outline: none; }

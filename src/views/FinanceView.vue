@@ -35,6 +35,11 @@ const period = computed(() => `${year.value}-${month.value}`)
     <p class="warning" role="note"><strong>Dados sem persistência segura:</strong> recarregar a página apaga cobranças, pagamentos e políticas. Não use como registro financeiro definitivo.</p>
 
     <DataState :status="data.status" :error="data.error" @retry="data.load">
+      <label class="check">
+        <input type="checkbox" :checked="fin.enabled" @change="fin.setEnabled(($event.target as HTMLInputElement).checked)" />
+        <span>Cobranças habilitadas</span>
+      </label>
+      <p v-if="!fin.enabled" class="muted small" role="status">Sem cobranças automáticas, previsões ou revisões novas. O histórico continua aqui e o lançamento manual é permitido.</p>
       <div class="tabs" role="group" aria-label="Seções do financeiro">
         <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="tab === key" @click="tab = key">{{ label }}</button>
       </div>
@@ -53,6 +58,7 @@ const period = computed(() => `${year.value}-${month.value}`)
 
 <style scoped>
 .finance { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .warning { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--rose); }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .tabs button { min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 600 14px var(--font-ui); cursor: pointer; }

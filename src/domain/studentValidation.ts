@@ -1,3 +1,4 @@
+import type { PriceModel } from './types'
 import { isValidKey } from './dateKey'
 import { isValidDriveUrl, isValidMeetUrl } from './links'
 import { parseMoneyToCents } from './money'
@@ -8,6 +9,8 @@ export type SlotInput = Pick<ScheduleSlot, 'weekday' | 'startTime' | 'durationMi
 
 /** Valores exatamente como estão nos campos do formulário. */
 export interface StudentFormInput {
+  priceModel?: PriceModel
+  billing?: boolean
   name: string; level: string; age: string; objective: string; notes: string; colorKey: string
   price: string; meetUrl: string; driveUrl: string; absencePolicy: AbsencePolicy
   startDate: string; endDate: string; slots: SlotInput[]
@@ -15,7 +18,7 @@ export interface StudentFormInput {
 
 export interface StudentDraft {
   name: string; level: string; age?: number; objective: string; notes: string; colorKey: string
-  priceCents: number; meetUrl?: string; driveUrl?: string; absencePolicy: AbsencePolicy
+  priceCents: number; priceModel?: PriceModel; billing?: boolean; meetUrl?: string; driveUrl?: string; absencePolicy: AbsencePolicy
   startDate: string; endDate?: string; slots: SlotInput[]
 }
 
@@ -32,7 +35,7 @@ export function validateStudentForm(f: StudentFormInput, colorKeys: readonly str
     if (!Number.isInteger(age) || age < 1 || age > 120) errors.age = 'Use um número inteiro entre 1 e 120 ou deixe em branco.'
   }
   const priceCents = parseMoneyToCents(f.price)
-  if (f.price.trim() === '') errors.price = 'Informe o valor recebido por aula.'
+  if (f.price.trim() === '') errors.price = f.priceModel === 'hourly' ? 'Informe o valor por hora.' : 'Informe o valor recebido por aula.'
   else if (priceCents === null) errors.price = 'Use um valor em reais, como 80 ou 80,50.'
   if (!colorKeys.includes(f.colorKey)) errors.colorKey = 'Escolha uma cor de identificação.'
   const meetUrl = f.meetUrl.trim(), driveUrl = f.driveUrl.trim()
@@ -59,7 +62,7 @@ export function validateStudentForm(f: StudentFormInput, colorKeys: readonly str
   return {
     errors,
     draft: {
-      name, level, age, objective: f.objective.trim(), notes: f.notes.trim(), colorKey: f.colorKey, priceCents: priceCents!,
+      name, level, age, objective: f.objective.trim(), notes: f.notes.trim(), colorKey: f.colorKey, priceCents: priceCents!, priceModel: f.priceModel, billing: f.billing,
       meetUrl: meetUrl || undefined, driveUrl: driveUrl || undefined, absencePolicy: f.absencePolicy,
       startDate: f.startDate, endDate: f.endDate || undefined, slots: f.slots.map((s) => ({ weekday: s.weekday, startTime: s.startTime, durationMinutes: s.durationMinutes })),
     },

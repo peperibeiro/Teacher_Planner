@@ -4,7 +4,8 @@ import { detectConflicts, splitByConflict, type Conflict } from './conflicts'
 import { addDaysKey, isValidKey, maxKey, type DateKey } from './dateKey'
 import { farConflicts } from './horizon'
 import { blockedPeriods, overlapsPause } from './pauses'
-import { changePrice, priceOn } from './price'
+import { changePrice, isHourly, lessonPrice, periodOn, priceOn } from './price'
+import { setBilling } from './billing'
 import { applyPlan, heldInstants, HORIZON_DAYS, isEditableFuture, makeupOrigins, planReconcile, planReprice, type ReconcilePlan } from './reconcile'
 import { applyScheduleChange, DURATION_ERROR, generateOccurrences, openSlots, refusedDurations, slotKey } from './schedule'
 import type { StudentDraft } from './studentValidation'
@@ -80,7 +81,7 @@ function knownFarConflicts(ctx: PlanContext, student: Student, removing: Readonl
       const key = dayKey(l.start)
       const pending = generateOccurrences(student.id, student.schedule, { from: addDaysKey(key, -1), to: addDaysKey(key, 1) }, blockedPeriods(student))
         .filter((o) => dayKey(o.start) > limit && !ids.has(o.id) && !held.has(o.start.getTime()))
-        .map((o): Lesson => ({ ...o, priceCents: priceOn(student, dayKey(o.start)) }))
+        .map((o): Lesson => ({ ...o, ...lessonPrice(student, dayKey(o.start), o.durationMinutes) }))
       return detectConflicts(pending, indexLessonsByDay([l]))
     })
 }
@@ -126,11 +127,16 @@ export function planSaveStudent(ctx: PlanContext, draft: StudentDraft, opts: { i
     : !changed ? old.schedule.slots : applyScheduleChange(old.schedule, wanted, effectiveFrom)
   // O valor muda se o número é outro ou se a data escolhida antecipa uma mudança já programada.
   const priceDate = maxKey(opts.priceFrom ?? todayKey, todayKey)
-  const priceChanged = !!old && (draft.priceCents !== old.priceCents || (opts.priceFrom !== undefined && priceOn(old, priceDate) !== draft.priceCents))
+  // Cadastro antigo sem modelo continua sem modelo enquanto for fixo.
+  const priceModel = old && !old.priceModel && draft.priceModel === 'fixed' ? undefined : draft.priceModel ?? old?.priceModel
+  const priceChanged = !!old && (draft.priceCents !== old.priceCents || isHourly(priceModel) !== isHourly(old.priceModel)
+    || (opts.priceFrom !== undefined && (priceOn(old, priceDate) !== draft.priceCents || isHourly(periodOn(old, priceDate).model) !== isHourly(priceModel))))
+  // Aluno novo fora do controle fica fora desde sempre; na edição, a partir de agora.
+  const billingOff = draft.billing === undefined ? old?.billingOff : setBilling(old?.billingOff, draft.billing, old ? ctx.now.getTime() : 0)
   const student: Student = {
-    priceHistory: priceChanged ? changePrice(old, draft.priceCents, priceDate) : old?.priceHistory,
+    priceHistory: priceChanged ? changePrice(old, draft.priceCents, priceDate, priceModel) : old?.priceHistory,
     id, name: draft.name, level: draft.level, age: draft.age, objective: draft.objective, notes: draft.notes, colorKey: draft.colorKey,
-    priceCents: draft.priceCents, meetUrl: draft.meetUrl, driveUrl: draft.driveUrl, absencePolicy: draft.absencePolicy,
+    priceCents: draft.priceCents, priceModel, billingOff, meetUrl: draft.meetUrl, driveUrl: draft.driveUrl, absencePolicy: draft.absencePolicy,
     status: old?.status ?? 'active', pauses: old?.pauses ?? [], archivedPeriods: old?.archivedPeriods, schedule: { startDate: draft.startDate, endDate: draft.endDate, slots },
   }
   // A data escolhida vale para os horários. Se o período também mudou, as aulas são revistas desde hoje; senão,

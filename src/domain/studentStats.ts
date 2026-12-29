@@ -1,5 +1,5 @@
 import { dayKey } from './calendar'
-import { pendingPrice, priceOn } from './price'
+import { pendingPrice, isHourly, periodOn } from './price'
 import type { Lesson, Student } from './types'
 
 /** Contagens do histórico de aulas do aluno (dados existentes, sem avaliação pedagógica). */
@@ -19,5 +19,6 @@ export function lessonStats(lessons: readonly Lesson[]) {
 /** Valor por aula vigente e a próxima mudança. Totais e previsão vêm de `domain/finance.ts`. */
 export function studentPrice(student: Student, now: Date) {
   const today = dayKey(now)
-  return { priceCents: priceOn(student, today), nextPrice: pendingPrice(student, today) }
+  const period = periodOn(student, today)
+  return { priceCents: period.priceCents, hourly: isHourly(period.model) || undefined, nextPrice: pendingPrice(student, today) }
 }

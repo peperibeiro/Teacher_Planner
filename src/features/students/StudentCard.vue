@@ -7,7 +7,7 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import { dayKey } from '@/domain/calendar'
 import { formatKeyBr, type DateKey } from '@/domain/dateKey'
-import { pendingPrice, priceOn } from '@/domain/price'
+import { pendingPrice, priceOn, isHourly, periodOn } from '@/domain/price'
 import { formatCents } from '@/domain/money'
 import { weeklyPlan } from '@/domain/studentList'
 import type { Student } from '@/domain/types'
@@ -49,9 +49,9 @@ const paused = computed(() => props.student.status === 'paused')
         <dd v-for="note in plan.notes" :key="note" class="muted small">{{ note }}</dd>
       </div>
       <div>
-        <dt>Valor por aula</dt>
+        <dt>{{ isHourly(periodOn(student, today).model) ? 'Valor por hora' : 'Valor por aula' }}</dt>
         <dd class="tabular">{{ formatCents(priceOn(student, today)) }}</dd>
-        <dd v-if="next" class="muted small">{{ formatCents(next.priceCents) }} a partir de {{ formatKeyBr(next.from) }}</dd>
+        <dd v-if="next" class="muted small">{{ formatCents(next.priceCents) }}{{ isHourly(next.model) ? '/h' : ' por aula' }} a partir de {{ formatKeyBr(next.from) }}</dd>
       </div>
     </dl>
 

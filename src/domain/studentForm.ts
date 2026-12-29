@@ -1,8 +1,9 @@
 // Regras do formulário de cadastro e edição: valores iniciais, data efetiva da mudança e envio para as regras
 // de domínio existentes. Funções puras.
+import { isBillingOn } from './billing'
 import { isValidKey, type DateKey } from './dateKey'
 import { centsToInput, parseMoneyToCents } from './money'
-import { pendingPrice } from './price'
+import { isHourly, pendingPrice } from './price'
 import { DURATION_ERROR, isValidDuration, isValidTime, openSlots, slotKey } from './schedule'
 import type { ScheduleApply } from './studentPlan'
 import { validateStudentForm, type FormErrors, type SlotInput, type StudentFormInput } from './studentValidation'
@@ -20,7 +21,7 @@ export type StudentFormErrors = FormErrors & { applyDate?: string; priceDate?: s
 
 export function emptyForm(today: DateKey): StudentFormState {
   return {
-    name: '', level: '', age: '', objective: '', notes: '', colorKey: '', price: '', meetUrl: '', driveUrl: '',
+    name: '', level: '', age: '', objective: '', notes: '', colorKey: '', price: '', priceModel: 'hourly', billing: true, meetUrl: '', driveUrl: '',
     absencePolicy: 'unset', startDate: today, endDate: '', slots: [], applyMode: 'keep', applyDate: '', priceDate: null,
   }
 }
@@ -33,7 +34,7 @@ export function formFromStudent(s: Student, today: DateKey): StudentFormState {
   return {
     ...emptyForm(today),
     name: s.name, level: s.level, age: s.age === undefined ? '' : String(s.age), objective: s.objective, notes: s.notes,
-    colorKey: s.colorKey, price: centsToInput(s.priceCents), meetUrl: s.meetUrl ?? '', driveUrl: s.driveUrl ?? '',
+    colorKey: s.colorKey, price: centsToInput(s.priceCents), priceModel: s.priceModel ?? 'fixed', billing: isBillingOn(s.billingOff), meetUrl: s.meetUrl ?? '', driveUrl: s.driveUrl ?? '',
     absencePolicy: s.absencePolicy, startDate: s.schedule.startDate, endDate: s.schedule.endDate ?? '',
     slots: openSlots(s.schedule).map(toInput).sort(byWeek),
   }
@@ -62,7 +63,7 @@ export function applyOf(form: StudentFormState, student: Student | undefined, to
 /** O valor digitado difere do último definido para o aluno. */
 function priceTyped(form: StudentFormState, student: Student): boolean {
   const cents = parseMoneyToCents(form.price)
-  return cents !== null && cents !== student.priceCents
+  return isHourly(form.priceModel) !== isHourly(student.priceModel) || (cents !== null && cents !== student.priceCents)
 }
 
 /** A vigência é perguntada ao editar, quando o valor mudou ou há mudança de valor programada. */
