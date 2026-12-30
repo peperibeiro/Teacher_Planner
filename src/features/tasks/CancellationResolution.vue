@@ -51,7 +51,7 @@ async function run(action: () => void) {
           </label>
         </fieldset>
         <p v-if="r.candidate.value" class="small tabular"><strong>Reposição:</strong> {{ summary(r.candidate.value) }}</p>
-        <p class="small">Sem nova cobrança integral. Se durar mais que o já cobrado nas aulas originais, o excedente vai para revisão. A programação semanal do aluno continua como está.</p>
+        <p class="small">O que já foi cobrado nas aulas originais não é cobrado de novo, e o excedente vai para revisão. Sem cobrança nelas, vale a política de reposição. A programação semanal do aluno continua como está.</p>
         <div v-if="r.error.value && !r.error.value.startsWith('invalid_')" role="alert">
           <strong>{{ r.message.value }}</strong>
           <ul v-if="r.conflicts.value.length" class="small">

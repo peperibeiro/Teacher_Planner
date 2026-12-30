@@ -72,7 +72,7 @@ export function useCancellationResolution(originalId: () => string) {
     const result = data.scheduleMakeup(originalId(), input())
     if (!result.ok) return // a prévia mostra o motivo
     reset('choose')
-    feedback.value = 'Reposição agendada, sem nova cobrança. Tarefa concluída.'
+    feedback.value = 'Reposição agendada. Tarefa concluída.'
   }
   function confirmLost() {
     if (step.value !== 'lost') return

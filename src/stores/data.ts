@@ -221,7 +221,7 @@ export const useDataStore = defineStore('data', () => {
     allTasks.value = result.tasks
     const task = result.createdTask
     if (task) allNotifications.value = [...allNotifications.value, { id: `n:${task.id}`, taskId: task.id, createdAt: at, read: false }]
-    if (result.reopenedTaskId) notifyAgain(result.reopenedTaskId, at)
+    for (const taskId of result.reopenedTaskIds) notifyAgain(taskId, at)
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
     return result
   }

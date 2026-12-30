@@ -4,9 +4,10 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import {
-  attentionReason, autoChargeId, basisOf, createComplement, hourlyOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
+  attentionReason, basisOf, closedKey, freeChargeId, makeupPrice, createComplement, hourlyOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
   type BillingPolicy, type Charge, type ChargeReview, type ChargeValues, type Payment, type PaymentInput, type PolicyAction, type Result,
 } from '@/domain/finance'
+import { originIds } from '@/domain/cancellation'
 import { addDaysKey } from '@/domain/dateKey'
 import { nowSP } from '@/domain/time'
 import { useDataStore } from './data'
@@ -74,16 +75,21 @@ export const useFinanceStore = defineStore('finance', () => {
     if (item.excess && charge) return false
     if (charge) {
       const origin = item.origin ?? item.lesson
-      const amountCents = origin.priceCents || item.lesson.priceCents
-      if (amountCents <= 0) return false
+      const makeup = item.lesson.kind === 'makeup'
+      const amount = makeup ? makeupPrice(item.lesson, data.studentsById[item.lesson.studentId])
+        : { priceCents: origin.priceCents || item.lesson.priceCents, hourly: origin.priceCents ? hourlyOf(origin) : undefined }
+      if (!amount || amount.priceCents <= 0) return false
       const date = dayKey(item.lesson.start)
       charges.value = [...charges.value, {
-        id: autoChargeId(origin.id), occurrenceKey: origin.id, lessonId: item.lesson.id, studentId: item.lesson.studentId, source: 'manual',
-        description: `Cobrança revisada da aula de ${date.split('-').reverse().join('/')}`, amountCents, date, hourly: amountCents === origin.priceCents ? hourlyOf(origin) : undefined,
+        id: freeChargeId(charges.value, origin.id), coversLessonIds: makeup ? originIds(item.lesson) : undefined, occurrenceKey: origin.id, lessonId: item.lesson.id, studentId: item.lesson.studentId, source: 'manual',
+        description: `Cobrança revisada da aula de ${date.split('-').reverse().join('/')}`, amountCents: amount.priceCents, date, hourly: amount.hourly,
         due: addDaysKey(today.value > date ? today.value : date, policy.value.dueDays), createdAt: nowSP(), revisions: [], basis: basisOf(item.lesson, data.allLessons),
       }]
     }
-    decided.value = { ...decided.value, [event]: charge ? 'charge' : 'none' }
+    decided.value = {
+      ...decided.value, [event]: charge ? 'charge' : 'none',
+      ...(item.lesson.kind === 'makeup' && !item.excess ? { [closedKey(event)]: 'none' as const } : {}),
+    }
     return true
   }
 
@@ -92,10 +98,8 @@ export const useFinanceStore = defineStore('finance', () => {
     const item = reviews.value.find((r) => r.event === event)
     if (!item) return { ok: false, error: 'Esta revisão não existe mais.' }
     const result = createComplement(charges.value, item, amountCents, confirmed, data.studentsById[item.lesson.studentId], data.allLessons, policy.value, nowSP())
-    if (result.ok) {
-      charges.value = [...charges.value, result.value]
-      decided.value = { ...decided.value, [event]: 'charge' }
-    }
+    // Sem gravar decisão: a pendência some enquanto houver complemento ativo e volta se ele for cancelado.
+    if (result.ok) charges.value = [...charges.value, result.value]
     return result
   }
 

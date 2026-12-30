@@ -159,10 +159,10 @@ describe('previsão', () => {
     future('rep', 24, { kind: 'makeup', makeupForId: 'o', priceCents: 0 }), cancelled('o', 1),
     future('c', 28, { status: 'cancelled' }), future('rem', 29, { agendaRemoval: { removedAt: NOW, previousStatus: 'scheduled', taskIds: [] } }),
   ]
-  const get = (list: Lesson[], policy = defaultPolicy(), charges = empty.charges) => forecast(list, charges, policy, NOW, '2026-12')
+  const get = (list: Lesson[], policy = defaultPolicy(), charges = empty.charges) => forecast(list, charges, policy, NOW, '2026-12', '', [student()])
 
   it('soma recorrentes e avulsas; reposição segue a política; canceladas e removidas ficam fora', () => {
-    expect(get(lessons())).toEqual({ cents: 17_000, lessons: 2, toReview: 1 })
+    expect(get(lessons())).toEqual({ cents: 17_000, lessons: 2, toReview: 1, reviewCents: 8000 })
     const charge = { ...defaultPolicy(), actions: { ...defaultPolicy().actions, makeup: 'charge' as const } }
     expect(get(lessons(), charge).cents).toBe(25_000)
     const billed = run([cancelled('o', 1)], empty, { ...charge, actions: { ...charge.actions, cancel_late: 'charge' } }).charges

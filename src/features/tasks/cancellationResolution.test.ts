@@ -158,7 +158,7 @@ describe('reposição', () => {
     const others = data.allLessons.filter((l) => l.id !== 'orig')
     const made = schedule()
     // A reposição agendada entra só na contagem "para revisar": o valor previsto não muda.
-    expect(monthForecast()).toEqual({ ...forecast, toReview: forecast.toReview + 1 })
+    expect(monthForecast()).toEqual({ ...forecast, toReview: forecast.toReview + 1, reviewCents: (forecast.reviewCents ?? 0) + 8000 })
     expect(useFinanceStore().overview(undefined, student.id).horizon.cents).toBe(estimate)
     for (const l of others) expect(get(l.id)).toBe(l)
     data.saveStudent(draft({ name: student.name, priceCents: 99999, startDate: student.schedule.startDate, slots: student.schedule.slots.map((s) => ({ weekday: s.weekday, startTime: s.startTime, durationMinutes: s.durationMinutes })) }), { id: 'maria' })
@@ -182,7 +182,7 @@ describe('cancelamento da reposição', () => {
     const createdAt = resolveTasks()[0]!.createdAt
     const notifications = data.allNotifications.length
     const result = data.cancelLesson(made.id, cancel)
-    expect(result).toMatchObject({ ok: true, createdTask: undefined, reopenedTaskId: TASK })
+    expect(result).toMatchObject({ ok: true, createdTask: undefined, reopenedTaskIds: [TASK] })
     expect(get(made.id)).toMatchObject({ status: 'cancelled', kind: 'makeup', makeupForId: 'orig', priceCents: 0 })
     expect(get(made.id).resolution).toBeUndefined()
     expect(get('orig')).toMatchObject({ status: 'cancelled', resolution: 'pending', cancellation: { reason: 'Viagem' } })
@@ -310,6 +310,6 @@ describe('interface', () => {
     expect(await html(LessonCancelActions, { lesson: get('orig') })).toContain('abra a tarefa')
     const made = schedule()
     expect(await html(LessonCancelActions, { lesson: get('orig') })).toContain('Reposição: ')
-    expect(await html(LessonCancelActions, { lesson: get(made.id) })).toContain('sem nova cobrança')
+    expect(await html(LessonCancelActions, { lesson: get(made.id) })).toContain('com cobrança conforme a política de reposição')
   })
 })

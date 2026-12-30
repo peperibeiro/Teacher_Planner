@@ -127,6 +127,8 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 - **Reposição mais longa (5F.3):** se a aula original já foi cobrada e a reposição dura mais, a diferença vai para revisão e nunca é cobrada sozinha.
 - **Várias origens (5F.4):** uma reposição atende uma ou várias aulas canceladas do mesmo aluno; cada uma entra em uma só reposição e não sobra saldo. Só contam as origens com cobrança não cancelada.
 - **Complemento (5F.4):** o excedente é lançado só com confirmação, um por reposição, com valor editável (sugerido pelo preço por hora da data; manual no preço fixo). As origens ligadas a um complemento não são cobradas outra vez.
+- **Cobrança cancelada (5F.5):** nunca vale como crédito. Reposição sem crédito válido segue a política, pela duração real (preço por hora da data ou valor fixo). Aula comum com cobrança cancelada só é cobrada de novo por decisão. Complemento cancelado pode ser substituído; só um fica ativo.
+- **Previsão de reposição (5F.5):** excedente e casos manuais aparecem como estimativa sujeita a revisão, fora do valor previsto.
 - **Preço (5F.4):** aula recorrente futura segue a vigência da data; avulsa e reagendada mantêm o combinado; o preço de uma aula pode ser alterado no reagendamento, com registro.
 - Fora do escopo: despesas, fiscal, bancos, assinaturas.
 

@@ -27,6 +27,7 @@ const cards = computed(() => [
     </div>
     <p>Cobranças do mês: <strong>{{ s.paidCount }}</strong> pagas e <strong>{{ s.pendingCount }}</strong> pendentes.</p>
     <p v-if="f.toReview" class="muted small">{{ f.toReview }} aulas futuras ficaram fora da previsão porque a política pede revisão manual.</p>
+    <p v-if="f.reviewCents" class="muted small">Estimativa sujeita a revisão: {{ formatCents(f.reviewCents) }}. Não é cobrança nem recebimento.</p>
   </div>
 </template>
 

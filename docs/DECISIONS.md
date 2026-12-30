@@ -155,3 +155,5 @@
 | 2026-12-29 | 5F.4: reposição aceita várias origens, sem saldo parcial; substitui o vínculo único da 5F.3 | Pedido da 5F.4 |
 | 2026-12-29 | 5F.4: origens de um complemento não podem ser cobradas outra vez enquanto ele não for cancelado | Evitar cobrança dupla |
 | 2026-12-29 | 5F.4: aula reagendada mantém o preço; no preço por hora, nova duração usa o mesmo valor por hora | Preço combinado; **a confirmar pela responsável** |
+| 2026-12-29 | 5F.5: cobrança cancelada não conta como crédito nem impede nova decisão; substitui o bloqueio permanente da ocorrência e do complemento | Pedido da 5F.5 |
+| 2026-12-29 | 5F.5: se o crédito é cancelado depois da reposição concluída, ela volta à revisão, sem cobrança automática | Cancelamento posterior é ambíguo; **a confirmar pela responsável** |

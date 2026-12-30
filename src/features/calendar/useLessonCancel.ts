@@ -48,7 +48,8 @@ export function useLessonCancel(lesson: () => Lesson) {
     if (!result.ok) { error.value = result.error; return }
     close()
     feedback.value = result.createdTask ? 'Aula cancelada. Tarefa "Resolver cancelamento" criada.'
-      : result.reopenedTaskId ? 'Aula cancelada. A tarefa "Resolver cancelamento" da aula original foi reaberta.'
+      : result.reopenedTaskIds.length > 1 ? 'Aula cancelada. As tarefas "Resolver cancelamento" das aulas originais foram reabertas.'
+      : result.reopenedTaskIds.length ? 'Aula cancelada. A tarefa "Resolver cancelamento" da aula original foi reaberta.'
         : 'Aula cancelada. A tarefa de resolução da aula original já existia.'
   }
 

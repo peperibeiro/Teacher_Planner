@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFinanceStore } from '@/stores/finance'
 import { computed, nextTick, ref } from 'vue'
 import { CircleX } from '@lucide/vue'
 import ActionRow from '@/components/ActionRow.vue'
@@ -16,6 +17,8 @@ const props = defineProps<{ lesson: Lesson }>()
 const c = useLessonCancel(() => props.lesson)
 // Vínculo entre a aula cancelada e a reposição, visto dos dois lados.
 const data = useDataStore()
+const fin = useFinanceStore()
+const billed = (id: string) => fin.charges.some((c) => c.occurrenceKey === id && !c.cancelledAt)
 const originals = computed(() => originIds(props.lesson).flatMap((id) => {
   const parent = data.lessons.find((l) => l.id === id)
   const root = parent && data.lessons.find((l) => l.id === originalLessonId(data.lessons, parent))
@@ -49,7 +52,7 @@ async function run(action: () => void) {
     <p v-if="makeup" class="small">Reposição: <span class="tabular">{{ shortDateTime(makeup.start) }}</span> · {{ statusInfo[makeup.status].label }}.</p>
     <p v-else-if="lesson.resolution === 'pending'" class="muted small">Para remarcar ou marcar como perdida, abra a tarefa "Resolver cancelamento".</p>
     <p v-for="original in originals" :key="original.id" class="small">
-      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>, sem nova cobrança integral.
+      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>{{ billed(original.id) ? ', sem nova cobrança integral' : ', com cobrança conforme a política de reposição' }}.
       <template v-if="original.resolution">Resolução da original: {{ resolutionLabel[original.resolution] }}.</template>
     </p>
 

@@ -18,7 +18,7 @@ export type CancellationError = 'not_found' | 'already_cancelled' | 'reason_requ
 
 export type CancellationResult =
   | { ok: false; error: CancellationError }
-  | { ok: true; lessons: Lesson[]; tasks: Task[]; createdTask?: Task; reopenedTaskId?: string }
+  | { ok: true; lessons: Lesson[]; tasks: Task[]; createdTask?: Task; reopenedTaskIds: string[] }
 
 export const isCancellationCorrection = (lesson: Pick<Lesson, 'status'>): boolean => lesson.status !== 'scheduled' && lesson.status !== 'cancelled'
 
@@ -73,7 +73,7 @@ export function planCancellation(
   let nextTasks = tasks.map((t): Task => (t.lessonId === id && t.status === 'pending' && obsolete.has(t.type) ? { ...t, status: 'cancelled' } : t))
 
   let createdTask: Task | undefined
-  let reopenedTaskId: string | undefined
+  const reopenedTaskIds: string[] = []
   for (const originalId of originals) {
     const root = originalId === target.id ? undefined : lessons.find((l) => l.id === originalId && l.status === 'cancelled')
     const reopens = root !== undefined && !activeMakeup(nextLessons, originalId)
@@ -81,7 +81,7 @@ export function planCancellation(
     // Uma tarefa de resolução por cancelamento original: nunca se cria outra. Se a reposição caiu, a mesma é reaberta.
     const existing = nextTasks.find((t) => t.type === 'resolve_cancellation' && t.lessonId === originalId)
     if (existing && reopens && existing.status !== 'pending') {
-      reopenedTaskId ??= existing.id
+      reopenedTaskIds.push(existing.id)
       // Prazo: o momento em que voltou a precisar de resolução.
       const reopened: Task = { ...existing, status: 'pending', dueAt: now }
       delete reopened.completedAt
@@ -100,5 +100,5 @@ export function planCancellation(
       nextTasks = [...nextTasks, task]
     }
   }
-  return { ok: true, lessons: nextLessons, tasks: nextTasks, createdTask, reopenedTaskId }
+  return { ok: true, lessons: nextLessons, tasks: nextTasks, createdTask, reopenedTaskIds }
 }

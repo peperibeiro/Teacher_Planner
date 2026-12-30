@@ -6,7 +6,7 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import BaseField from '@/components/BaseField.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
-import { balanceOf, chargeStatus, isOverdue, compositionOf, paidCents, situationLabel, statusLabel, type Charge } from '@/domain/finance'
+import { balanceOf, chargeStatus, isOverdue, compositionOf, paidCents, situationLabel, statusLabel, type Charge, hourlyOf, makeupPrice, type LessonAmount, type ReviewItem } from '@/domain/finance'
 import { formatKeyBr } from '@/domain/dateKey'
 import { clock, dayKey } from '@/domain/calendar'
 import { centsToInput, formatCents, parseMoneyToCents } from '@/domain/money'
@@ -17,6 +17,12 @@ import { studentOptions } from './options'
 const props = defineProps<{ month: string; studentId: string }>()
 const data = useDataStore()
 const fin = useFinanceStore()
+const amountOf = (r: ReviewItem): LessonAmount => {
+  if (r.lesson.kind === 'makeup') return makeupPrice(r.lesson, data.studentsById[r.lesson.studentId]) ?? { priceCents: 0 }
+  const l = r.origin ?? r.lesson
+  return { priceCents: l.priceCents, hourly: hourlyOf(l) }
+}
+const originCancelled = (c: Charge) => !c.cancelledAt && fin.charges.some((o) => c.complement?.originChargeIds.includes(o.id) && o.cancelledAt)
 const originsOf = (c: Charge) => {
   const names = fin.charges.filter((o) => c.complement?.originChargeIds.includes(o.id)).map((o) => o.description)
   return names.length ? ` (origem: ${names.join('; ')})` : ''
@@ -97,8 +103,8 @@ function resolve(event: string, charge: boolean) {
       <p class="muted small">Nada é cobrado sem a sua decisão.</p>
       <ul class="fin-list">
         <li v-for="r in fin.reviews.filter((x) => !props.studentId || x.lesson.studentId === props.studentId)" :key="r.event">
-          <div class="fin-head"><span>{{ nameOf(r.lesson.studentId) }} · {{ formatKeyBr(dayKey(r.lesson.start)) }}</span><span v-if="!r.excess" class="tabular">{{ formatCents((r.origin ?? r.lesson).priceCents) }}</span></div>
-          <span v-if="!r.excess && (r.origin ?? r.lesson).hourlyCents !== undefined" class="small muted">{{ composition((r.origin ?? r.lesson).hourlyCents!, (r.origin ?? r.lesson).durationMinutes) }}</span>
+          <div class="fin-head"><span>{{ nameOf(r.lesson.studentId) }} · {{ formatKeyBr(dayKey(r.lesson.start)) }}</span><span v-if="!r.excess" class="tabular">{{ formatCents(amountOf(r).priceCents) }}</span></div>
+          <span v-if="!r.excess && amountOf(r).hourly" class="small muted">{{ composition(amountOf(r).hourly!.rateCents, amountOf(r).hourly!.minutes) }}</span>
           <span v-if="r.excess" class="small">Reposição de {{ durationLabel(r.lesson.durationMinutes) }}; já cobrado nas aulas originais: {{ r.excess.billedMinutes ? durationLabel(r.excess.billedMinutes) : 'nada' }}. Excedente de {{ durationLabel(r.excess.minutes) }}, sem cobrança automática.</span>
           <span v-else class="small">{{ r.situation === 'unknown' ? 'Situação ou origem não identificada' : situationLabel[r.situation] }}</span>
           <ComplementForm v-if="r.excess" :item="r" />
@@ -142,7 +148,8 @@ function resolve(event: string, charge: boolean) {
             · {{ c.source === 'auto' ? 'automática' : 'manual' }} · referência {{ formatKeyBr(c.date) }} · vence {{ formatKeyBr(c.due) }}
           </span>
           <span v-if="compositionOf(c)" class="small muted tabular">{{ compositionOf(c) }}</span>
-          <span v-if="c.complement" class="small muted">Complemento: {{ durationLabel(c.complement.excessMinutes) }} além de {{ c.complement.billedMinutes ? durationLabel(c.complement.billedMinutes) : '0 min' }} já cobrados{{ originsOf(c) }}.</span>
+          <span v-if="c.complement" class="small muted">Complemento: {{ durationLabel(c.complement.excessMinutes) }} além de {{ c.complement.billedMinutes ? durationLabel(c.complement.billedMinutes) : '0 min' }} já cobrados{{ originsOf(c) }}.<template v-if="c.complement.replacesChargeId"> Substitui um complemento cancelado.</template></span>
+          <span v-if="originCancelled(c)" class="small fin-error">Uma cobrança de origem foi cancelada. Se for o caso, cancele este complemento e lance outro.</span>
           <span class="small tabular">Pago {{ formatCents(paidCents(c.id, fin.payments)) }} · saldo {{ formatCents(balanceOf(c, fin.payments)) }}</span>
           <span v-if="fin.attentionOf(c)" class="small fin-error">A aula mudou depois do lançamento. Revise esta cobrança.</span>
           <span v-for="(r, i) in c.reviews" :key="i" class="small muted">Revisada em {{ formatKeyBr(dayKey(r.decidedAt)) }}: {{ r.decision === 'keep' ? 'mantida' : 'cancelada' }}. {{ r.reason }}</span>
