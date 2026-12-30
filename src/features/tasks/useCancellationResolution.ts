@@ -68,8 +68,10 @@ export function useCancellationResolution(originalId: () => string) {
     const cover = makeupCoverage(draft, new Map(data.allLessons.map((l) => [l.id, l])), fin.charges)
     const total = cover.origins.reduce((sum, o) => sum + o.minutes, 0)
     return {
-      total, duration, billed: cover.billedMinutes,
-      excess: duration ? Math.max(0, duration - cover.billedMinutes) : 0,
+      // Sem duração escolhida, mostra o que as origens já têm pago.
+      total, duration, billed: duration ? cover.fromOrigins : cover.billedMinutes,
+      complement: cover.fromComplement, covered: cover.coveredMinutes, ambiguous: cover.ambiguous,
+      excess: duration ? cover.remainingMinutes : 0,
       unused: duration ? Math.max(0, total - duration) : 0,
     }
   })

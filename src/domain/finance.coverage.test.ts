@@ -73,7 +73,10 @@ describe('cobertura única', () => {
     const C2 = makeup('c', ['a', 'b'], 120, { status: 'cancelled' })
     const D = makeup('d', ['c'], 120)
     const all = [A, B, C2, D]
-    const integral = charge('cc', 'a', { lessonId: 'c', amountCents: 16000, coversLessonIds: ['a', 'b'] })
+    const integral = charge('cc', 'a', {
+      lessonId: 'c', amountCents: 16000, coversLessonIds: ['a', 'b'],
+      coverageAllocations: [{ originLessonId: 'a', coveredMinutes: 60 }, { originLessonId: 'b', coveredMinutes: 60 }],
+    })
     expect(makeupCoverage(D, byId(all), [integral])).toMatchObject({ billedMinutes: 120, remainingMinutes: 0, ambiguous: false })
     expect(makeupCoverage(D, byId(all), [integral]).billed.map((b) => b.lessonId)).toEqual(['a', 'b'])
     const synced = syncCharges({ charges: [integral], decided: {} }, all, [student], { ...policy(), actions: { ...policy().actions, makeup: 'charge' } }, NOW)
@@ -152,7 +155,7 @@ describe('store: tarefas e formulário', () => {
     r.form.others = ['b']
     expect(r.form.duration).toBe('')
     Object.assign(r.form, { date: '2026-12-23', time: '15:00', duration: '90' })
-    expect(r.summary.value).toEqual({ total: 120, duration: 90, billed: 60, excess: 30, unused: 30 })
+    expect(r.summary.value).toEqual({ total: 120, duration: 90, billed: 60, complement: 0, covered: 60, excess: 30, unused: 30, ambiguous: false })
     r.confirmMakeup()
     expect(r.needsConfirmation.value).toBe(true)
     expect(data.allLessons).toHaveLength(2)

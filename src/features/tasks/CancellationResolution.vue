@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { originCoverage } from '@/domain/finance'
+import CoverageTotals from '@/features/finance/CoverageTotals.vue'
 import { useFinanceStore } from '@/stores/finance'
+import { useDataStore } from '@/stores/data'
 import { nextTick, ref } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseField from '@/components/BaseField.vue'
@@ -15,7 +18,13 @@ const props = defineProps<{ task: Task; originalId: string }>()
 const r = useCancellationResolution(() => props.originalId)
 const fin = useFinanceStore()
 const minutes = (value: number) => (value ? spanLabel(value) : '0 min')
-const billed = (id: string) => fin.charges.some((c) => c.occurrenceKey === id && !c.cancelledAt)
+const data = useDataStore()
+function billed(l: Lesson): string {
+  const paid = originCoverage(l.id, new Map(data.allLessons.map((x) => [x.id, x])), fin.charges)
+  if (paid.unclear) return 'cobrança a revisar'
+  if (!paid.minutes) return 'sem cobrança'
+  return paid.minutes < l.durationMinutes ? `${spanLabel(paid.minutes)} cobrados` : 'com cobrança'
+}
 const summary = (l: Lesson) => `${shortDateTime(l.start).slice(0, -5)}${timeRange(l)} · ${durationLabel(l.durationMinutes)}`
 
 // O botão acionado some da tela: o foco vai para a seção, para não se perder.
@@ -49,17 +58,17 @@ async function run(action: () => void) {
           <legend class="small">Incluir outras aulas canceladas nesta reposição (opcional)</legend>
           <label v-for="l in r.candidates.value" :key="l.id" class="check small">
             <input v-model="r.form.others" type="checkbox" :value="l.id" />
-            <span class="tabular">{{ summary(l) }} · {{ billed(l.id) ? 'com cobrança' : 'sem cobrança' }}</span>
+            <span class="tabular">{{ summary(l) }} · {{ billed(l) }}</span>
           </label>
         </fieldset>
         <p v-if="r.candidate.value" class="small tabular"><strong>Reposição:</strong> {{ summary(r.candidate.value) }}</p>
         <div v-if="r.summary.value" class="totals small tabular" aria-live="polite">
-          <dl>
-            <div><dt>Aulas originais</dt><dd>{{ minutes(r.summary.value.total) }}</dd></div>
-            <div><dt>Reposição</dt><dd>{{ r.summary.value.duration ? minutes(r.summary.value.duration) : 'escolha a duração' }}</dd></div>
-            <div><dt>Coberto por cobranças válidas</dt><dd>{{ minutes(r.summary.value.billed) }}</dd></div>
-          </dl>
-          <p v-if="r.summary.value.excess && r.summary.value.billed">Excedente de {{ minutes(r.summary.value.excess) }}: poderá exigir revisão ou complemento.</p>
+          <CoverageTotals
+            :total="r.summary.value.total" :duration="r.summary.value.duration" :origins="r.summary.value.billed"
+            :complement="r.summary.value.complement" :covered="r.summary.value.covered" :excess="r.summary.value.excess"
+          />
+          <p v-if="r.summary.value.ambiguous" role="status"><strong>Cobertura ambígua: nada será lançado até revisar as cobranças anteriores.</strong></p>
+          <p v-else-if="r.summary.value.excess && r.summary.value.billed">Excedente de {{ minutes(r.summary.value.excess) }}: poderá exigir revisão ou complemento.</p>
           <p v-else-if="r.summary.value.excess">Sem cobertura: poderá exigir revisão ou cobrança, conforme a política de reposição.</p>
           <template v-if="r.summary.value.unused">
             <p><strong>Tempo não aproveitado: {{ minutes(r.summary.value.unused) }}.</strong> Ele não vira crédito para outra reposição.</p>
@@ -103,9 +112,6 @@ async function run(action: () => void) {
 .origins { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; min-width: 0; }
 .check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .totals { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface); }
-.totals dl { display: grid; gap: var(--space-1); margin: 0; }
-.totals dl div { display: flex; justify-content: space-between; gap: var(--space-3); }
-.totals dd { margin: 0; font-weight: 600; text-align: right; }
 .note, .feedback:not(:empty) { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-muted); }
 .feedback:not(:empty) { font-weight: 600; }
 ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); }

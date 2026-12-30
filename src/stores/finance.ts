@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import {
-  attentionReason, basisOf, closedKey, freeChargeId, makeupPrice, createComplement, hourlyOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
+  allocateCoverage, attentionReason, basisOf, closedKey, freeChargeId, makeupPrice, createComplement, hourlyOf, cancelCharge, createCharge, decideCharge, financeOverview, createPayment, defaultPolicy, editCharge, reviewItems, syncCharges,
   type BillingPolicy, type Charge, type ChargeReview, type ChargeValues, type Payment, type PaymentInput, type PolicyAction, type Result,
 } from '@/domain/finance'
 import { originIds, rootIds } from '@/domain/cancellation'
@@ -72,7 +72,7 @@ export const useFinanceStore = defineStore('finance', () => {
     const item = reviews.value.find((r) => r.event === event)
     if (!item) return false
     // Diferença de reposição: apenas encerra a revisão; o valor, se houver, é um lançamento manual.
-    if (charge && (item.excess || item.paidByComplement)) return false
+    if (charge && (item.excess || item.paidByComplement || item.ambiguous)) return false
     if (charge) {
       const origin = item.origin ?? item.lesson
       const makeup = item.lesson.kind === 'makeup'
@@ -80,7 +80,9 @@ export const useFinanceStore = defineStore('finance', () => {
         : { priceCents: origin.priceCents || item.lesson.priceCents, hourly: origin.priceCents ? hourlyOf(origin) : undefined }
       if (!amount || amount.priceCents <= 0) return false
       const date = dayKey(item.lesson.start)
+      const byId = new Map(data.allLessons.map((l) => [l.id, l]))
       charges.value = [...charges.value, {
+        coverageAllocations: makeup ? allocateCoverage(item.lesson, byId, charges.value, amount.hourly?.minutes ?? item.lesson.durationMinutes) : undefined,
         id: freeChargeId(charges.value, origin.id), coversLessonIds: makeup ? originIds(item.lesson).flatMap((id) => rootIds(id, new Map(data.allLessons.map((l) => [l.id, l])))) : undefined, occurrenceKey: origin.id, lessonId: item.lesson.id, studentId: item.lesson.studentId, source: 'manual',
         description: `Cobrança revisada da aula de ${date.split('-').reverse().join('/')}`, amountCents: amount.priceCents, date, hourly: amount.hourly,
         due: addDaysKey(today.value > date ? today.value : date, policy.value.dueDays), createdAt: nowSP(), revisions: [], basis: basisOf(item.lesson, data.allLessons),

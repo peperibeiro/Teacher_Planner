@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { makeupCoverage, originCoverage } from '@/domain/finance'
+import { durationLabel as spanLabel } from '@/domain/price'
+import CoverageTotals from '@/features/finance/CoverageTotals.vue'
 import { useFinanceStore } from '@/stores/finance'
 import { computed, nextTick, ref } from 'vue'
 import { CircleX } from '@lucide/vue'
@@ -18,7 +21,16 @@ const c = useLessonCancel(() => props.lesson)
 // Vínculo entre a aula cancelada e a reposição, visto dos dois lados.
 const data = useDataStore()
 const fin = useFinanceStore()
-const billed = (id: string) => fin.charges.some((c) => c.occurrenceKey === id && !c.cancelledAt)
+const byId = computed(() => new Map(data.allLessons.map((l) => [l.id, l])))
+/** O que o financeiro diz sobre cada origem: a mesma distribuição de minutos usada nas cobranças. */
+function billed(l: Lesson): string {
+  const paid = originCoverage(l.id, byId.value, fin.charges)
+  if (paid.unclear) return ', com cobrança a revisar'
+  if (!paid.minutes) return ', com cobrança conforme a política de reposição'
+  return paid.minutes < l.durationMinutes ? `, com ${spanLabel(paid.minutes)} já cobrados` : ', sem nova cobrança integral'
+}
+const coverage = computed(() => (props.lesson.kind === 'makeup' && props.lesson.status !== 'cancelled' && !props.lesson.agendaRemoval
+  ? makeupCoverage(props.lesson, byId.value, fin.charges) : undefined))
 const originals = computed(() => originIds(props.lesson).flatMap((id) => {
   const parent = data.lessons.find((l) => l.id === id)
   const root = parent && data.lessons.find((l) => l.id === originalLessonId(data.lessons, parent))
@@ -52,9 +64,17 @@ async function run(action: () => void) {
     <p v-if="makeup" class="small">Reposição: <span class="tabular">{{ shortDateTime(makeup.start) }}</span> · {{ statusInfo[makeup.status].label }}.</p>
     <p v-else-if="lesson.resolution === 'pending'" class="muted small">Para remarcar ou marcar como perdida, abra a tarefa "Resolver cancelamento".</p>
     <p v-for="original in originals" :key="original.id" class="small">
-      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>{{ billed(original.id) ? ', sem nova cobrança integral' : ', com cobrança conforme a política de reposição' }}.
+      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>{{ billed(original) }}.
       <template v-if="original.resolution">Resolução da original: {{ resolutionLabel[original.resolution] }}.</template>
     </p>
+
+    <div v-if="coverage" class="coverage small" aria-live="polite">
+      <CoverageTotals
+        :total="coverage.origins.reduce((sum, o) => sum + o.minutes, 0)" :duration="lesson.durationMinutes"
+        :origins="coverage.fromOrigins" :own="coverage.fromOwn" :complement="coverage.fromComplement" :covered="coverage.coveredMinutes" :excess="coverage.remainingMinutes"
+      />
+      <p v-if="coverage.ambiguous && !coverage.own"><strong>Cobertura ambígua: revise as cobranças anteriores.</strong></p>
+    </div>
 
     <ActionRow v-if="c.available.value && !c.open.value" :icon="CircleX" danger @click="run(c.start)">Cancelar aula</ActionRow>
 
@@ -85,6 +105,7 @@ async function run(action: () => void) {
 <style scoped>
 .cancellation { display: grid; gap: var(--space-3); justify-items: start; }
 .cancellation:focus { outline: none; }
+.coverage { display: grid; gap: var(--space-2); justify-self: stretch; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-muted); }
 .record { display: grid; gap: var(--space-3); margin: 0; }
 .record dt { font-size: 13px; color: var(--text-muted); }
 .record dd { margin: 0; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
