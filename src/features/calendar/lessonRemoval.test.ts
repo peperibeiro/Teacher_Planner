@@ -1,3 +1,5 @@
+import { useFinanceStore } from '@/stores/finance'
+import { nextTick } from 'vue'
 // Remover da agenda e desfazer (Tarefa 4A.4): store, recorrência, tarefas, aviso temporário e interface (sem DOM).
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -5,7 +7,7 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { clock, dayKey, indexLessonsByDay, lessonsForDay } from '@/domain/calendar'
 import { addDaysKey } from '@/domain/dateKey'
-import { lessonStats, studentFinance } from '@/domain/studentStats'
+import { lessonStats } from '@/domain/studentStats'
 import type { StudentDraft } from '@/domain/studentValidation'
 import { spDate } from '@/domain/time'
 import type { Lesson, Student, Task, TaskType } from '@/domain/types'
@@ -124,14 +126,14 @@ describe('remoção na store', () => {
   it('atualiza resumo do dia, estatísticas e estimativa do aluno', async () => {
     const data = await setup()
     const maria = data.studentsById.maria!
-    const finance = studentFinance(maria, visible(), NOW)
+    const finance = useFinanceStore().overview(undefined, maria.id).horizon
     const today = data.summary.lessonsToday
     data.removeLessonFromAgenda(mariaOn(TODAY)[0]!.id)
     expect(data.summary.lessonsToday).toBe(today - 1)
     data.removeLessonFromAgenda(mondayId())
-    const next = studentFinance(maria, visible(), NOW)
-    expect(next.futureLessons).toBe(finance.futureLessons - 1)
-    expect(next.futureEstimateCents).toBe(finance.futureEstimateCents - 8000 * 0 - pick(mondayId()).priceCents)
+    const next = useFinanceStore().overview(undefined, maria.id).horizon
+    expect(next.lessons).toBe(finance.lessons - 1)
+    expect(next.cents).toBe(finance.cents - pick(mondayId()).priceCents)
   })
 
   it('segue sem valor alterado: o preço congelado da aula não muda', async () => {
@@ -245,6 +247,8 @@ describe('tarefas e notificações', () => {
     const data = await setup()
     const id = mondayId()
     const other = mariaOn('2027-01-04')[0]!.id
+    data.setPrepLeadDays(60) // as aulas do cenário estão a mais de 3 dias
+    await nextTick()
     data.allTasks = [...data.allTasks.filter((t) => t.lessonId !== id), task('t-prep', 'prepare_plan', id), task('t-rev', 'review_lesson', id), task('t-feita', 'review_lesson', id, 'done'), task('t-antiga', 'prepare_plan', id, 'cancelled'), task('t-outra', 'prepare_plan', other)]
     data.allNotifications = [...data.allNotifications, ...['t-prep', 't-rev', 't-outra'].map((t) => ({ id: `n:${t}`, taskId: t, createdAt: NOW, read: false }))]
     return { data, id }

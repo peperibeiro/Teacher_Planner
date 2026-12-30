@@ -7,9 +7,14 @@ import ToastHost from '@/components/ToastHost.vue'
 import DataState from '@/components/DataState.vue'
 import HorizonWarning from '@/features/calendar/HorizonWarning.vue'
 import LessonDetailDrawer from '@/features/calendar/LessonDetailDrawer.vue'
+import LessonPlanDrawer from '@/features/lessons/LessonPlanDrawer.vue'
 import NotificationsPanel from '@/features/notifications/NotificationsPanel.vue'
+import ManualTaskDrawer from '@/features/tasks/ManualTaskDrawer.vue'
 import TaskDetailDrawer from '@/features/tasks/TaskDetailDrawer.vue'
+import TimerAlertBanner from '@/features/timer/TimerAlertBanner.vue'
 import { useDataStore } from '@/stores/data'
+import { useTimerStore } from '@/stores/timer'
+import { useFinanceStore } from '@/stores/finance'
 import { useUiStore } from '@/stores/ui'
 import BottomNav from './BottomNav.vue'
 import SideNav from './SideNav.vue'
@@ -17,13 +22,17 @@ import TopBar from './TopBar.vue'
 
 const ui = useUiStore()
 const data = useDataStore()
+useFinanceStore() // acompanha as aulas desde o início, para lançar as cobranças na conclusão
 const more = navItems.filter((n) => !n.primary)
+const timer = useTimerStore()
 let stopClock: (() => void) | undefined
+let stopTimer: (() => void) | undefined
 onMounted(() => {
   stopClock = startClock(data.refreshNow)
+  stopTimer = timer.init()
   if (data.status === 'idle') data.load()
 })
-onBeforeUnmount(() => stopClock?.())
+onBeforeUnmount(() => { stopClock?.(); stopTimer?.() })
 
 const openTask = computed(() => (ui.openTaskId ? data.tasksById[ui.openTaskId] ?? null : null))
 const openTaskLesson = computed(() => data.allLessons.find((l) => l.id === openTask.value?.lessonId))
@@ -45,8 +54,10 @@ const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[o
     <BaseDrawer :open="ui.notificationsOpen" title="Notificações" @close="ui.notificationsOpen = false">
       <DataState :status="data.status" :error="data.error" @retry="data.load()"><NotificationsPanel /></DataState>
     </BaseDrawer>
-    <TaskDetailDrawer :task="openTask" :student="openTask ? data.studentsById[openTask.studentId] : undefined" :lesson="openTaskLesson" :now="data.now" @close="ui.openTaskId = null" @complete="data.complete" />
+    <TaskDetailDrawer :task="openTask" :student="openTask?.studentId ? data.studentsById[openTask.studentId] : undefined" :lesson="openTaskLesson" :now="data.now" @close="ui.openTaskId = null" @complete="data.complete" />
+    <ManualTaskDrawer />
     <LessonDetailDrawer :lesson="openLesson" :student="openLessonStudent" @close="ui.openLessonId = null" />
+    <LessonPlanDrawer :lesson-id="ui.openPlanLessonId" @close="ui.openPlanLessonId = null" />
     <BaseDrawer :open="ui.moreOpen" title="Mais" @close="ui.moreOpen = false">
       <ul class="more">
         <li v-for="item in more" :key="item.name">
@@ -56,6 +67,7 @@ const openLessonStudent = computed(() => (openLesson.value ? data.studentsById[o
         </li>
       </ul>
     </BaseDrawer>
+    <TimerAlertBanner />
     <ToastHost />
   </div>
 </template>

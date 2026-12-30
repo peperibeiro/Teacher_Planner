@@ -1,95 +1,30 @@
-# CONTEXTO DO PROJETO — TEACHER PLANNER
+# Teacher Planner — contexto curto (5F.7)
 
-Para uma IA sem acesso a conversas anteriores. Atualizado em 28/12/2026. Versão documental: o commit seguinte a `251659f` (confira com `git rev-parse HEAD`); último código alterado em `2779b57`.
+Planner de uma professora de inglês (Livia). Vue 3, TypeScript, Pinia, Vitest. Dados em memória.
+Branch `etapa-05-5f7`, a partir de `d7f8871` (5F.6). `main` não foi alterada; nada publicado.
+Regras: [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) (3.6 para o financeiro). Estado até a 5C: [docs/CONTEXTO_COMPLETO.md](docs/CONTEXTO_COMPLETO.md).
 
-## 1. Propósito
-Planner de uma única professora de inglês particular EAD (Livia).
-Prioridade: **Aluno → Agenda → Planejamento → Aula → Avaliação → Análise da evolução → Continuidade do ensino.**
-Não implementar multiusuário nem generalizar agora.
+## Financeiro (`/financeiro`)
+- `domain/finance.ts` (regras), `stores/finance.ts` (acompanha `data.allLessons`), `views/FinanceView.vue`, `features/finance/`.
+- Uma cobrança por aula de origem; valor = `Lesson.priceCents`; nada é apagado.
+- 5F.3 preços: `domain/price.ts` (`lessonPrice`, por hora ou fixo; sem `model` = fixo); `Lesson.hourlyCents` guarda o valor por hora; `Charge.hourly` a composição.
+- 5F.3 controle: `domain/billing.ts`; `BillingPolicy.off` (geral) e `Student.billingOff` (aluno). Ocorrência desligada é decidida como `none`.
+- 5F.4 reposição: `originIds` (`makeupForIds`/`makeupForId`); excedente sobre as origens cobradas gera revisão `...:excess`.
+- 5F.4 complemento: `createComplement` (`ComplementForm.vue`), chave `complement:<reposição>`.
+- 5F.5: cobrança cancelada não é crédito; reposição sem crédito cobra pela duração real (`makeupPrice`); chaves `:credit`, `:closed`, `:excess:<min>`; `coversLessonIds` impede cobrar as origens de novo.
+- 5F.5: complemento cancelado é substituível (`replacesChargeId`); previsão separa `reviewCents`; `reopenedTaskIds` é lista.
+- 5F.6: `makeupCoverage` (`domain/finance.ts`) é a fonte única de cobertura; `rootIds` (`domain/cancellation.ts`) atravessa cadeias. Complemento cobre só minutos da própria reposição (pode haver um segundo, só do restante); `paidByComplement` impede cobrar a mesma hora. `planCancellation` retorna `createdTasks`. Formulário mostra o resumo e exige confirmar tempo não aproveitado. Pendente: revisão da responsável.
+- 5F.7: minutos por origem vêm de `Charge.coverageAllocations` (gravada no lançamento, na ordem de seleção, até os minutos cobrados; nunca recalculada). `coversLessonIds` só cita as origens. `originCoverage`/`makeupCoverage` são a única leitura. Registro antigo sem distribuição só é aceito com uma única origem e minutos registrados; senão é ambíguo: revisão manual e nenhum lançamento novo (cancelar a cobrança antiga esclarece; com pagamento, estornar antes).
+- 5F.7: complemento ativo de reposição cancelada torna ambígua a nova reposição das mesmas origens, para não cobrar a hora duas vezes (**a confirmar**). Resumo em `features/finance/CoverageTotals.vue`.
+- 5F.4 preço: `planReprice` ignora aula reagendada ou com `priceChanges`.
+- 5F.2: `attentionReason` compara com o último `reviews[].seen` (sem revisão, com `basis`, imutável). `LessonBasis` inclui cancelamento, tipo, desfecho e vínculos; campo ausente (fotografia antiga) não é comparado.
+- 5F.1: a cobrança guarda o estado da aula (`basis`) e as decisões (`reviews`); política "Aula perdida" (padrão: revisar); `financeOverview` é a fonte única para Home, perfil e Financeiro.
 
-## 2. Estado atual
-- **IMPLEMENTADO:** etapas 0–4D (alunos, recorrência, preços, calendários, tarefas, notificações, estados das aulas, reposições, avulsas, arquivamento e restauração). Dados em memória com mocks: recarregar repõe tudo.
-- **VALIDAÇÃO TÉCNICA:** `npm ci`, lint, typecheck, Vitest e build do 4D **aprovados, conforme confirmação da usuária**.
-- **PENDENTE:** validação manual do 4D (só conta com confirmação da usuária), revisão humana do 4C, QA com leitor de tela e celular real.
-- **PLANEJADO:** 4E → 5A → 5B → 5C → 5D → 5E → 5F → 6 → 7 → 8 (PWA e notificações avançadas) → 9 (QA e lançamento).
-- **Próximo passo:** concluir o checklist manual do 4D; depois 4E, somente quando pedida.
-- **Requisitos oficiais:** [docs/Teacher_Planner_Documento_Mestre.md](docs/Teacher_Planner_Documento_Mestre.md).
+## Validação
+5F.7: 1149 testes aprovados (66 arquivos); ESLint, typecheck e build sem erros. Sem conferência visual em navegador.
 
-Detalhes e critérios: [docs/VISAO_E_ROADMAP.md](docs/VISAO_E_ROADMAP.md).
-
-## 3. Fontes e como começar
-1. [Documento-Mestre](docs/Teacher_Planner_Documento_Mestre.md) para requisitos e visão.
-2. Código e `package.json` para o que existe de fato.
-3. `CLAUDE.md`, `docs/` e este arquivo.
-4. O pedido da tarefa atual define o que fazer.
-
-- Confira `git status`, branch, `git log --oneline -10` e HEAD. Preserve alterações locais.
-- Branch de trabalho: `etapa-04-05-4d` (antes: `etapa-04-05-4c`, `etapa-04-05-desenvolvimento`). `main` em `4175ec8` (`v0.3.0-alpha.1`), com as etapas 0–3.
-- Consulta de 28/12: o GitHub tinha `main` em `4175ec8` e **não** tinha as branches da Etapa 4. Verificar de novo.
-- Sem push, merge, force push ou release sem autorização.
-- Git: [histórico completo](docs/HISTORICO.md), com commits, resultados e limitações de cada entrega.
-
-## 4. Tecnologia
-Vue 3, TypeScript, Vite, Pinia, Vue Router, `@date-fns/tz`, CSS próprio, Vitest, ESLint, `vue-tsc`. Node 22.18+ (linha 22) ou 24.11+.
-Comandos: `npm ci`, `npm run dev`, `lint`, `typecheck`, `test`, `build`.
-
-| Onde | O quê |
-|---|---|
-| `src/domain/` | regras puras |
-| `src/stores/data.ts` | fonte única: `allLessons`, `allTasks`, `allNotifications`; `lessons` etc. são visões |
-| `src/features/` | calendário, alunos, tarefas, notificações |
-| `src/mocks/`, `src/services/` | dados de exemplo e fronteira de dados |
-
-Modelos: `docs/DATA_MODEL.md`. Arquitetura: `docs/TECHNICAL_ARCHITECTURE.md`.
-
-## 5. Regras de negócio que não podem ser quebradas
-
-### Aulas e horários
-- **Vigente:** duração em múltiplos de 30 min, de 30 a 480; o início aceita qualquer minuto. **Planejado (4E):** 15 a 120 min, de 15 em 15; não aplicar antes da 4E.
-- Conflitos consideram sobreposição real de intervalos. Aulas apenas encostadas não conflitam. Aulas canceladas não bloqueiam outros horários ou alunos; as recorrentes e as reposições **protegem o próprio aluno naquela data e hora de início** (a recorrência não recria). **Avulsa** cancelada ou removida não protege nem bloqueia.
-- Reposição do próprio aluno no mesmo início: a aula regular não é criada e a prévia avisa. Sobreposição parcial bloqueia.
-- A janela cria o que não conflita e informa o resto; conflitos entre programações além de 90 dias também são verificados. Edição que não muda a programação não fica presa a conflito antigo.
-- Cada operação usa a hora atual (`nowSP()`), nunca a do carregamento.
-- Fuso `America/Sao_Paulo`; não depender do fuso local do navegador para regras de negócio.
-- Recorrência semanal, IDs estáveis, `validFrom`/`validUntil`, geração limitada a 90 dias futuros.
-- Mudanças preservam histórico; aulas concluídas, canceladas, com relatório ou protegidas não podem ser sobrescritas pela regeneração.
-
-### Alunos
-- Status `active` ou `paused`.
-- **Nenhuma aula acontece durante uma pausa** (sobreposição de qualquer trecho, inclusive pela meia-noite; `domain/pauses.ts`). A pausa não é registrada enquanto houver aula agendada futura no período; nada é cancelado ou removido automaticamente. Só a pedido explícito (`withdrawRegular`) as ocorrências regulares intocadas são retiradas; elas não são recuperadas dentro do período pausado, e a reativação gera aulas somente a partir do retorno. Reposição, aula alterada, avulsa ou com relatório precisa ser cancelada, reagendada ou removida antes. Não se repõe nem se move aula para dentro de pausa. Reativação não gera aulas retroativas.
-- **Aula agendada (normal ou reposição) não ganha início no passado.** Mudar só a duração de uma aula passada continua permitido.
-- **Desfazer remoção** revalida pausa, programação e conflitos; inválido, a aula continua removida. O valor congelado original é mantido.
-- **Tarefas:** "Verificar faltas" só fica pendente com falta do aluno; "Avaliar aula" só para aula concluída (criada ou reaberta ao concluir; cancelada se virar falta ou cancelamento). "Resolver cancelamento" não é afetada.
-- Meet e Drive são links individuais por aluno; não criar link global da professora.
-- Preferência de cobrança por ausência: `unset | charge | no_charge`; sem efeitos financeiros nesta etapa.
-- Valores em centavos inteiros. **Cada aula congela o seu (`Lesson.priceCents`)**; o aluno tem `priceHistory` com vigências (`domain/price.ts`). Mudança de valor tem data própria (padrão hoje) e só altera aulas normais **recorrentes** futuras, agendadas e sem histórico (a avulsa mantém o valor do agendamento). Reposição vale 0: a cobrança é da original.
-- Sem Supabase, autenticação ou persistência antes da Etapa 6. Dados ainda ficam em memória e reiniciar a aplicação repõe os mocks.
-
-### Estados, cancelamento e reposição
-- Concluir ou registrar falta só após o término da aula; o horário passar não conclui nada. Corrigir um resultado exige confirmação.
-- Cancelar exige motivo e autor; a aula fica no histórico. A tarefa "Resolver cancelamento" termina com **remarcar** (reposição de valor 0, ligada à original) ou **perdida** (sem desfazer). No máximo uma reposição não cancelada por original; cancelar a reposição reabre a mesma tarefa.
-- Alteração individual muda só aquela aula, preserva id e valor e não é sobrescrita pela recorrência.
-
-### Remoção, arquivamento e restauração
-- Remover da agenda é remoção lógica (`agendaRemoval`): só aula agendada sem relatório; não é cancelamento nem falta; "Desfazer" revalida conflito, pausa e programação.
-- Arquivar não muda o `status`; o período arquivado bloqueia geração como uma pausa. Aulas regulares futuras só são retiradas pela opção explícita; reposição, avulsa, alterada ou com relatório bloqueiam.
-- Restaurar aluno antes ativo devolve as aulas retiradas pelo arquivamento da data de retorno em diante; aula já iniciada não volta; conflito bloqueia a restauração inteira. Antes pausado volta pausado.
-
-### Desempenho e visual
-- Preservar o índice de calendário e `shallowRef`.
-- Identidade visual pastel aprovada; primária dos botões `#6B5BD2`.
-- Não mudar tokens, design system, tipografia ou espaçamentos sem necessidade e autorização.
-- A cor não pode ser a única identificação de aluno; usar nome/iniciais.
-- Interface pt-BR e responsiva.
-
-## 6. Limitações conhecidas (não mudar regra sem confirmar)
-- Aulas são geradas 90 dias à frente; a checagem posterior compara programações e pode acusar uma ocorrência que foi movida.
-- Não há tela para ver ou restaurar aulas removidas depois que o aviso "Desfazer" vence.
-- Aulas novas (cadastro, reposição, avulsa) não geram tarefa de preparação.
-- O calendário mensal mostra aula que cruza a meia-noite só no dia do início.
-- Previsto da Home soma canceladas, faltas e concluídas; o do perfil, só futuras agendadas. Falta definir o cobrável.
-- Com o relógio simulado do Playwright a Home pode aparecer vazia em fuso adiantado; não usar `page.clock`.
-- Testes sem DOM.
-
-## 7. Entrega entre IAs
-No mesmo HEAD: ZIP (sem `.git`, `node_modules`, temporários), bundle (`git bundle verify` e `list-heads`), patch desde a base pedida (`git apply --check` em cópia limpa) e este arquivo. Informar HEAD, branch, tamanhos e SHA-256. Não inventar histórico nem resultados.
+## Limitações
+- Sem persistência: não usar como registro financeiro definitivo (Etapa 6).
+- Previsão só alcança as aulas geradas (90 dias).
+- 5E: duas abas avisam em duplicidade; sem aviso com o app fechado.
+- Pendente: revisão manual da responsável (5D, 5E, 5F a 5F.7) e celular real.

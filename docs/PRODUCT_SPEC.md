@@ -40,10 +40,10 @@ Navegação: Início, Calendário, Alunos, Tarefas, Financeiro, Configurações 
 ## 3. Requisitos funcionais
 
 ### 3.1 Aluno
-Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **link individual do Google Meet**, **link individual da pasta do Google Drive**, valor por aula, dias da semana, horário e duração. Os dois links são opcionais, editáveis depois e só aceitam URL `https`. Duração em múltiplos de 30 min, de 30 a 480 (vigente; a 4E mudará para 15 a 120, de 15 em 15); o início aceita qualquer minuto. Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
+Nome, nível (texto livre), idade (opcional), objetivo, observações, cor, **link individual do Google Meet**, **link individual da pasta do Google Drive**, valor por aula, dias da semana, horário e duração. Os dois links são opcionais, editáveis depois e só aceitam URL `https`. Duração de 15, 30, 45, 60, 75, 90, 105 ou 120 min (4E). Registros anteriores com outras durações são preservados e podem ser mantidos ao editar outros campos; o início aceita qualquer minuto. Data inicial e final/pausa e políticas de cobrança (seção 3.6). [P]
 - Cada dia pode ter horário e duração próprios.
 - A tela (cartão e perfil) mostra o resumo calculado da recorrência, por exemplo "4 encontros por semana, 120 min" (número de encontros e total de minutos da semana).
-- **Valor por aula:** cada aula guarda o próprio valor. Ao editar o valor, há uma data de vigência (padrão: hoje; pode ser futura). Só mudam as aulas normais futuras, agendadas e sem relatório ou reposição, a partir da data. Aulas novas usam o valor vigente na data delas. Reposição nunca gera cobrança.
+- **Valor por aula:** cada aula guarda o próprio valor. Ao editar o valor, há uma data de vigência (padrão: hoje; pode ser futura). O preço é **por hora** (padrão para novos preços; valor da aula = preço × minutos / 60, arredondado em centavos) ou **fixo por aula**; a vigência guarda modelo e valor, e preço sem modelo registrado é fixo (5F.3). Só mudam as aulas normais futuras, agendadas e sem relatório ou reposição, a partir da data. Aulas novas usam o valor vigente na data delas. Reposição nunca gera cobrança.
 - Pacotes de créditos ou minutos não entram na v1; recorrência não é pacote. [P]
 - Aluno com histórico é inativado, não apagado.
 
@@ -77,9 +77,9 @@ Tarefa 4A.2 (cancelamento, decisões da responsável): pode ser cancelada uma au
 
 Bloco 4B (resolução do cancelamento): a tarefa "Resolver cancelamento" oferece **Remarcar aula** ou **Marcar como perdida** (com confirmação). A reposição é uma aula nova (`makeup`, valor 0, mesmo aluno, ligada à original), com data, horário e duração escolhidos; precisa começar depois de agora e não pode sobrepor nenhuma aula não cancelada, de qualquer aluno, nem a programação semanal ainda não gerada (também além dos 90 dias). A original passa a `makeup_scheduled` ou `lost` e a tarefa é concluída; continua `cancelled`. No máximo uma reposição não cancelada por original (concluída ou com falta também conta). Cancelar a reposição a preserva no histórico, devolve a original a `pending` e reabre a mesma tarefa (mesmo id, prazo no momento do novo cancelamento, notificação não lida). "Perdida" não é desfeita nesta versão. Sem efeito na programação semanal; sem tarefas de plano para a reposição (aulas novas ainda não geram tarefas).
 
-Tarefa 4A.3 (alteração individual): data, horário inicial (qualquer minuto) e duração (30 a 480, de 30 em 30) de **uma** aula podem ser alterados nos detalhes dela, sem mudar a programação semanal. Aula agendada é alterada (mesmo passada); concluída ou com falta é corrigida, com confirmação, mantendo a situação e sem terminar depois de agora; cancelada não muda. Antes de confirmar, a tela mostra aluno, valores originais e novos. Conflito impede o salvamento e identifica a outra aula. ID, aluno, natureza, valor, relatório e vínculo de reposição são preservados; a origem fica registrada.
+Tarefa 4A.3 (alteração individual): data, horário inicial (qualquer minuto) e duração (15, 30, 45, 60, 75, 90, 105 ou 120 min; a duração histórica da própria aula pode ser mantida) de **uma** aula podem ser alterados nos detalhes dela, sem mudar a programação semanal. Aula agendada é alterada (mesmo passada); concluída ou com falta é corrigida, com confirmação, mantendo a situação e sem terminar depois de agora; cancelada não muda. Antes de confirmar, a tela mostra aluno, valores originais e novos. Conflito impede o salvamento e identifica a outra aula. ID, aluno, natureza, valor, relatório e vínculo de reposição são preservados; a origem fica registrada.
 
-Bloco 4C (aula avulsa): cadastrada na tela Calendário ou no perfil do aluno (aluno, data, horário, duração de 30 a 480 de 30 em 30). Exige aluno ativo, fora de pausa e início depois de agora; não pode sobrepor aula não cancelada de qualquer aluno nem a programação semanal ainda não gerada (também além dos 90 dias); aulas consecutivas são permitidas. É uma aula `normal`, sem regra, origem ou vínculo, com o valor vigente na data congelado (mudança posterior do valor do aluno não a altera). Não muda a programação nem cria tarefas no cadastro; aceita as mesmas ações das demais aulas. O formulário mostra o valor vigente na data escolhida. Uma mudança na programação semanal que sobreponha uma avulsa ativa do aluno (inclusive no mesmo início) é recusada na prévia e na confirmação, com data e horário da avulsa; nada é alterado. Avulsa cancelada ou removida não bloqueia: a programação pode criar a aula regular no mesmo horário, e o registro da avulsa fica. O mesmo bloqueio vale para aula alterada individualmente e ativa, de qualquer aluno: criar ou alterar uma programação que a sobreponha é recusado com data e horário. Sem sobreposição é permitido, inclusive na mesma semana.
+Bloco 4C (aula avulsa): cadastrada na tela Calendário ou no perfil do aluno (aluno, data, horário, duração de 15, 30, 45, 60, 75, 90, 105 ou 120 min). Exige aluno ativo, fora de pausa e início depois de agora; não pode sobrepor aula não cancelada de qualquer aluno nem a programação semanal ainda não gerada (também além dos 90 dias); aulas consecutivas são permitidas. É uma aula `normal`, sem regra, origem ou vínculo, com o valor vigente na data congelado (mudança posterior do valor do aluno não a altera). Não muda a programação nem cria tarefas no cadastro; aceita as mesmas ações das demais aulas. O formulário mostra o valor vigente na data escolhida. Uma mudança na programação semanal que sobreponha uma avulsa ativa do aluno (inclusive no mesmo início) é recusada na prévia e na confirmação, com data e horário da avulsa; nada é alterado. Avulsa cancelada ou removida não bloqueia: a programação pode criar a aula regular no mesmo horário, e o registro da avulsa fica. O mesmo bloqueio vale para aula alterada individualmente e ativa, de qualquer aluno: criar ou alterar uma programação que a sobreponha é recusado com data e horário. Sem sobreposição é permitido, inclusive na mesma semana.
 
 Bloco 4C (duplo clique no calendário mensal): com uma aula visível no dia, abre os detalhes; com nenhuma ou várias, leva à lista do dia. O clique simples só seleciona. No celular um toque basta para selecionar o dia; a lista e os detalhes não dependem de duplo toque.
 
@@ -101,28 +101,37 @@ Falta não gera reposição automaticamente; não há regra informada. Se a prof
 ### 3.5 Tarefas
 | Tipo | Prazo | Pode concluir quando |
 |---|---|---|
-| Preparar plano | início − 3 dias | a professora marcar |
-| Avaliar aula | fim + 30 min | o relatório estiver salvo [P] |
+| Preparar plano | horário da aula; aparece N dias corridos antes (padrão 3, configurável, inclusive 0) | o link for anexado ao planejamento (5C; retirar o link reabre) ou a professora marcar |
+| Avaliar aula | fim + 30 min | a avaliação da aula for salva (5A; não há conclusão manual) |
 | Resolver cancelamento | no momento do cancelamento [P] | houver reposição ou "perdida" |
 | Alerta de faltas | ao atingir o limite | marcar "comunicado" |
 
 - Conclusão é sempre um ato manual. [R]
 - Sem duplicação, mesmo ao regenerar a agenda.
-- Aula criada a menos de 3 dias: a tarefa nasce atrasada.
+- Aula criada dentro da antecedência: a preparação já aparece, com prazo no horário da aula. Uma por ocorrência (5D).
+- Tarefas manuais (5D): título e data obrigatórios; descrição, prazo, categoria, aluno e aula opcionais. Atrasada é calculada (fim do dia do prazo, ou da data); próxima = até 7 dias. Sem recorrência.
 - Cancelar a aula cancela as tarefas de plano e avaliação. Falta também cancela a avaliação. [P]
 - Aula futura removida por edição de horário ou pausa: a tarefa pendente dela fica oculta (não é apagada) e volta se a aula voltar. Comportamento provisório da Etapa 3. [P]
 
-### 3.6 Financeiro
-Três números sempre separados e rotulados:
-- **Previsto:** soma do valor registrado em cada ocorrência normal do mês, excluindo as já definidas como não cobráveis. [P]
-- **Faturável/realizado:** aulas concluídas, mais faltas, cancelamentos e perdidas definidos como cobráveis.
-- **Recebido:** somente pagamentos registrados manualmente (data, valor, aluno, mês de referência). [P]
-
-Regras:
-- Valor copiado para a aula na criação; mudar o preço só afeta aulas futuras, a partir da vigência escolhida. [P]
-- Reposição **nunca** gera cobrança; a cobrança pertence à original, no mês dela. [P]
-- Política por aluno para falta do aluno, cancelamento pelo aluno, falta ou cancelamento da professora e aula perdida: `cobrar`, `não cobrar` ou `decidir caso a caso`. Padrão: **caso a caso**, que fica "a definir" e fora do faturável.
-- Telas: geral, por aluno, comparação mês a mês e projeção.
+### 3.6 Financeiro (5F)
+- **Previsão** (aulas futuras agendadas, até 90 dias), **cobrança** (valor lançado) e **recebimento** (pagamento registrado) são separados. Previsão não é dinheiro recebido nem repete cobrança já lançada.
+- Uma cobrança por ocorrência; a chave é a aula de origem (vale para a reposição). Valor em centavos, congelado da aula; mudança de preço não altera cobranças.
+- Situações: pendente, parcialmente paga, paga, cancelada. "Vencida" é calculada. Cancelar exige estornar antes; nada é excluído.
+- Pagamento (PIX, dinheiro, transferência, cartão, outra) alocado em uma ou várias cobranças, sem passar do saldo e sem gerar crédito. Estorno preserva o registro.
+- Políticas (cobrar, não cobrar, revisar): concluída cobra; ausência da professora não cobra; falta, cancelamentos, reposição e aula perdida vão para revisão até serem configurados. Cancelamento pela professora segue a ausência da professora. Antecedência padrão 24 h; vencimento automático 7 dias após a aula. A preferência de falta do aluno prevalece.
+- Mudar a política vale para ocorrências ainda não decididas.
+- **Aula perdida** tem política própria (5F.1): substitui a revisão pendente do cancelamento, mas respeita cancelamento já decidido e cobrança existente. Cancelada pela professora nunca cobra sozinha.
+- **Aula alterada depois do lançamento** (status, data/horário, duração, valor, remoção, responsável, data ou motivo do cancelamento, tipo, desfecho, vínculo de reposição): a cobrança fica como está e aparece em "Cobranças a conferir". Manter ou cancelar é decisão explícita, registrada com data. Depois de decidir, a comparação é com o estado analisado (o do lançamento nunca muda): qualquer nova mudança avisa de novo, inclusive voltar ao estado anterior (5F.2). Cobrança com pagamento não é cancelada sem estorno. Concluir uma aula cobrada antecipadamente não gera aviso.
+- Home, perfil e Financeiro usam o mesmo cálculo (`financeOverview`). Na Home, "previsto no mês" conta só aulas futuras conforme a política.
+- **Controle de cobranças (5F.3):** "Cobranças habilitadas" (geral) e "Participa do controle financeiro" (aluno), ambos ligados por padrão. Desligado: sem cobrança automática, previsão ou revisão nova; histórico acessível e lançamento manual permitido. Reativar não cobra o que ocorreu no período desligado.
+- **Reposição mais longa (5F.3):** se a aula original já foi cobrada e a reposição dura mais, a diferença vai para revisão e nunca é cobrada sozinha.
+- **Várias origens (5F.4):** uma reposição atende uma ou várias aulas canceladas do mesmo aluno; cada uma entra em uma só reposição e não sobra saldo. Só contam as origens com cobrança não cancelada.
+- **Complemento (5F.4):** o excedente é lançado só com confirmação, apenas pelos minutos ainda sem cobertura, com valor editável (sugerido pelo preço por hora da data; manual no preço fixo). Complemento não cobre aula original (ver 5F.6).
+- **Cobrança cancelada (5F.5):** nunca vale como crédito. Reposição sem crédito válido segue a política, pela duração real (preço por hora da data ou valor fixo). Aula comum com cobrança cancelada só é cobrada de novo por decisão. Complemento cancelado pode ser substituído; só um fica ativo.
+- **Cobertura (5F.6):** cobrança, revisão, previsão e formulário usam o mesmo cálculo. Cobrança pendente, parcial ou paga é crédito; cancelada não. A cobrança integral de reposição vale para todas as origens, inclusive quando a reposição vira origem de outra. Complemento paga só os minutos registrados da própria reposição: se uma origem perde o crédito, o que ficar sem cobertura volta à revisão. Origem cuja hora já está paga por complemento continua visível, mas não pode ser cobrada sem cancelar o complemento. Origem usada em outra reposição ativa só gera revisão. Reposição menor que as aulas originais exige confirmação e não cria crédito.
+- **Previsão de reposição (5F.5):** excedente e casos manuais aparecem como estimativa sujeita a revisão, fora do valor previsto.
+- **Preço (5F.4):** aula recorrente futura segue a vigência da data; avulsa e reagendada mantêm o combinado; o preço de uma aula pode ser alterado no reagendamento, com registro.
+- Fora do escopo: despesas, fiscal, bancos, assinaturas.
 
 ### 3.7 Faltas
 - Conta faltas do aluno; cancelamentos aparecem à parte.
@@ -131,12 +140,31 @@ Regras:
 - "Marcar como comunicado" registra data, quantidade e observação. Nada é enviado.
 
 ### 3.8 Relatório
-- Participação, compreensão, leitura, escrita, pronúncia, engajamento: Bom, Mediano, Insuficiente ou **não avaliado** [P].
-- Conteúdo completo ou incompleto; evolução sim ou não, com texto; observações; sugestões.
-- A próxima aula daquele aluno mostra as sugestões do relatório anterior mais recente, mesmo após remarcações.
+Implementado na 5A como **avaliação por aula** (`LessonEvaluation`).
+- Só aula concluída. Falta, cancelamento e aula não ministrada não são avaliados. Uma avaliação por ocorrência.
+- Obrigatórios: participação, compreensão, leitura, escrita, pronúncia e engajamento (Bom, Mediano, Insuficiente); conteúdo completo ou incompleto; evolução sim ou não. "Não avaliado" é a aula sem avaliação, não uma opção do formulário.
+- Opcionais: descrição da evolução, observações, sugestões para a próxima aula.
+- A próxima aula válida do aluno mostra as sugestões da aula imediatamente anterior (concluída, ou agendada ainda não terminada; canceladas, faltas, removidas e agendadas vencidas são puladas). Se a anterior não tiver avaliação com sugestões, nada aparece. Calculado na hora, sem copiar.
+- Aula avaliada e depois corrigida para falta ou cancelada: a avaliação é preservada para consulta, sem edição e sem sugestões.
+- O perfil lista as avaliações da mais recente para a mais antiga, com consulta e edição.
 
-### 3.9 Análise
-Usa só relatórios salvos. Bom/Mediano/Insuficiente = 3/2/1, com os rótulos visíveis. "Não avaliado" não vira zero. Cada gráfico informa a quantidade de aulas avaliadas e tem tabela equivalente. Inclui evolução por critério, conteúdo concluído, aulas com evolução e linha do tempo.
+### 3.9 Análise (5B)
+- Aba **Análise** no perfil (ao lado de Visão geral): frequência, níveis, desempenho, observações, sugestões, calendário do aluno e histórico de avaliações.
+- Filtro de período (30 dias, 90 dias, 12 meses, todo o histórico ou datas escolhidas), pela data da aula. Vale para frequência, desempenho, textos e histórico.
+- Frequência = ministradas ÷ (ministradas + faltas do aluno). Cancelamentos e ausências da professora ficam fora; reposição concluída é uma ministrada e a original cancelada não conta de novo. Sem denominador, não há percentual.
+- Desempenho vem só de `LessonEvaluation` de aulas que seguem ministradas: distribuição por critério, linha do tempo com acesso à avaliação original, tabela por mês, conteúdo completo e aulas com evolução. Sem pontuação numérica ou composta. Aula sem avaliação não é nota. Menos de 5 avaliações: aviso de amostra pequena; nenhuma tendência é calculada.
+- Níveis de Fala, Compreensão, Leitura e Escrita (Básico, Intermediário, Avançado): registro manual com data e observação; editar guarda os valores anteriores. Aluno arquivado: só consulta.
+
+### 3.9.1 Menu Aulas e planejamento (5C)
+- `LessonPlan`: um por ocorrência (objetivo/tópico, conteúdo, atividades, materiais, observações, link). Acesso pelo menu Aulas, perfil e detalhes da aula.
+- Rascunho sem link é permitido. **Concluído = tem link https.** Aula cancelada sem planejamento não recebe um novo.
+- Sugestões da avaliação anterior (3.8) aparecem com a data de origem; não são copiadas.
+- Quadro, na ordem de prioridade: cancelada com reposição → Reagendada; cancelada → Cancelada; concluída → Concluída; falta do aluno ou ausência da professora → fora do quadro (não é cancelamento); agendada com data ou horário alterado → Reagendada; agendada com link → Planejamento concluído; demais → Planejamento pendente. Mudar só a duração não é reagendar.
+- Ordem: futuras da mais próxima em diante; depois passadas, da mais recente para trás.
+- **Ocorrências não ministradas** (5C.1): seção própria no menu Aulas, com filtro e contagem por tipo.
+- **Histórico de planejamentos** (5C.1): plano de aula que saiu da agenda (pausa, programação/cadastro, arquivamento ou remoção manual), só consulta, com data original e motivo. Se a aula volta, o plano volta ao quadro.
+- **Versões** (5C.1): cada salvamento com alteração guarda a versão anterior completa, com data e hora. Sem restauração.
+- Indicadores: totais das colunas; progresso = aulas dos próximos 7 dias com plano concluído.
 
 ### 3.10 Links
 Meet e Drive **são individuais por aluno** (não existe link global). No perfil do aluno e no detalhe da aula aparecem como ações rápidas — "Acessar aula (Google Meet)" e "Abrir materiais (Google Drive)" — usando o endereço daquele aluno, em nova aba. Só URLs `https`. Sem link, o botão dá lugar a "Cadastrar link". [Decisão de 2026-12-17]
@@ -173,4 +201,8 @@ Cada aula tem sua cópia, anexada e disponível para download. Preenche aluno, n
 - Fora da Etapa 2: cadastro, recorrência, criação, cancelamento, falta e reposição funcionais, relatórios, financeiro funcional, banco, autenticação, DOCX e automações.
 
 ## 7. Requisitos planejados (sem código)
-Requisitos completos no [Documento-Mestre](Teacher_Planner_Documento_Mestre.md), seção 4; resumo em `VISAO_E_ROADMAP.md`: 4E (visual, 15–120 min, modo escuro), 5A (avaliações, seção 3.8), 5B (análise, 3.9), 5C (menu Aulas e quadro), 5D (tarefas personalizadas), 5E (temporizador), 5F (financeiro, 3.6), 6 (persistência e login), 7 (DOCX, 3.11), 8 (PWA e notificações avançadas) e 9 (QA e lançamento).
+Requisitos completos no [Documento-Mestre](Teacher_Planner_Documento_Mestre.md), seção 4; resumo em `VISAO_E_ROADMAP.md`: 5A (avaliações, seção 3.8), 5B (análise, 3.9), 5C (menu Aulas e quadro), 5D (tarefas personalizadas), 5E (temporizador), 5F (financeiro, 3.6), 6 (persistência e login), 7 (DOCX, 3.11), 8 (PWA e notificações avançadas) e 9 (QA e lançamento).
+
+## 8. Aparência (4E)
+- As ações dos detalhes da aula são linhas compactas: ícone, texto e seta; cancelar e remover são diferenciadas como destrutivas.
+- Há um botão de modo claro/escuro na barra superior. A escolha é mantida neste navegador; sem escolha, o tema é o claro.

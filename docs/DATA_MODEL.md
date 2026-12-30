@@ -13,7 +13,8 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 | resolution | pending, makeup_scheduled, lost |
 | billing_status | pending, billable, not_billable |
 | billing_policy | charge, do_not_charge, decide |
-| rating | good, average, insufficient (nulo = não avaliado) |
+| rating | good, average, insufficient |
+| content_coverage | complete, incomplete |
 | task_type | prepare_plan, review_lesson, resolve_cancellation, absence_alert |
 | task_status | pending, done, cancelled |
 | absence_window | all_time, monthly, since_last_communication |
@@ -45,7 +46,7 @@ PostgreSQL (Supabase). Todas as tabelas têm `id uuid`, `teacher_id uuid` (→ `
 - lesson original 1—N reposições (no máximo uma ativa)
 
 ## Integridade
-1. `duration_minutes` entre 30 e 480 e `% 30 = 0` (não há duração fixa).
+1. `duration_minutes` em (15, 30, 45, 60, 75, 90, 105, 120) para registros novos; a migração da Etapa 6 deve aceitar as durações históricas.
 2. `ends_at > starts_at`.
 3. Sem sobreposição entre aulas não canceladas da mesma professora (constraint de exclusão).
 4. Único (schedule_rule_id, occurrence_date): regenerar não duplica.
@@ -86,7 +87,10 @@ Fonte: `src/domain/types.ts`. A Etapa 6 converte para as tabelas acima.
 | `Student.status`, `pauses [{from, to?}]` | `active` ou `paused`; nada é gerado dentro de uma pausa |
 | `Student.schedule {startDate, endDate?, slots}` | horários semanais; cada um com `validFrom?` e `validUntil?` |
 | `Student.priceCents` | último valor definido (pode ainda não estar em vigor) |
-| `Student.priceHistory? [{from, priceCents}]` | vigências do valor; `priceOn(aluno, data)` consulta |
+| `Student.priceHistory? [{from, priceCents, model?}]` | vigências do valor e do modelo (`hourly`/`fixed`; ausente = fixo); `lessonPrice(aluno, data, minutos)` calcula |
+| `Student.priceModel?`, `Student.billingOff? [{from, to?}]` | modelo do último valor; intervalos fora do controle financeiro (5F.3) |
+| `Lesson.makeupForIds?`, `Lesson.priceChanges?` | origens de uma reposição (`originIds`; antigo: só `makeupForId`); histórico de preço da aula (5F.4) |
+| `Lesson.hourlyCents?` | valor por hora usado em `Lesson.priceCents` |
 | `Lesson.priceCents` | valor congelado da aula; reposição = 0 |
 | `Lesson.ruleId?` | horário recorrente de origem |
 | `Lesson.hasReport?` | protege a aula contra a agenda e a reprecificação |
@@ -126,5 +130,17 @@ A remoção é **lógica**: a linha continua em `lessons` com `id`, `origin`, `s
 ### Aula avulsa (4C)
 `Lesson` com `kind: 'normal'`, sem `ruleId`, `origin` nem `makeupForId`; id `single:<aluno>:<data>:<HHmm>:<n>`; valor congelado no agendamento.
 
+### Avaliação por aula (5A, em memória)
+`LessonEvaluation` (`store.evaluations`, fonte única; não fica dentro de `Lesson`): `id` (`evaluation:<lessonId>`), `lessonId` (único), `studentId`, `participation`, `comprehension`, `reading`, `writing`, `pronunciation`, `engagement` (rating), `content`, `evolved`, `evolutionNotes?`, `notes?`, `suggestions?`, `createdAt`, `updatedAt`. Na Etapa 6 corresponde a `lesson_reports` (`content` ↔ `content_completed`, `evolved` ↔ `showed_progress`, `evolutionNotes` ↔ `progress_notes`, `notes` ↔ `observations`, `suggestions` ↔ `next_suggestions`). Nunca é apagada por correção da aula, cancelamento ou arquivamento. `Lesson.hasReport` não é usado pela avaliação: aula concluída já é protegida da agenda.
+
+### Níveis de desenvolvimento (5B, em memória)
+`LevelRecord` (`store.developmentLevels`): `id`, `studentId`, `skill` (`speaking`, `comprehension`, `reading`, `writing`), `level` (`basic`, `intermediate`, `advanced`), `date` (AAAA-MM-DD, não futura), `note?`, `createdAt`, `updatedAt`, `revisions[]` (`level`, `date`, `note?`, `replacedAt`). Nível atual = registro de data mais recente da habilidade. Nunca é apagado nem calculado; `Student.level` (texto do cadastro) continua independente. Frequência e métricas são derivadas na hora e não são armazenadas.
+
+### Planejamento (5C, em memória)
+`LessonPlan { id: plan:<lessonId>, lessonId, studentId, objective, content, activities, materials, notes, link?, createdAt, updatedAt, revisions[], retired? }`, em `store.lessonPlans`. No máximo um por `lessonId`; nunca apagado. Situação e coluna do quadro não são armazenadas (`domain/lessonPlan.ts`). `revisions` guarda `{ campos do plano, savedAt }`. `retired` (`at, reason, kind, start, originalStart, durationMinutes`) é um retrato da aula que saiu da agenda, pois ela pode ter sido apagada (`syncRetirement`). Na Etapa 6, versões em tabela própria. `Lesson.movedFrom?` guarda o primeiro início de uma aula avulsa reagendada (as recorrentes e reposições usam `origin`). Na Etapa 6: chave única em `lesson_id`.
+
 ### Ainda sem modelo (planejado)
-Níveis e métricas (5B), planejamento por ocorrência e quadro (5C), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. A 4E mudará a restrição de duração para 15–120, de 15 em 15; registros antigos (inclusive acima de 120 min) são preservados e continuam válidos.
+Níveis e métricas (5B), tarefas personalizadas e lembretes (5D), temporizador (5E). Não criar campos antes da etapa. Desde a 4E a duração nova é de 15 a 120, de 15 em 15; registros antigos (inclusive acima de 120 min) são preservados e continuam válidos.
+
+### Financeiro (5F, em memória)
+`Charge` (aluno, aula, `occurrenceKey`, origem manual/automática, valor, referência, vencimento, `cancelledAt`, `revisions`), `Payment` (aluno, valor, data, forma, observação, `allocations`, `reversedAt`), `BillingPolicy` e `decided` (decisão por `aula:estado`). Regras em `domain/finance.ts`, estado em `stores/finance.ts`. Na Etapa 6: unicidade por `occurrenceKey`.

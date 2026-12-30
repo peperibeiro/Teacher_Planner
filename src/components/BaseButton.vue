@@ -21,7 +21,7 @@ withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'ghost'; type?: '
   font: 600 15px var(--font-ui); cursor: pointer; text-decoration: none; transition: background 0.15s;
 }
 .btn--primary { background: var(--primary); color: var(--on-primary); }
-.btn--primary:hover { background: var(--primary-strong); }
+.btn--primary:hover { background: var(--primary-hover); }
 .btn--secondary { background: var(--lavender); color: var(--primary-strong); }
 .btn--secondary:hover { background: var(--sky); }
 .btn--ghost { background: transparent; color: var(--primary-strong); }

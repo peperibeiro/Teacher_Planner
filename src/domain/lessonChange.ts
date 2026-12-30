@@ -5,7 +5,7 @@ import { detectConflicts, endMs, type Conflict } from './conflicts'
 import { isOneOff } from './oneOff'
 import { blockedPeriods, isArchivedFor, overlapsPause } from './pauses'
 import { addDaysKey, isValidKey, parseKey, type DateKey } from './dateKey'
-import { priceOn } from './price'
+import { hourlyAmount, lessonPrice } from './price'
 import { heldInstants } from './reconcile'
 import { generateOccurrences, isValidDuration, isValidTime } from './schedule'
 import { lessonTaskDescription, lessonTaskDueAt } from './tasks'
@@ -19,10 +19,12 @@ export interface LessonChangeInput {
   durationMinutes: number
   /** Exigido para corrigir uma aula concluída ou com falta. */
   confirmCorrection?: boolean
+  /** Novo preço só desta aula (por hora se ela é por hora; senão, o valor da aula). Ausente = mantém. */
+  priceCents?: number
 }
 
 export type LessonChangeError =
-  | 'not_found' | 'cancelled' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'unchanged' | 'not_ended' | 'past' | 'paused' | 'archived' | 'conflict' | 'confirmation_required'
+  | 'not_found' | 'cancelled' | 'invalid_date' | 'invalid_time' | 'invalid_duration' | 'unchanged' | 'not_ended' | 'past' | 'paused' | 'archived' | 'conflict' | 'confirmation_required' | 'invalid_price'
 
 export type LessonChangeResult =
   | { ok: false; error: LessonChangeError; conflicts: Conflict[]; candidate?: Lesson }
@@ -47,7 +49,7 @@ export function pendingOccurrences(students: readonly Student[], lessons: readon
     if (changed && changed.studentId === s.id && changed.ruleId !== undefined && changed.origin) held.add(changed.origin.start.getTime())
     return generateOccurrences(s.id, s.schedule, { from: addDaysKey(date, -1), to: addDaysKey(date, 1) }, blockedPeriods(s))
       .filter((o) => !ids.has(o.id) && o.start.getTime() > now.getTime() && !held.has(o.start.getTime()))
-      .map((o): Lesson => ({ ...o, priceCents: priceOn(s, dayKey(o.start)) }))
+      .map((o): Lesson => ({ ...o, ...lessonPrice(s, dayKey(o.start), o.durationMinutes) }))
   })
 }
 
@@ -64,17 +66,28 @@ export function planLessonChange(
   if (target.status === 'cancelled') return refuse('cancelled')
   if (!isValidKey(input.date)) return refuse('invalid_date')
   if (!isValidTime(input.time)) return refuse('invalid_time')
-  if (!isValidDuration(input.durationMinutes)) return refuse('invalid_duration')
+  // Manter a duração histórica da própria aula é permitido; só uma duração nova precisa estar na lista.
+  if (input.durationMinutes !== target.durationMinutes && !isValidDuration(input.durationMinutes)) return refuse('invalid_duration')
 
   const [y, m, d] = parseKey(input.date)
   const [hour, minute] = input.time.split(':').map(Number)
   const start = spDate(y, m - 1, d, hour!, minute!)
-  if (start.getTime() === target.start.getTime() && input.durationMinutes === target.durationMinutes) return refuse('unchanged')
+  const newPrice = target.kind === 'makeup' || input.priceCents === (target.hourlyCents ?? target.priceCents) ? undefined : input.priceCents
+  if (newPrice !== undefined && !(Number.isSafeInteger(newPrice) && newPrice > 0)) return refuse('invalid_price')
+  if (start.getTime() === target.start.getTime() && input.durationMinutes === target.durationMinutes && newPrice === undefined) return refuse('unchanged')
   const candidate: Lesson = {
     ...target, start, durationMinutes: input.durationMinutes,
+    // Preço por hora: a nova duração usa o mesmo valor por hora já registrado na aula.
+    ...(target.hourlyCents !== undefined && target.kind !== 'makeup' ? { priceCents: hourlyAmount(target.hourlyCents, input.durationMinutes) } : {}),
+  }
+  if (newPrice !== undefined) {
+    const value = target.hourlyCents === undefined ? { priceCents: newPrice } : { priceCents: hourlyAmount(newPrice, input.durationMinutes), hourlyCents: newPrice }
+    Object.assign(candidate, value)
+    candidate.priceChanges = [...(target.priceChanges ?? []), { at: now, from: { priceCents: target.priceCents, hourlyCents: target.hourlyCents }, to: value }]
   }
   // Aula avulsa não é exceção de nenhuma programação: não guarda origem.
   if (!isOneOff(target)) candidate.origin = target.origin ?? { start: target.start, durationMinutes: target.durationMinutes }
+  else if (start.getTime() !== target.start.getTime()) candidate.movedFrom = target.movedFrom ?? target.start
   // Concluída e falta só existem em aula que já terminou (4A.1): a correção não pode levá-la para o futuro.
   if (isChangeCorrection(target) && endMs(candidate) > now.getTime()) return refuse('not_ended', candidate)
 
@@ -95,7 +108,7 @@ export function planLessonChange(
   const name = students.find((s) => s.id === target.studentId)?.name ?? 'aluno'
   // Só tarefas pendentes desta aula. Concluídas e canceladas são histórico; "Resolver cancelamento" não muda.
   const nextTasks = tasks.map((t): Task => {
-    if (t.lessonId !== id || t.status !== 'pending' || t.type === 'resolve_cancellation') return t
+    if (t.lessonId !== id || t.status !== 'pending' || t.type === 'resolve_cancellation' || t.type === 'manual') return t
     return { ...t, description: lessonTaskDescription(t.type, name, start), dueAt: lessonTaskDueAt(t.type, candidate) ?? t.dueAt }
   })
   return { ok: true, candidate, tasks: nextTasks, lessons: next.sort((a, b) => a.start.getTime() - b.start.getTime()) }

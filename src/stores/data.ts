@@ -1,9 +1,15 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { readLeadDays, saveLeadDays } from '@/app/prepSettings'
+import { planManualTask, reopenManual, type ManualDraft, type ManualResult } from '@/domain/manualTasks'
+import { isPrepAvailable, isValidLeadDays, syncPrepTasks } from '@/domain/prepTasks'
 import { planArchive, type ArchiveResult } from '@/domain/archive'
 import { isOperational, planAgendaRemoval, planAgendaRestore, removalBlock, type RemovalBlock, type RemovalResult, type RestoreResult } from '@/domain/agendaRemoval'
+import { evaluationOf, planEvaluation, settleReviewTask, type EvaluationDraft, type EvaluationResult } from '@/domain/evaluation'
 import { planCancellation, type CancellationInput, type CancellationResult } from '@/domain/cancellation'
 import { planLessonChange, type LessonChangeInput, type LessonChangeResult } from '@/domain/lessonChange'
+import { planLessonPlan, syncRetirement, type PlanDraft, type PlanResult } from '@/domain/lessonPlan'
+import { planLevel, type LevelInput, type LevelResult } from '@/domain/levels'
 import { planLost, planMakeup, type LostResult, type MakeupInput, type MakeupResult } from '@/domain/makeup'
 import { planOneOffLesson, type OneOffInput, type OneOffResult } from '@/domain/oneOffLesson'
 import { markAllRead, markRead, unreadCount } from '@/domain/notifications'
@@ -17,7 +23,7 @@ import { activeIndexOf, applyStudentPlan, planPause, planRestoreStudent, planRes
 import type { StudentDraft } from '@/domain/studentValidation'
 import type { DateKey } from '@/domain/dateKey'
 import { nowSP } from '@/domain/time'
-import type { AppNotification, Lesson, Student, Task } from '@/domain/types'
+import type { AppNotification, Lesson, LessonEvaluation, LessonPlan, LevelRecord, RetireReason, Student, Task } from '@/domain/types'
 import { loadAppData } from '@/services/demoService'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -35,6 +41,12 @@ export const useDataStore = defineStore('data', () => {
   const allLessons = shallowRef<Lesson[]>([])
   const allTasks = shallowRef<Task[]>([])
   const allNotifications = shallowRef<AppNotification[]>([])
+  // Avaliações (5A): entidade própria, uma por aula. Nunca são apagadas (arquivar ou corrigir a aula não as remove).
+  const evaluations = shallowRef<LessonEvaluation[]>([])
+  // Planejamentos (5C): entidade própria, um por ocorrência. Nunca são apagados.
+  const lessonPlans = shallowRef<LessonPlan[]>([])
+  // Níveis de desenvolvimento (5B): registro manual, com histórico. Nunca apagados.
+  const developmentLevels = shallowRef<LevelRecord[]>([])
   const now = ref<Date>(nowSP())
 
   // Visão operacional: sem as aulas removidas da agenda. Calendários, resumos, listas e conflitos usam esta.
@@ -43,8 +55,14 @@ export const useDataStore = defineStore('data', () => {
   // Editar a programação ou pausar remove aulas futuras. Uma tarefa PENDENTE de aula que não existe mais fica oculta,
   // junto com a notificação dela. Nada é apagado: se a mesma aula voltar (pausa cancelada), a tarefa reaparece.
   // Tarefas concluídas ou canceladas continuam como histórico. A regra definitiva é da Etapa 4.
-  const lessonIds = computed(() => new Set(lessons.value.map((l) => l.id)))
-  const tasks = computed(() => allTasks.value.filter((t) => t.status !== 'pending' || !t.lessonId || lessonIds.value.has(t.lessonId)))
+  // Tarefa manual é independente da agenda. A preparação só aparece a partir da antecedência configurada.
+  const prepLeadDays = ref(readLeadDays())
+  const lessonsById = computed(() => new Map(lessons.value.map((l) => [l.id, l])))
+  const tasks = computed(() => allTasks.value.filter((t) => {
+    if (t.status !== 'pending' || t.type === 'manual' || !t.lessonId) return true
+    const lesson = lessonsById.value.get(t.lessonId)
+    return !!lesson && (t.type !== 'prepare_plan' || isPrepAvailable(lesson.start, prepLeadDays.value, now.value))
+  }))
   const notifications = computed(() => {
     // Tarefa cancelada não avisa mais; a notificação continua guardada.
     const visible = new Set(tasks.value.filter((t) => t.status !== 'cancelled').map((t) => t.id))
@@ -73,10 +91,17 @@ export const useDataStore = defineStore('data', () => {
     if (status.value === 'ready' && dayKey(now.value) !== previous) extendHorizon()
   }
 
-  function commit(plan: StudentPlan) {
+  /** Chamar depois de toda mudança que pode retirar ou devolver aulas: o planejamento vai para o histórico ou volta. */
+  function syncPlans(before: readonly Lesson[], reason: RetireReason) {
+    lessonPlans.value = syncRetirement(lessonPlans.value, before, allLessons.value, reason, nowSP())
+  }
+
+  function commit(plan: StudentPlan, reason: RetireReason = 'schedule') {
+    const before = allLessons.value
     const next = applyStudentPlan(students.value, allLessons.value, plan)
     students.value = next.students // substituição imutável (shallowRef)
     allLessons.value = next.lessons
+    syncPlans(before, reason)
     extendHorizon() // um horário liberado pode permitir criar o que estava em conflito
   }
   type SaveOptions = { id?: string; apply?: ScheduleApply; priceFrom?: DateKey }
@@ -94,7 +119,7 @@ export const useDataStore = defineStore('data', () => {
   function pauseStudent(id: string, from: DateKey, opts?: PauseOptions): StudentPlan {
     refreshNow()
     const plan = planPause(planContext(), id, from, opts)
-    if (plan.ok) commit(plan) // aluno já pausado: nada muda
+    if (plan.ok) commit(plan, 'pause') // aluno já pausado: nada muda
     return plan
   }
   function resumeStudent(id: string, back: DateKey): StudentPlan {
@@ -116,7 +141,9 @@ export const useDataStore = defineStore('data', () => {
     const result = planArchive(archiveState(), id, opts, nowSP())
     if (!result.ok) return result
     students.value = result.students
+    const before = allLessons.value
     allLessons.value = result.lessons
+    syncPlans(before, 'archive')
     allTasks.value = result.tasks
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
     return result
@@ -140,9 +167,48 @@ export const useDataStore = defineStore('data', () => {
     const lesson = next.find((l) => l.id === id)!
     const sync = syncOutcomeTasks(allTasks.value, lesson, studentsById.value[lesson.studentId]?.name ?? 'aluno', at)
     allLessons.value = next // substituição imutável (shallowRef)
-    allTasks.value = sync.tasks
-    for (const taskId of [...sync.created.map((t) => t.id), ...sync.reopenedIds]) notifyAgain(taskId, at)
+    // Aula que volta a ser concluída e já tem avaliação: a tarefa não fica pendente nem avisa.
+    const settled = lesson.status === 'completed' && evaluationOf(evaluations.value, id)
+      ? settleReviewTask(sync.tasks, id, at) : { tasks: sync.tasks, completedTaskIds: [] as string[] }
+    allTasks.value = settled.tasks
+    const done = new Set(settled.completedTaskIds)
+    for (const taskId of [...sync.created.map((t) => t.id), ...sync.reopenedIds]) if (!done.has(taskId)) notifyAgain(taskId, at)
     return true
+  }
+
+  /** Cria ou edita a avaliação de uma aula concluída e conclui a tarefa "Avaliar aula" dela. Recusado, nada muda. */
+  function saveEvaluation(lessonId: string, draft: EvaluationDraft): EvaluationResult {
+    refreshNow()
+    const result = planEvaluation({ lessons: allLessons.value, tasks: allTasks.value, evaluations: evaluations.value }, lessonId, draft, nowSP())
+    if (!result.ok) return result
+    evaluations.value = result.evaluations
+    allTasks.value = result.tasks
+    markTasksRead(result.completedTaskIds)
+    return result
+  }
+  /** Cria ou edita o planejamento de uma aula; o link conclui "Preparar plano". Recusado, nada muda. */
+  function saveLessonPlan(lessonId: string, draft: PlanDraft): PlanResult {
+    refreshNow()
+    const at = nowSP()
+    const result = planLessonPlan({ lessons: allLessons.value, tasks: allTasks.value, plans: lessonPlans.value }, lessonId, draft, at)
+    if (!result.ok) return result
+    lessonPlans.value = result.plans
+    allTasks.value = result.tasks
+    markTasksRead(result.completedTaskIds)
+    for (const taskId of result.reopenedTaskIds) notifyAgain(taskId, at)
+    return result
+  }
+  /** Registra um nível de desenvolvimento ou edita um registro (`editingId`). Recusado, nada muda. */
+  function saveLevel(studentId: string, input: LevelInput, editingId?: string): LevelResult {
+    refreshNow()
+    const result = planLevel({ students: students.value, levels: developmentLevels.value }, studentId, input, nowSP(), editingId)
+    if (result.ok) developmentLevels.value = result.levels
+    return result
+  }
+  /** Notificações de tarefas concluídas por uma ação deixam de contar como não lidas. */
+  function markTasksRead(taskIds: readonly string[]) {
+    const done = new Set(taskIds)
+    if (done.size) allNotifications.value = allNotifications.value.map((n) => (done.has(n.taskId) ? { ...n, read: true } : n))
   }
 
   /** Cancela uma aula. Recusado (já cancelada, dados faltando), nada muda. */
@@ -153,9 +219,8 @@ export const useDataStore = defineStore('data', () => {
     if (!result.ok) return result
     allLessons.value = result.lessons
     allTasks.value = result.tasks
-    const task = result.createdTask
-    if (task) allNotifications.value = [...allNotifications.value, { id: `n:${task.id}`, taskId: task.id, createdAt: at, read: false }]
-    if (result.reopenedTaskId) notifyAgain(result.reopenedTaskId, at)
+    // Uma notificação por tarefa criada ou reaberta; a existente é reaproveitada.
+    for (const taskId of [...result.createdTasks.map((t) => t.id), ...result.reopenedTaskIds]) notifyAgain(taskId, at)
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
     return result
   }
@@ -202,8 +267,7 @@ export const useDataStore = defineStore('data', () => {
   function commitResolution(result: { lessons: Lesson[]; tasks: Task[]; completedTaskIds: string[] }) {
     allLessons.value = result.lessons
     allTasks.value = result.tasks
-    const done = new Set(result.completedTaskIds)
-    allNotifications.value = allNotifications.value.map((n) => (done.has(n.taskId) ? { ...n, read: true } : n))
+    markTasksRead(result.completedTaskIds)
   }
   /** Prévia sem efeitos da reposição de uma aula cancelada. */
   const previewMakeup = (originalId: string, input: MakeupInput): MakeupResult => {
@@ -235,7 +299,9 @@ export const useDataStore = defineStore('data', () => {
     refreshNow()
     const result = planAgendaRemoval({ lessons: allLessons.value, tasks: allTasks.value }, id, nowSP())
     if (!result.ok) return result
+    const before = allLessons.value
     allLessons.value = result.lessons
+    syncPlans(before, 'agenda')
     allTasks.value = result.tasks
     extendHorizon() // o horário liberado pode permitir criar o que estava em conflito
     return result
@@ -245,7 +311,9 @@ export const useDataStore = defineStore('data', () => {
     refreshNow()
     const result = planAgendaRestore(changeState(), id, nowSP())
     if (!result.ok) return result
+    const before = allLessons.value
     allLessons.value = result.lessons
+    syncPlans(before, 'agenda')
     allTasks.value = result.tasks
     extendHorizon()
     return result
@@ -256,7 +324,11 @@ export const useDataStore = defineStore('data', () => {
   /** Completa a janela de 90 dias de todos os alunos. Idempotente: sem novidade, não altera as aulas. */
   function extendHorizon() {
     const result = planHorizon(students.value, allLessons.value, nowSP())
-    if (result.lessons !== allLessons.value) allLessons.value = [...result.lessons]
+    if (result.lessons !== allLessons.value) {
+      const before = allLessons.value
+      allLessons.value = [...result.lessons]
+      syncPlans(before, 'schedule') // só devolve: a janela nunca retira aulas
+    }
     horizonConflicts.value = result.conflicts
   }
 
@@ -269,9 +341,13 @@ export const useDataStore = defineStore('data', () => {
       teacherName.value = data.teacher.name
       students.value = data.students
       allLessons.value = data.lessons
+      evaluations.value = []
+      developmentLevels.value = []
+      lessonPlans.value = []
       allTasks.value = data.tasks
       allNotifications.value = data.notifications
       extendHorizon()
+      syncPreparation()
       status.value = 'ready'
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Erro desconhecido'
@@ -279,15 +355,48 @@ export const useDataStore = defineStore('data', () => {
     }
   }
 
+  /** Gera ou alinha as preparações de aula. Idempotente; não há execução em segundo plano. */
+  function syncPreparation() {
+    const at = nowSP()
+    const result = syncPrepTasks({
+      tasks: allTasks.value, lessons: lessons.value, plans: lessonPlans.value, leadDays: prepLeadDays.value, now: at,
+      studentName: (id) => studentsById.value[id]?.name ?? 'aluno',
+    })
+    if (result.tasks !== allTasks.value) allTasks.value = result.tasks
+    for (const id of result.openedIds) notifyAgain(id, at)
+  }
+  // Roda depois que a operação termina de gravar aulas e tarefas (fila do Vue), e na virada do dia.
+  watch([allLessons, lessonPlans, prepLeadDays, () => dayKey(now.value)], () => { if (status.value === 'ready') syncPreparation() })
+  function setPrepLeadDays(days: number): boolean {
+    if (!isValidLeadDays(days)) return false
+    prepLeadDays.value = days
+    saveLeadDays(days)
+    return true
+  }
+
+  /** Cria ou edita (`editingId`) uma tarefa manual. Recusado, nada muda. */
+  function saveManualTask(draft: ManualDraft, editingId?: string): ManualResult {
+    refreshNow()
+    const result = planManualTask({ tasks: allTasks.value, students: students.value, lessons: allLessons.value }, draft, nowSP(), { id: editingId, newId: `manual:${crypto.randomUUID()}` })
+    if (result.ok) allTasks.value = result.tasks
+    return result
+  }
+  const reopenTask = (id: string) => { allTasks.value = reopenManual(allTasks.value, id) }
+  /** Só tarefa manual pode ser excluída. */
+  function deleteTask(id: string) {
+    if (!allTasks.value.some((t) => t.id === id && t.type === 'manual')) return
+    allTasks.value = allTasks.value.filter((t) => t.id !== id)
+  }
+
   /** Simulação da Etapa 2, exceto "Resolver cancelamento". As demais regras reais chegam nas Etapas 4 e 5. */
   function complete(taskId: string) {
     const task = tasksById.value[taskId]
     if (task && !canCompleteManually(task)) return
-    allTasks.value = completeTask(allTasks.value, taskId, now.value)
+    allTasks.value = completeTask(allTasks.value, taskId, nowSP())
     allNotifications.value = allNotifications.value.map((n) => (n.taskId === taskId ? { ...n, read: true } : n))
   }
   const markNotificationRead = (id: string) => { allNotifications.value = markRead(allNotifications.value, id) }
   const markAllNotificationsRead = () => { allNotifications.value = markAllRead(allNotifications.value) }
 
-  return { status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
+  return { prepLeadDays, setPrepLeadDays, syncPreparation, saveManualTask, reopenTask, deleteTask, status, error, teacherName, students, lessons, allLessons, allTasks, allNotifications, evaluations, lessonPlans, saveLessonPlan, developmentLevels, saveLevel, tasks, notifications, now, studentsById, tasksById, unread, summary, activeIndex, refreshNow, horizonConflicts, previewStudent, saveStudent, previewPause, previewResume, pauseStudent, resumeStudent, previewArchive, archiveStudent, previewRestoreStudent, restoreStudent, setLessonOutcome, saveEvaluation, cancelLesson, previewOneOff, createOneOff, previewMakeup, scheduleMakeup, markLessonLost, previewLessonChange, changeLesson, lessonRemovalBlock, removeLessonFromAgenda, restoreLessonToAgenda, extendHorizon, load, complete, markNotificationRead, markAllNotificationsRead }
 })

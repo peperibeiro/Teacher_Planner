@@ -115,8 +115,10 @@ Respeitar áreas seguras do aparelho.
 - **Drawers:** Esc fecha mesmo que o foco se perca; Tab fica preso no painel; o foco volta ao elemento que abriu.
 - **Calendário:** alternador Mensal, Semanal e Diária; o planner no modo dia usa uma única coluna em qualquer largura.
 
-## Planejado: 4E (ainda sem código)
-- **Detalhes da aula:** ações em linhas compactas (fundo discreto, borda suave, cantos arredondados, ícone à esquerda, texto alinhado no centro, seta quando abrir outra tela, ação destrutiva diferenciada). Manter alvos de 44 px e foco visível. Referências: [tela atual](assets/ref-detalhes-aula.png), [estilo pretendido](assets/ref-botoes-configuracoes.png) e, para a 5C, [menu Aulas](assets/ref-menu-aulas.png). Adaptar, sem copiar literalmente.
-- **Modo escuro:** novo conjunto de valores para os mesmos tokens em `tokens.css`, sem cor fixa em componente. Preservar a identidade roxo/lilás, as oito cores de aluno e contraste AA; a cor continua nunca sendo a única informação.
-- **Controle:** botão claro/escuro.
+## 4E (implementado)
+- **Linhas de ação** (`ActionRow.vue`): mínimo de 48 px, cantos em pílula, ícone em círculo lavanda, texto à esquerda e chevron à direita. Destrutivas usam `--danger` e fundo rosa no ícone. Referência: [estilo](assets/ref-botoes-configuracoes.png).
+- **Modo escuro:** `theme-dark.css` redefine os mesmos tokens em `:root[data-theme='dark']`; nenhum componente tem cor própria por tema. Valores claros e as oito cores fortes de aluno não mudam. Contraste verificado em `theme.test.ts`.
+- **Controle:** botão na barra superior; preferência em `localStorage` (`teacher-planner:theme`), padrão claro, aplicada antes da primeira pintura em `index.html`.
+- **Tokens novos:** `--primary-hover` (fundo com texto branco), `--danger` e `--scrim`.
+- **Bloco de 15 min** no planner: uma linha de 11 px, sem ícone de situação.
 - **FUTURO:** temas avançados inspirados no Notion.

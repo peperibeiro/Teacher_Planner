@@ -81,7 +81,7 @@ describe('cadastro', () => {
     refused({ ...free, studentId: '' }, 'student_required')
     refused({ ...free, date: '' }, 'invalid_date')
     refused({ ...free, time: '25:00' }, 'invalid_time')
-    for (const durationMinutes of [0, 15, 45, 510]) refused({ ...free, durationMinutes }, 'invalid_duration')
+    for (const durationMinutes of [0, 20, 135, 480]) refused({ ...free, durationMinutes }, 'invalid_duration')
   })
 
   it('usa a hora de São Paulo do momento da confirmação', async () => {
@@ -146,7 +146,7 @@ describe('ações existentes', () => {
     const before = { recurring: recurring(), students: JSON.stringify(data.students) }
     expect(data.changeLesson(lesson.id, { date: '2026-12-23', time: '15:00', durationMinutes: 90 }).ok).toBe(true)
     const changed = get(lesson.id)
-    expect(changed).toEqual({ ...lesson, start: spDate(2026, 11, 23, 15, 0), durationMinutes: 90 })
+    expect(changed).toEqual({ ...lesson, movedFrom: lesson.start, start: spDate(2026, 11, 23, 15, 0), durationMinutes: 90 })
     expect('origin' in changed || 'ruleId' in changed).toBe(false)
     expect(recurring()).toBe(before.recurring)
     expect(JSON.stringify(data.students)).toBe(before.students)

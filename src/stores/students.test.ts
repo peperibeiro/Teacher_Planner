@@ -1,3 +1,4 @@
+import { useFinanceStore } from '@/stores/finance'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dayKey, lessonsForDay } from '@/domain/calendar'
@@ -8,6 +9,8 @@ import { colorOf } from '@/services/demoService'
 import { draft, lessonAt, NOW } from '@/test/helpers'
 import { useAgendaStore } from './agenda'
 import { useDataStore } from './data'
+
+const monthForecast = () => useFinanceStore().overview().forecast
 
 // Relógio fixo (segunda, 21/12/2026, 10:00): os mocks e as stores leem o horário atual.
 beforeEach(() => {
@@ -108,13 +111,10 @@ describe('saveStudent', () => {
   it('atualiza os indicadores e o previsto do mês da Home', async () => {
     const { data } = await setup()
     const before = data.summary
+    const month = monthForecast()
     data.saveStudent(NEW)
-    expect(data.summary).toEqual({
-      ...before,
-      lessonsToday: before.lessonsToday + 1,
-      forecastLessons: before.forecastLessons + 2, // 21 e 28/12
-      forecast: before.forecast + 200,
-    })
+    expect(data.summary).toEqual({ ...before, lessonsToday: before.lessonsToday + 1 })
+    expect(monthForecast()).toMatchObject({ lessons: month.lessons + 2, cents: month.cents + 20_000 }) // 21 e 28/12
   })
 
   it('com conflito de horário não altera a store', async () => {
@@ -240,12 +240,14 @@ describe('pausa', () => {
   it('data passada vale a partir de hoje e a aula já iniciada continua', async () => {
     const { data } = await setup()
     const before = data.summary
+    const month = monthForecast()
     data.pauseStudent('maria', '2026-01-01', { withdrawRegular: true })
     expect(data.studentsById.maria!.pauses).toEqual([{ from: '2026-12-21' }])
     expect(days(mine(data, 'maria')).filter((d) => d >= '2026-12-21')).toEqual(['2026-12-21'])
     // saem 24, 28 e 31/12, a R$ 80
-    // as duas tarefas de plano dessas aulas deixam de contar (uma delas já era urgente)
-    expect(data.summary).toEqual({ ...before, forecastLessons: before.forecastLessons - 3, forecast: before.forecast - 240, pendingTasks: before.pendingTasks - 2, urgentTasks: before.urgentTasks - 1 })
+    // só a preparação de 24/12 já estava disponível (antecedência de 3 dias); as demais ainda não contavam
+    expect(data.summary).toEqual({ ...before, pendingTasks: before.pendingTasks - 1 })
+    expect(monthForecast()).toMatchObject({ lessons: month.lessons - 3, cents: month.cents - 24_000 })
   })
 
   it('atualiza as aulas de hoje quando a pausa remove uma aula de hoje', async () => {
@@ -360,6 +362,7 @@ describe('reativação', () => {
     const before = data.summary
     agenda.setFilter('rafael')
 
+    const month = monthForecast()
     data.resumeStudent('rafael', '2026-12-21')
 
     expect(data.studentsById.rafael!.pauses).toEqual([{ from: '2026-12-01', to: '2026-12-20' }])
@@ -367,6 +370,7 @@ describe('reativação', () => {
     expect(days(created).slice(0, 3)).toEqual(['2026-12-23', '2026-12-25', '2026-12-30'])
     expect(days(created).every((d) => d >= '2026-12-21')).toBe(true)
     expect(agenda.visibleLessons).toEqual(mine(data, 'rafael'))
-    expect(data.summary).toEqual({ ...before, forecastLessons: before.forecastLessons + 3, forecast: before.forecast + 210 })
+    expect(data.summary).toEqual(before)
+    expect(monthForecast()).toMatchObject({ lessons: month.lessons + 3, cents: month.cents + 21_000 })
   })
 })

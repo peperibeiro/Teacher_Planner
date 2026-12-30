@@ -16,8 +16,7 @@ import { changePrice, priceOn } from '@/domain/price'
 import { weeklyTotal } from '@/domain/studentList'
 import { planPause, planResume, planSaveStudent, applyStudentPlan, type PlanContext, type StudentPlan } from '@/domain/studentPlan'
 import { pausedPreviewText } from '@/domain/studentStatus'
-import { studentFinance } from '@/domain/studentStats'
-import { summarize } from '@/domain/summary'
+import { defaultPolicy, forecast } from '@/domain/finance'
 import type { StudentDraft } from '@/domain/studentValidation'
 import { clock } from '@/domain/calendar'
 import { spDate } from '@/domain/time'
@@ -201,15 +200,14 @@ describe('A-03: valor congelado por aula', () => {
     expect(plan.toCreate.every((l) => l.priceCents === 10_000)).toBe(true)
   })
 
-  it('previsto da Home e do perfil usam o valor de cada aula; reposição não soma', () => {
+  it('a previsão usa o valor de cada aula futura; reposição e aula passada não somam', () => {
     const student = base().students[0]!
     const list = [
       lessonAt('p', 'student-1', spDate(2026, 11, 7, 9), { status: 'completed', priceCents: 8000 }),
       lessonAt('f', 'student-1', spDate(2026, 11, 28, 9), { priceCents: 10_000 }),
       lessonAt('r', 'student-1', spDate(2026, 11, 29, 9), { kind: 'makeup', priceCents: 0 }),
     ]
-    expect(summarize({ lessons: list, tasks: [], now: NOW }).forecast).toBe(180)
-    expect(studentFinance({ ...student, priceCents: 99_999 }, list, NOW).monthEstimateCents).toBe(10_000)
+    expect(forecast(list, [], defaultPolicy(), NOW, '2026-12', student.id)).toMatchObject({ cents: 10_000, lessons: 1 })
   })
 
   it('o histórico de vigências descarta mudanças posteriores e repetições', () => {

@@ -1,3 +1,4 @@
+import { useFinanceStore } from '@/stores/finance'
 // Regressão integrada da Etapa 3: alunos, programação, calendários, perfil, Home e tarefas sobre a mesma store.
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +19,8 @@ import { useDataStore } from '@/stores/data'
 import { draft, NOW } from '@/test/helpers'
 import StudentDetailView from '@/views/StudentDetailView.vue'
 import StudentsView from '@/views/StudentsView.vue'
+
+const monthForecast = () => useFinanceStore().overview().forecast
 
 let pinia: Pinia
 beforeEach(() => {
@@ -69,7 +72,7 @@ const names = (lessons: readonly Lesson[], data: Data) => lessons.map((l) => dat
 describe('cadastro refletido em todo o aplicativo', () => {
   it('gera aulas e aparece na listagem, no calendário global, no perfil e no calendário individual', async () => {
     const { data, agenda } = await setup()
-    const forecast = data.summary.forecastLessons
+    const forecast = monthForecast().lessons
     const plan = data.saveStudent(draft({ name: 'Carla Dias', meetUrl: 'https://meet.google.com/abc-defg-hij' }))
     const id = plan.student.id
 
@@ -77,7 +80,7 @@ describe('cadastro refletido em todo o aplicativo', () => {
     expect(listStudents(data.students, { query: 'carla', status: 'all', order: 'asc' }).map((s) => s.id)).toEqual([id])
     expect(await render(StudentsView)).toContain('Carla Dias')
     expect(names(lessonsForDay(agenda.lessonsByDay, MONDAY), data)).toContain('Carla Dias')
-    expect(data.summary.forecastLessons).toBe(forecast + 2) // 21 e 28/12
+    expect(monthForecast().lessons).toBe(forecast + 2) // 21 e 28/12
     const profile = useStudentProfile(() => data.studentsById[id]!)
     expect(profile.lessons.value).toHaveLength(13)
     expect(await render(StudentDetailView, { id })).toContain('https://meet.google.com/abc-defg-hij')
@@ -191,13 +194,13 @@ describe('tarefas acompanham as aulas', () => {
     // Reposições agendadas impedem a pausa: resolvidas antes, como a professora faria.
     data.allLessons = data.allLessons.map((l) => (l.studentId === task.studentId && l.kind === 'makeup' ? { ...l, status: 'cancelled' } : l))
     // Pausa de hoje: retira as aulas regulares futuras do aluno.
-    data.pauseStudent(task.studentId, '2026-12-21', { withdrawRegular: true })
+    data.pauseStudent(task.studentId!, '2026-12-21', { withdrawRegular: true })
     expect(data.tasksById[task.id]).toBeUndefined()
     expect(data.notifications.some((n) => n.taskId === task.id)).toBe(false)
     expect(data.summary.pendingTasks).toBeLessThan(before.pending)
     expectConsistent(data)
 
-    data.resumeStudent(task.studentId, '2026-12-21')
+    data.resumeStudent(task.studentId!, '2026-12-21')
     expect(data.tasks).toEqual(before.tasks)
     expect(data.notifications).toEqual(before.notifications)
     expect(data.summary.pendingTasks).toBe(before.pending)

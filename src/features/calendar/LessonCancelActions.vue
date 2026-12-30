@@ -1,9 +1,15 @@
 <script setup lang="ts">
+import { makeupCoverage, originCoverage } from '@/domain/finance'
+import { durationLabel as spanLabel } from '@/domain/price'
+import CoverageTotals from '@/features/finance/CoverageTotals.vue'
+import { useFinanceStore } from '@/stores/finance'
 import { computed, nextTick, ref } from 'vue'
+import { CircleX } from '@lucide/vue'
+import ActionRow from '@/components/ActionRow.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BaseSelect from '@/components/BaseSelect.vue'
 import BaseTextarea from '@/components/BaseTextarea.vue'
-import { activeMakeup, originalLessonId } from '@/domain/cancellation'
+import { activeMakeup, originIds, originalLessonId } from '@/domain/cancellation'
 import type { Lesson } from '@/domain/types'
 import { useDataStore } from '@/stores/data'
 import { shortDateTime } from '@/utils/format'
@@ -14,7 +20,22 @@ const props = defineProps<{ lesson: Lesson }>()
 const c = useLessonCancel(() => props.lesson)
 // Vínculo entre a aula cancelada e a reposição, visto dos dois lados.
 const data = useDataStore()
-const original = computed(() => (props.lesson.makeupForId ? data.lessons.find((l) => l.id === originalLessonId(data.lessons, props.lesson)) : undefined))
+const fin = useFinanceStore()
+const byId = computed(() => new Map(data.allLessons.map((l) => [l.id, l])))
+/** O que o financeiro diz sobre cada origem: a mesma distribuição de minutos usada nas cobranças. */
+function billed(l: Lesson): string {
+  const paid = originCoverage(l.id, byId.value, fin.charges)
+  if (paid.unclear) return ', com cobrança a revisar'
+  if (!paid.minutes) return ', com cobrança conforme a política de reposição'
+  return paid.minutes < l.durationMinutes ? `, com ${spanLabel(paid.minutes)} já cobrados` : ', sem nova cobrança integral'
+}
+const coverage = computed(() => (props.lesson.kind === 'makeup' && props.lesson.status !== 'cancelled' && !props.lesson.agendaRemoval
+  ? makeupCoverage(props.lesson, byId.value, fin.charges) : undefined))
+const originals = computed(() => originIds(props.lesson).flatMap((id) => {
+  const parent = data.lessons.find((l) => l.id === id)
+  const root = parent && data.lessons.find((l) => l.id === originalLessonId(data.lessons, parent))
+  return root ? [root] : []
+}))
 const makeup = computed(() => (props.lesson.status === 'cancelled' && !props.lesson.makeupForId ? activeMakeup(data.lessons, props.lesson.id) : undefined))
 
 const authors = Object.entries(cancellationAuthorLabel).map(([value, label]) => ({ value, label }))
@@ -42,12 +63,20 @@ async function run(action: () => void) {
     </dl>
     <p v-if="makeup" class="small">Reposição: <span class="tabular">{{ shortDateTime(makeup.start) }}</span> · {{ statusInfo[makeup.status].label }}.</p>
     <p v-else-if="lesson.resolution === 'pending'" class="muted small">Para remarcar ou marcar como perdida, abra a tarefa "Resolver cancelamento".</p>
-    <p v-if="original" class="small">
-      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>, sem nova cobrança.
+    <p v-for="original in originals" :key="original.id" class="small">
+      Reposição da aula de <span class="tabular">{{ shortDateTime(original.start) }}</span>{{ billed(original) }}.
       <template v-if="original.resolution">Resolução da original: {{ resolutionLabel[original.resolution] }}.</template>
     </p>
 
-    <BaseButton v-if="c.available.value && !c.open.value" variant="ghost" @click="run(c.start)">Cancelar aula</BaseButton>
+    <div v-if="coverage" class="coverage small" aria-live="polite">
+      <CoverageTotals
+        :total="coverage.origins.reduce((sum, o) => sum + o.minutes, 0)" :duration="lesson.durationMinutes"
+        :origins="coverage.fromOrigins" :own="coverage.fromOwn" :complement="coverage.fromComplement" :covered="coverage.coveredMinutes" :excess="coverage.remainingMinutes"
+      />
+      <p v-if="coverage.ambiguous && !coverage.own"><strong>Cobertura ambígua: revise as cobranças anteriores.</strong></p>
+    </div>
+
+    <ActionRow v-if="c.available.value && !c.open.value" :icon="CircleX" danger @click="run(c.start)">Cancelar aula</ActionRow>
 
     <form v-else-if="c.available.value" class="form" novalidate @submit.prevent="run(c.submit)">
       <p v-if="c.correction.value">
@@ -57,7 +86,7 @@ async function run(action: () => void) {
       <BaseSelect v-model="c.form.by" label="Quem cancelou" placeholder="Escolha" :options="authors" :error="c.error.value === 'responsible_required' ? c.message.value : undefined" />
       <label v-if="c.correction.value" class="check">
         <input v-model="c.form.confirmCorrection" type="checkbox" />
-        Confirmo a correção para Cancelada
+        Confirmo a correção para aula cancelada
       </label>
       <p v-if="c.error.value && !['reason_required', 'responsible_required'].includes(c.error.value)" role="alert"><strong>{{ c.message.value }}</strong></p>
       <ul class="consequences small">
@@ -76,6 +105,7 @@ async function run(action: () => void) {
 <style scoped>
 .cancellation { display: grid; gap: var(--space-3); justify-items: start; }
 .cancellation:focus { outline: none; }
+.coverage { display: grid; gap: var(--space-2); justify-self: stretch; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-muted); }
 .record { display: grid; gap: var(--space-3); margin: 0; }
 .record dt { font-size: 13px; color: var(--text-muted); }
 .record dd { margin: 0; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }

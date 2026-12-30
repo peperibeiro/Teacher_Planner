@@ -5,7 +5,7 @@ import { detectConflicts, type Conflict } from './conflicts'
 import { isValidKey, parseKey, type DateKey } from './dateKey'
 import { pendingOccurrences } from './lessonChange'
 import { isArchivedFor, overlapsPause } from './pauses'
-import { priceOn } from './price'
+import { lessonPrice } from './price'
 import { isValidDuration, isValidTime } from './schedule'
 import { spDate } from './time'
 import type { Lesson, Student } from './types'
@@ -48,7 +48,7 @@ export function planOneOffLesson(state: { lessons: readonly Lesson[]; students: 
   const [hour, minute] = input.time.split(':').map(Number)
   const lesson: Lesson = {
     id: oneOffId(lessons, input), studentId: student.id, start: spDate(y, m - 1, d, hour!, minute!),
-    durationMinutes: input.durationMinutes, kind: 'normal', status: 'scheduled', priceCents: priceOn(student, input.date),
+    durationMinutes: input.durationMinutes, kind: 'normal', status: 'scheduled', ...lessonPrice(student, input.date, input.durationMinutes),
   }
   if (lesson.start.getTime() <= now.getTime()) return refuse('past', lesson)
   if (isArchivedFor(student, lesson)) return refuse('archived', lesson)

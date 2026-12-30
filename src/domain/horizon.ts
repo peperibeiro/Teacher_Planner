@@ -3,7 +3,7 @@ import { dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, splitByConflict, type Conflict } from './conflicts'
 import { addDaysKey, type DateKey } from './dateKey'
 import { blockedPeriods } from './pauses'
-import { priceOn } from './price'
+import { lessonPrice } from './price'
 import { applyPlan, HORIZON_DAYS, planReconcile } from './reconcile'
 import { generateOccurrences } from './schedule'
 import type { Lesson, Student } from './types'
@@ -49,7 +49,7 @@ export function farConflicts(student: Student, students: readonly Student[], now
     for (const start of new Set(starts)) {
       // Começa na véspera para alcançar a aula que atravessa a meia-noite na mudança.
       const week = (s: Student): Lesson[] => generateOccurrences(s.id, s.schedule, { from: addDaysKey(start, -1), to: addDaysKey(start, 7) }, blockedPeriods(s))
-        .map((l) => ({ ...l, priceCents: priceOn(s, dayKey(l.start)) }))
+        .map((l) => ({ ...l, ...lessonPrice(s, dayKey(l.start), l.durationMinutes) }))
       for (const c of detectConflicts(week(student), indexLessonsByDay(self ? [] : week(other)))) {
         if (c.sameStudent !== self || dayKey(c.candidate.start) < first) continue
         const key = `${c.candidate.ruleId}|${other.id}|${c.other.ruleId}`

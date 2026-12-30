@@ -127,3 +127,36 @@
 | 2026-12-28 | `docs/Teacher_Planner_Documento_Mestre.md` é a referência oficial permanente dos requisitos; decisões posteriores datadas neste arquivo prevalecem | Pedido da responsável |
 | 2026-12-28 | `npm ci`, lint, typecheck, Vitest e build do 4D aprovados; validação manual do 4D e revisão do 4C continuam pendentes | Confirmação da usuária |
 | 2026-12-28 | Etapa 8 = PWA e notificações avançadas; Etapa 9 = QA e lançamento. Substitui a junção das duas na 8, registrada acima | Definido pela responsável |
+| 2026-12-28 | Durações novas: 15 a 120 min, de 15 em 15. Históricas preservadas e mantidas ao editar outros campos | 4E. Substitui 30–480 |
+| 2026-12-28 | Reposição de aula com duração histórica é agendamento novo: a professora escolhe uma duração da lista | Aplicação da regra acima a reposições; a confirmar pela responsável |
+| 2026-12-28 | Tema claro é o padrão; a escolha do botão fica no navegador; o sistema operacional não é seguido automaticamente | Preserva a identidade aprovada |
+| 2026-12-28 | 5A: avaliação é a entidade `LessonEvaluation`, ligada ao id da ocorrência; campos obrigatórios sem opção "não avaliado" e textos opcionais | Pedido da 5A |
+| 2026-12-28 | "Avaliar aula" deixa de ter conclusão manual: conclui ao salvar a avaliação, com o mesmo id | 5A e PRODUCT_SPEC 3.5 |
+| 2026-12-28 | Sugestões só na próxima aula válida (concluída ou agendada não terminada); se a aula anterior não foi avaliada, não se busca uma mais antiga. Substitui "relatório anterior mais recente" | Leitura do pedido da 5A; **a confirmar pela responsável** |
+| 2026-12-28 | Aula avaliada e corrigida para falta/cancelada: avaliação preservada só para consulta; voltando a concluída, volta a valer e a tarefa fica concluída | Preservar histórico; **a confirmar pela responsável** |
+| 2026-12-28 | 5B: análise sem pontuação numérica (o antigo mapeamento 3/2/1 não é usado) e sem cálculo de tendência; aviso de amostra pequena abaixo de 5 avaliações | Pedido da 5B; limite 5 **a confirmar pela responsável** |
+| 2026-12-28 | 5B: níveis são registros manuais com revisões, separados das avaliações e de `Student.level`; arquivado só consulta | Pedido da 5B |
+| 2026-12-28 | 5B: calendário e histórico de avaliações passaram da Visão geral para a aba Análise; a aba fica no endereço (`?aba=analise`) | Reunir a análise sem duplicar telas |
+| 2026-12-28 | 5C: conclusão do planejamento e coluna do quadro são derivadas (link e estado da aula), sem campo de situação | Evitar inconsistência entre cartão, aula e plano |
+| 2026-12-28 | 5C: aula com data/horário alterado vai para "Aula reagendada", mantendo o mesmo id e plano; cancelada com reposição também | Pedido da 5C |
+| 2026-12-28 | 5C: aula avulsa reagendada passa a guardar `movedFrom` | Ela não tem `origin`; sem isso o reagendamento não seria identificado |
+| 2026-12-28 | 5C: faltas ficam na coluna "Aula cancelada", identificadas e contadas à parte | São só cinco colunas; **a confirmar pela responsável** |
+| 2026-12-28 | 5C: anexar o link conclui "Preparar plano"; retirar reabre. Os exemplos passam a nascer com essa tarefa pendente | PRODUCT_SPEC seção 6; não há planos de exemplo |
+| 2026-12-28 | 5C: plano não protege a aula da regeneração por mudança de programação, pausa ou arquivamento; o plano fica guardado, sem cartão | Não alterar regras aprovadas; **a confirmar pela responsável** |
+| 2026-12-28 | 5C.1: faltas e ausências saem do quadro para "Ocorrências não ministradas"; substitui a decisão que as punha em "Aula cancelada" | Faltas não são cancelamentos |
+| 2026-12-28 | 5C.1: plano de aula que sai da agenda guarda um retrato dela (`retired`) e aparece no Histórico; a regeneração continua como antes | Não perder o plano sem mudar regras de agenda |
+| 2026-12-28 | 5C.1: versão nova só quando algum campo muda (espaços nas pontas não contam); sem restauração | Pedido da 5C.1 |
+| 2026-12-28 | 5D: preparação reutiliza a tarefa `prepare_plan:<aula>`; prazo passa a ser o horário da aula; antecedência padrão de 3 dias, guardada no navegador | Pedido da 5D |
+| 2026-12-28 | 5D: tarefas manuais usam a mesma entidade `Task` (`manual`); prazo não pode ser anterior à data; "próxima" = 7 dias; categoria em texto livre, padrão "Geral" | Detalhes não especificados; **a confirmar pela responsável** |
+| 2026-12-29 | 5F: política vale só para ocorrências ainda não decididas; nunca cobra o passado | Evita cobrança retroativa |
+| 2026-12-29 | 5F: vencimento automático 7 dias após a aula e antecedência de 24 h, ambos configuráveis; cancelamento pela professora tratado como ausência dela | Padrões propostos; a confirmar |
+| 2026-12-29 | 5F.3: o que ocorre com cobranças desligadas fica decidido como "não cobrar"; reativar não retroage | Pedido da 5F.3 |
+| 2026-12-29 | 5F.3: mantido o vínculo de reposição com uma única aula original; reposição maior que o já cobrado vai para revisão | Não criar outro sistema de créditos; **a confirmar pela responsável** |
+| 2026-12-29 | 5F.4: reposição aceita várias origens, sem saldo parcial; substitui o vínculo único da 5F.3 | Pedido da 5F.4 |
+| 2026-12-29 | 5F.4: origens de um complemento não podem ser cobradas outra vez enquanto ele não for cancelado | Evitar cobrança dupla |
+| 2026-12-29 | 5F.4: aula reagendada mantém o preço; no preço por hora, nova duração usa o mesmo valor por hora | Preço combinado; **a confirmar pela responsável** |
+| 2026-12-29 | 5F.5: cobrança cancelada não conta como crédito nem impede nova decisão; substitui o bloqueio permanente da ocorrência e do complemento | Pedido da 5F.5 |
+| 2026-12-29 | 5F.5: se o crédito é cancelado depois da reposição concluída, ela volta à revisão, sem cobrança automática | Cancelamento posterior é ambíguo; **a confirmar pela responsável** |
+| 2026-12-29 | 5F.6: uma função única (`makeupCoverage`) define a cobertura de reposições; complemento não cobre origem | Pedido da 5F.6; cálculos divergiam |
+| 2026-12-29 | 5F.6: se o complemento já pagou a hora de uma origem sem cobrança, ela aparece na revisão sem botão de cobrar | Não contar o mesmo minuto duas vezes; **a confirmar pela responsável** |
+| 2026-12-29 | 5F.6: a confirmação de reposição menor é exigida no formulário | Pedido da 5F.6 |

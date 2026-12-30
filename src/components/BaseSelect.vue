@@ -4,7 +4,7 @@ import FieldError from './FieldError.vue'
 
 const props = defineProps<{
   label: string; options: readonly { value: string; label: string; disabled?: boolean }[]
-  hint?: string; error?: string; placeholder?: string
+  hint?: string; error?: string; placeholder?: string; disabled?: boolean
 }>()
 const model = defineModel<string>({ default: '' })
 const id = useId()
@@ -14,7 +14,7 @@ const describedBy = computed(() => [props.hint && `${id}-h`, props.error && `${i
 <template>
   <div class="field">
     <label :for="id">{{ label }}</label>
-    <select :id="id" v-model="model" :aria-invalid="error ? 'true' : undefined" :aria-describedby="describedBy">
+    <select :id="id" v-model="model" :disabled="disabled" :aria-invalid="error ? 'true' : undefined" :aria-describedby="describedBy">
       <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
       <option v-for="o in options" :key="o.value" :value="o.value" :disabled="o.disabled">{{ o.label }}</option>
     </select>

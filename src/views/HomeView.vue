@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarCheck, ListChecks, Wallet } from '@lucide/vue'
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import BaseBadge from '@/components/BaseBadge.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import DataState from '@/components/DataState.vue'
@@ -10,10 +10,13 @@ import WeekPlanner from '@/features/calendar/WeekPlanner.vue'
 import TaskPanel from '@/features/tasks/TaskPanel.vue'
 import { useAgendaStore } from '@/stores/agenda'
 import { useDataStore } from '@/stores/data'
+import { useFinanceStore } from '@/stores/finance'
 import { useUiStore } from '@/stores/ui'
-import { brl } from '@/utils/format'
+import { formatCents } from '@/domain/money'
 
 const data = useDataStore()
+const fin = useFinanceStore()
+const money = computed(() => fin.overview())
 const agenda = useAgendaStore()
 const ui = useUiStore()
 const planner = ref<InstanceType<typeof WeekPlanner> | null>(null)
@@ -27,7 +30,7 @@ onMounted(() => { if (data.status === 'idle') data.load() })
       <div class="stats">
         <BaseCard tone="lavender" class="stat"><CalendarCheck :size="22" aria-hidden="true" /><p class="num tabular">{{ data.summary.lessonsToday }}</p><p class="small">aulas hoje</p></BaseCard>
         <BaseCard tone="rose" class="stat"><ListChecks :size="22" aria-hidden="true" /><p class="num tabular">{{ data.summary.pendingTasks }}</p><p class="small">tarefas pendentes<template v-if="data.summary.urgentTasks"> · {{ data.summary.urgentTasks }} urgentes</template></p></BaseCard>
-        <BaseCard tone="sky" class="stat"><Wallet :size="22" aria-hidden="true" /><p class="num tabular">{{ brl(data.summary.forecast, false) }}</p><p class="small">previsto no mês (simulado, {{ data.summary.forecastLessons }} aulas)</p></BaseCard>
+        <BaseCard tone="sky" class="stat"><Wallet :size="22" aria-hidden="true" /><p class="num tabular">{{ formatCents(money.forecast.cents) }}</p><p class="small">previsto no mês ({{ money.forecast.lessons }} aulas)</p><p class="small">recebido no mês: {{ formatCents(money.receivedCents) }}</p></BaseCard>
       </div>
 
       <div class="main-grid">

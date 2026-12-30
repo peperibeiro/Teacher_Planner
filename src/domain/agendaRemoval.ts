@@ -1,6 +1,7 @@
 // Remover da agenda (e desfazer): remoção LÓGICA de uma ocorrência agendada e sem desfecho. Regras puras.
 // Não é cancelamento (não cria tarefa de resolução), nem falta, nem exclusão física: a aula segue na fonte de dados
 // com a identidade original (`id`, `origin`, `ruleId`) intacta, o que impede a recorrência de recriá-la.
+import { originIds } from './cancellation'
 import { dayKey, indexLessonsByDay } from './calendar'
 import { detectConflicts, type Conflict } from './conflicts'
 import { pendingOccurrences } from './lessonChange'
@@ -24,7 +25,7 @@ export function removalBlock(lessons: readonly Lesson[], id: string): RemovalBlo
   if (target.agendaRemoval) return 'already_removed'
   if (target.status !== 'scheduled') return 'not_scheduled'
   if (target.hasReport) return 'has_report'
-  if (target.makeupForId && lessons.find((l) => l.id === target.makeupForId)?.status === 'cancelled') return 'makeup_of_cancelled'
+  if (originIds(target).some((id) => lessons.find((l) => l.id === id)?.status === 'cancelled')) return 'makeup_of_cancelled'
   return null
 }
 
@@ -40,7 +41,7 @@ export function planAgendaRemoval(state: { lessons: readonly Lesson[]; tasks: re
   const error = removalBlock(state.lessons, id)
   if (error) return { ok: false, error }
   const target = state.lessons.find((l) => l.id === id)!
-  const cancelledTaskIds = state.tasks.filter((t) => t.lessonId === id && t.status === 'pending' && t.type !== 'resolve_cancellation').map((t) => t.id)
+  const cancelledTaskIds = state.tasks.filter((t) => t.lessonId === id && t.status === 'pending' && t.type !== 'resolve_cancellation' && t.type !== 'manual').map((t) => t.id)
   const lesson: Lesson = { ...target, agendaRemoval: { removedAt: now, previousStatus: target.status, taskIds: cancelledTaskIds } }
   const ids = new Set(cancelledTaskIds)
   return {

@@ -1,3 +1,4 @@
+import { useFinanceStore } from '@/stores/finance'
 // Etapa 4B: reposição, aula perdida e cancelamento de reposição (regra, store, tarefas, notificações e interface sem DOM).
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +8,6 @@ import { activeMakeup } from '@/domain/cancellation'
 import { dayKey } from '@/domain/calendar'
 import { addDaysKey, weekdayOfKey } from '@/domain/dateKey'
 import type { MakeupInput } from '@/domain/makeup'
-import { studentFinance } from '@/domain/studentStats'
 import { spDate } from '@/domain/time'
 import type { Lesson } from '@/domain/types'
 import LessonCancelActions from '@/features/calendar/LessonCancelActions.vue'
@@ -15,6 +15,8 @@ import { useDataStore } from '@/stores/data'
 import { draft, lessonAt, NOW } from '@/test/helpers'
 import CancellationResolution from './CancellationResolution.vue'
 import { useCancellationResolution } from './useCancellationResolution'
+
+const monthForecast = () => useFinanceStore().overview().forecast
 
 let pinia: ReturnType<typeof createPinia>
 beforeEach(() => {
@@ -90,7 +92,7 @@ describe('reposição', () => {
     [{ date: '' }, 'invalid_date'],
     [{ date: '2026-02-30' }, 'invalid_date'],
     [{ time: '24:00' }, 'invalid_time'],
-    [{ durationMinutes: 45 }, 'invalid_duration'],
+    [{ durationMinutes: 50 }, 'invalid_duration'],
     [{ durationMinutes: 510 }, 'invalid_duration'],
     [{ date: '2026-12-20' }, 'past'],
     [{ date: '2026-12-21', time: '10:00' }, 'past'],
@@ -127,7 +129,7 @@ describe('reposição', () => {
     refused({ date: key, time: '09:30', durationMinutes: 30 }, 'conflict')
     refused({ date: key, time: '08:00', durationMinutes: 90 }, 'conflict')
     // Começa no domingo e atravessa a meia-noite sem chegar à aula de segunda.
-    expect(schedule({ date: addDaysKey(key, -1), time: '23:30', durationMinutes: 480 }).id).toBeTruthy() // termina 07:30: livre
+    expect(schedule({ date: addDaysKey(key, -1), time: '23:30', durationMinutes: 120 }).id).toBeTruthy() // termina 01:30: livre
   })
 
   it('além dos 90 dias: conflita com aula avulsa já marcada lá e aceita horário livre', async () => {
@@ -150,13 +152,14 @@ describe('reposição', () => {
 
   it('não gera cobrança nem muda previsão, histórico ou valores', async () => {
     const data = await setup()
-    const forecast = data.summary.forecast
+    const forecast = monthForecast()
     const student = data.studentsById.maria!
-    const estimate = studentFinance(student, data.lessons, NOW).futureEstimateCents
+    const estimate = useFinanceStore().overview(undefined, student.id).horizon.cents
     const others = data.allLessons.filter((l) => l.id !== 'orig')
     const made = schedule()
-    expect(data.summary.forecast).toBe(forecast)
-    expect(studentFinance(student, data.lessons, NOW).futureEstimateCents).toBe(estimate)
+    // A reposição agendada entra só na contagem "para revisar": o valor previsto não muda.
+    expect(monthForecast()).toEqual({ ...forecast, toReview: forecast.toReview + 1, reviewCents: (forecast.reviewCents ?? 0) + 8000 })
+    expect(useFinanceStore().overview(undefined, student.id).horizon.cents).toBe(estimate)
     for (const l of others) expect(get(l.id)).toBe(l)
     data.saveStudent(draft({ name: student.name, priceCents: 99999, startDate: student.schedule.startDate, slots: student.schedule.slots.map((s) => ({ weekday: s.weekday, startTime: s.startTime, durationMinutes: s.durationMinutes })) }), { id: 'maria' })
     expect([get(made.id).priceCents, get('orig').priceCents]).toEqual([0, 1234])
@@ -179,7 +182,7 @@ describe('cancelamento da reposição', () => {
     const createdAt = resolveTasks()[0]!.createdAt
     const notifications = data.allNotifications.length
     const result = data.cancelLesson(made.id, cancel)
-    expect(result).toMatchObject({ ok: true, createdTask: undefined, reopenedTaskId: TASK })
+    expect(result).toMatchObject({ ok: true, createdTasks: [], reopenedTaskIds: [TASK] })
     expect(get(made.id)).toMatchObject({ status: 'cancelled', kind: 'makeup', makeupForId: 'orig', priceCents: 0 })
     expect(get(made.id).resolution).toBeUndefined()
     expect(get('orig')).toMatchObject({ status: 'cancelled', resolution: 'pending', cancellation: { reason: 'Viagem' } })
@@ -307,6 +310,6 @@ describe('interface', () => {
     expect(await html(LessonCancelActions, { lesson: get('orig') })).toContain('abra a tarefa')
     const made = schedule()
     expect(await html(LessonCancelActions, { lesson: get('orig') })).toContain('Reposição: ')
-    expect(await html(LessonCancelActions, { lesson: get(made.id) })).toContain('sem nova cobrança')
+    expect(await html(LessonCancelActions, { lesson: get(made.id) })).toContain('com cobrança conforme a política de reposição')
   })
 })

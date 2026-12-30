@@ -8,7 +8,7 @@ defineEmits<{ open: [id: string]; complete: [id: string] }>()
 
 <template>
   <ul class="list">
-    <TaskItem v-for="t in tasks" :key="t.id" :task="t" :student="studentsById[t.studentId]" :now="now" @open="$emit('open', $event)" @complete="$emit('complete', $event)" />
+    <TaskItem v-for="t in tasks" :key="t.id" :task="t" :student="t.studentId ? studentsById[t.studentId] : undefined" :now="now" @open="$emit('open', $event)" @complete="$emit('complete', $event)" />
   </ul>
 </template>
 

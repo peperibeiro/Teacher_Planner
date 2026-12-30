@@ -1,0 +1,9 @@
+.stack { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.fin-form { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); align-items: start; }
+.fin-form .wide { grid-column: 1 / -1; }
+.fin-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.fin-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.fin-list > li { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.fin-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); font-weight: 600; }
+.fin-error { color: var(--danger); font-weight: 600; }
+.stack h2 { font-size: 20px; margin-bottom: var(--space-3); }

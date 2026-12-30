@@ -26,12 +26,6 @@ describe('resumo da Home', () => {
     expect(s.urgentTasks).toBe(1)
   })
 
-  it('previsto = aulas normais do mês × valor; reposição e outros meses ficam de fora', () => {
-    const s = summarize({ lessons, tasks, now })
-    expect(s.forecastLessons).toBe(4) // 1, 2, 4 e 5 (a 3 é reposição; a 6 é de janeiro)
-    expect(s.forecast).toBe(100 + 50 + 100 + 100)
-  })
-
   it('acompanha a conclusão de tarefas', () => {
     const done = tasks.map((t) => (t.id === 't1' ? { ...t, status: 'done' as const } : t))
     const s = summarize({ lessons, tasks: done, now })
@@ -39,7 +33,7 @@ describe('resumo da Home', () => {
   })
 
   it('sem dados, os indicadores são zero', () => {
-    expect(summarize({ lessons: [], tasks: [], now })).toEqual({ lessonsToday: 0, pendingTasks: 0, urgentTasks: 0, forecast: 0, forecastLessons: 0 })
+    expect(summarize({ lessons: [], tasks: [], now })).toEqual({ lessonsToday: 0, pendingTasks: 0, urgentTasks: 0 })
   })
 
   it('filtra por aluno ou mostra todos', () => {

@@ -39,7 +39,7 @@ async function setup(id = 'maria') {
 }
 async function render(component: Parameters<typeof h>[0], props: Record<string, unknown>) {
   const router = createRouter({ history: createMemoryHistory(), routes })
-  await router.push('/alunos/maria')
+  await router.push('/alunos/maria?aba=analise')
   const html = await renderToString(createSSRApp({ render: () => h(component, props) }).use(pinia).use(router))
   return html.replace(/<!--.*?-->/g, '').replace(/\s+/g, ' ')
 }

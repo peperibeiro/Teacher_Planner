@@ -14,6 +14,10 @@
   --primary: #6b5bd2;          /* botões com texto branco: 5,2:1 */
   --primary-strong: #5b4bc4;   /* hover, texto lilás sobre lavanda (≥ 4,5:1) */
   --primary-soft: #8b7be7;     /* indicadores, seleção e preenchimentos sem texto */
+  --primary-hover: #5b4bc4;    /* fundo de botão primário e atalho: texto branco nos dois temas */
+
+  /* Ações destrutivas */
+  --danger: #9d2d55;
 
   /* Pastéis */
   --lavender: #e9e2f6;
@@ -37,6 +41,8 @@
   --student-amber-strong: #b88a24;  --student-amber-soft: #f8ebc8;
   --student-olive-strong: #859a46;  --student-olive-soft: #e4edcb;
   --student-slate-strong: #7d8ba8;  --student-slate-soft: #e0e4ee;
+
+  --scrim: rgb(39 38 51 / 40%);
 
   /* Sombras discretas */
   --shadow: 0 1px 2px rgb(60 50 120 / 5%), 0 8px 24px rgb(60 50 120 / 7%);

@@ -51,7 +51,7 @@ function onKey(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-.scrim { position: fixed; inset: 0; z-index: 50; background: rgb(39 38 51 / 40%); display: flex; justify-content: flex-end; }
+.scrim { position: fixed; inset: 0; z-index: 50; background: var(--scrim); display: flex; justify-content: flex-end; }
 .drawer { width: min(400px, 100%); height: 100%; background: var(--surface); padding: var(--space-5); overflow-y: auto; box-shadow: var(--shadow); }
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
 .close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }

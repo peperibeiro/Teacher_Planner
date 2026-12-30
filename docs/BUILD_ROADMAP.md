@@ -12,13 +12,13 @@ Uma etapa por vez, só quando pedida. Toda etapa de código termina com lint, ty
 | 4B | Reposição e aula perdida | implementada e auditada | Uma reposição ativa; sem nova cobrança | — |
 | 4C | Aulas avulsas, duplo clique | implementada; **revisão pendente** | Conflito bloqueado; valor congelado | — |
 | 4D | Arquivamento e restauração | implementada; testes, lint, typecheck e build aprovados (usuária); **validação manual pendente** | Histórico preservado; nada retroativo | — |
-| 4E | Detalhes da aula, botões compactos, 15–120 min, modo escuro | planejada | Novas durações sem quebrar o histórico; contraste AA nos dois temas | Mudar regras de negócio não pedidas |
-| 5A | Avaliações por aula e sugestões | planejada | Sugestões na próxima aula; "não avaliado" sem nota | Gráficos |
-| 5B | Análise individual e gráficos | planejada | Só dados registrados | — |
-| 5C | Menu Aulas, planejamento, quadro de 5 colunas | planejada | Cinco colunas com transições automáticas; um plano por ocorrência | DOCX |
+| 4E | Detalhes da aula em linhas, 15–120 min, modo escuro | implementada e validada tecnicamente; revisão da responsável pendente | Novas durações sem quebrar o histórico; contraste AA nos dois temas | Mudar regras de negócio não pedidas |
+| 5A | Avaliações por aula e sugestões | implementada e validada tecnicamente; revisão da responsável pendente | Sugestões na próxima aula; sem avaliação não conta como nota | Gráficos |
+| 5B | Análise individual e gráficos | implementada e validada tecnicamente; revisão da responsável pendente | Só dados registrados | — |
+| 5C | Menu Aulas, planejamento, quadro de 5 colunas (inclui a 5C.1: ocorrências não ministradas, histórico e versões) | concluída e validada tecnicamente (próxima: 5D); revisão da responsável pendente | Cinco colunas com transições automáticas; um plano por ocorrência | DOCX |
 | 5D | Tarefas personalizadas e lembretes | planejada | Sem duplicar tarefa | — |
 | 5E | Temporizador e avisos | planejada | Alertas únicos; não conclui a aula | — |
-| 5F | Financeiro | planejada | Três valores separados; reposição não cobra | Cobrança online |
+| 5F | Financeiro: resumo, cobranças, pagamentos, políticas, previsão | implementada e testada; revisão da responsável pendente | Três valores separados; uma cobrança por ocorrência; nada é apagado | Cobrança online, fiscal, despesas |
 | 6 | Supabase, persistência, autenticação, perfil | planejada | Outro usuário não lê nada; constraints testadas | Multiusuário |
 | 7 | Planos de aula e DOCX | planejada | Só os campos previstos mudam; abre no Word | Alterar o modelo original |
 | 8 | PWA e instalação, Service Worker, Push API, notificações do Windows e em segundo plano, automações | planejada | Instalável; notificações e rotinas sem duplicar | Prometer push sem a infraestrutura |

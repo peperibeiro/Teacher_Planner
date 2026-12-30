@@ -30,7 +30,7 @@ describe('tela de cadastro', () => {
     await useDataStore().load()
     const html = await render(StudentCreateView)
     for (const text of ['Novo aluno', 'Nome completo', 'Nível de inglês', 'Idade (opcional)', 'Objetivo', 'Observações', 'Cor de identificação',
-      'Valor por aula (R$)', 'Link do Google Meet', 'Link do Google Drive', 'Cobrança por falta do aluno', 'Data inicial', 'Data final (opcional)', 'Adicionar horário', 'Ver prévia']) {
+      'Modelo de preço', 'Valor por hora (R$)', 'Participa do controle financeiro', 'Link do Google Meet', 'Link do Google Drive', 'Cobrança por falta do aluno', 'Data inicial', 'Data final (opcional)', 'Adicionar horário', 'Ver prévia']) {
       expect(html).toContain(text)
     }
     expect(html).not.toContain('Horário 1')
@@ -40,11 +40,11 @@ describe('tela de cadastro', () => {
 })
 
 describe('tela de edição', () => {
-  it('vem preenchida, com um bloco por horário e só durações de 30 em 30', async () => {
+  it('vem preenchida, com um bloco por horário e só durações de 15 a 120', async () => {
     await useDataStore().load()
     const html = await render(StudentEditView, { id: 'maria' })
-    for (const text of ['value="Maria Clara"', 'value="Intermediate"', 'value="80,00"', 'Horário 1', 'Horário 2', 'value="09:00"', '480 min']) expect(html).toContain(text)
-    expect(html).not.toContain('45 min')
+    for (const text of ['value="Maria Clara"', 'value="Intermediate"', 'value="80,00"', 'Horário 1', 'Horário 2', 'value="09:00"', '15 min', '45 min', '120 min']) expect(html).toContain(text)
+    expect(html).not.toContain('150 min')
     expect(html).not.toContain('Quando a mudança passa a valer?')
   })
 

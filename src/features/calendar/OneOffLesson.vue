@@ -8,7 +8,7 @@ import BaseSelect from '@/components/BaseSelect.vue'
 import { useDataStore } from '@/stores/data'
 import { shortDateTime } from '@/utils/format'
 import { durationLabel, timeRange } from './labels'
-import { durationOptions } from './useLessonChange'
+import { durationChoices } from './useLessonChange'
 import { useOneOffLesson } from './useOneOffLesson'
 
 const props = defineProps<{ date: Date; studentId?: string | null }>()
@@ -33,7 +33,7 @@ function submit() {
       <BaseSelect v-model="c.form.studentId" label="Aluno" placeholder="Escolha um aluno" :options="students" :error="c.error.value === 'student_required' ? c.message.value : undefined" />
       <BaseField v-model="c.form.date" type="date" label="Data" :min="c.today.value" :error="c.error.value === 'invalid_date' ? c.message.value : undefined" />
       <BaseField v-model="c.form.time" type="time" label="Horário inicial" :error="c.error.value === 'invalid_time' ? c.message.value : undefined" />
-      <BaseSelect v-model="c.form.duration" label="Duração" :options="durationOptions" :error="c.error.value === 'invalid_duration' ? c.message.value : undefined" />
+      <BaseSelect v-model="c.form.duration" label="Duração" :options="durationChoices()" :error="c.error.value === 'invalid_duration' ? c.message.value : undefined" />
       <p v-if="c.candidate.value" class="small tabular">
         <strong>Aula:</strong> {{ shortDateTime(c.candidate.value.start).slice(0, -5) }}{{ timeRange(c.candidate.value) }} · {{ durationLabel(c.candidate.value.durationMinutes) }}
       </p>

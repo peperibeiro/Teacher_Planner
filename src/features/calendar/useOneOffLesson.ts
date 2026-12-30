@@ -1,8 +1,9 @@
+import { DURATION_ERROR } from '@/domain/schedule'
 import { computed, reactive, ref } from 'vue'
 import { dayKey } from '@/domain/calendar'
 import { isValidKey } from '@/domain/dateKey'
 import { formatCents } from '@/domain/money'
-import { priceOn } from '@/domain/price'
+import { composition, lessonPrice } from '@/domain/price'
 import type { OneOffError, OneOffInput } from '@/domain/oneOffLesson'
 import { useDataStore } from '@/stores/data'
 import { useToastStore } from '@/stores/toast'
@@ -13,7 +14,7 @@ const messages: Record<OneOffError, string> = {
   inactive: 'O aluno está pausado. Reative-o para marcar uma aula.',
   invalid_date: 'Informe uma data válida.',
   invalid_time: 'Informe um horário válido.',
-  invalid_duration: 'A duração deve ser múltipla de 30 minutos, de 30 a 480.',
+  invalid_duration: DURATION_ERROR,
   past: 'A aula precisa começar depois de agora.',
   archived: 'O aluno está arquivado ou ainda não retornou nesse período. Nenhuma aula pode ser marcada nele.',
   paused: 'O aluno está em pausa nesse período. Nenhuma aula pode ser marcada nele.',
@@ -42,7 +43,9 @@ export function useOneOffLesson() {
   /** Valor que a aula terá: o vigente na data escolhida, mesmo antes de o horário ser informado. */
   const price = computed(() => {
     const student = data.studentsById[form.studentId]
-    return student && isValidKey(form.date) ? formatCents(priceOn(student, form.date)) : ''
+    if (!student || !isValidKey(form.date)) return ''
+    const value = lessonPrice(student, form.date, Number(form.duration))
+    return value.hourlyCents === undefined ? formatCents(value.priceCents) : composition(value.hourlyCents, Number(form.duration))
   })
   const today = computed(() => dayKey(data.now))
 

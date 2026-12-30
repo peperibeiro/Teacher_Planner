@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Prévia do que será salvo. Só lê o plano: nada aqui altera a store.
+import { isBillingOn } from '@/domain/billing'
 import { TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { dayKey } from '@/domain/calendar'
@@ -10,7 +11,7 @@ import { HORIZON_DAYS } from '@/domain/reconcile'
 import { openSlots, summarizeSlots } from '@/domain/schedule'
 import { weeklyPlan } from '@/domain/studentList'
 import type { StudentPlan } from '@/domain/studentPlan'
-import { priceOn } from '@/domain/price'
+import { priceOn, isHourly, periodOn } from '@/domain/price'
 import { MAKEUP_SKIP_TEXT, pausedPreviewText } from '@/domain/studentStatus'
 import type { AbsencePolicy, Student } from '@/domain/types'
 import { shortDateTime } from '@/utils/format'
@@ -58,8 +59,16 @@ const unscheduled = computed(() => props.plan.unscheduled.map((c) => describeCon
       <div><dt>Idade</dt><dd>{{ student.age ?? 'Não informada' }}</dd></div>
       <div><dt>Cor</dt><dd>{{ colorOf(student.colorKey).label }}</dd></div>
       <div>
-        <dt>Valor por aula</dt>
-        <dd class="tabular">{{ formatCents(student.priceCents) }}</dd>
+        <dt>Participação no controle financeiro</dt>
+        <dd>{{ isBillingOn(student.billingOff) ? 'Ativada' : 'Desativada' }}</dd>
+      </div>
+      <div>
+        <dt>Modelo de preço atual</dt>
+        <dd>{{ isHourly(periodOn(student, today).model) ? 'Por hora' : 'Valor fixo por aula' }}</dd>
+      </div>
+      <div>
+        <dt>{{ isHourly(student.priceModel) ? 'Valor cadastrado (por hora)' : 'Valor cadastrado (por aula)' }}</dt>
+        <dd class="tabular">{{ student.priceCents ? formatCents(student.priceCents) : 'Não informado' }}</dd>
         <dd v-if="plan.priceFrom" class="muted small">
           A partir de {{ brDate(plan.priceFrom) }}<template v-if="plan.priceFrom > today"> (até lá, {{ formatCents(priceOn(student, today)) }})</template>.
           {{ plan.toReprice.length ? count(plan.toReprice.length, 'aula já agendada muda de valor', 'aulas já agendadas mudam de valor') : 'Nenhuma aula já agendada muda de valor' }}.

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import BaseButton from '@/components/BaseButton.vue'
+import { Trash2 } from '@lucide/vue'
+import ActionRow from '@/components/ActionRow.vue'
 import type { Lesson } from '@/domain/types'
 import { useLessonRemoval } from './useLessonRemoval'
 
@@ -11,7 +12,7 @@ const r = useLessonRemoval(() => props.lesson)
   <section v-if="r.available.value || r.blockedByCancellation.value" class="remove" aria-label="Remover da agenda">
     <template v-if="r.available.value">
       <p class="muted small">Use quando a aula foi agendada por engano ou não vai acontecer. Ela sai da agenda sem virar cancelamento nem falta, e você pode desfazer logo em seguida.</p>
-      <BaseButton variant="ghost" @click="r.remove">Remover da agenda</BaseButton>
+      <ActionRow :icon="Trash2" danger @click="r.remove">Remover da agenda</ActionRow>
     </template>
     <p v-else class="muted small">{{ r.blockedMessage.value }}</p>
   </section>

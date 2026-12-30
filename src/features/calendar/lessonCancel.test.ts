@@ -67,14 +67,13 @@ describe('cancelar', () => {
 
   it('cria uma única tarefa pendente, com notificação não lida e prazo no momento do cancelamento', async () => {
     const data = await setup()
-    const unread = data.unread
     data.cancelLesson('future', input)
     const [created, ...others] = resolveTasks('future')
     expect(others).toEqual([])
     expect(created).toMatchObject({ studentId: 'maria', status: 'pending' })
     expect(created!.dueAt.getTime()).toBe(NOW.getTime())
     expect(created!.description).toContain('Maria Clara')
-    expect(data.unread).toBe(unread + 1)
+    expect(data.notifications.filter((n) => n.taskId === created!.id)).toMatchObject([{ read: false }])
     const before = snapshot()
     expect(data.cancelLesson('future', input)).toEqual({ ok: false, error: 'already_cancelled' })
     expect(snapshot()).toBe(before)
@@ -200,7 +199,7 @@ describe('reposições', () => {
     const data = await setup(original, makeup)
     data.allTasks = [...data.allTasks, task('resolve_cancellation', 'orig', status)]
     const result = data.cancelLesson('mk', input)
-    expect(result).toMatchObject({ ok: true, createdTask: undefined })
+    expect(result).toMatchObject({ ok: true, createdTasks: [] })
     expect(resolveTasks('orig')).toEqual([expect.objectContaining({ id: 'resolve_cancellation:orig', status: 'pending' })])
     expect(resolveTasks('mk')).toEqual([])
     expect(get('mk').makeupForId).toBe('orig')

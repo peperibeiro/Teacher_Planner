@@ -13,7 +13,7 @@ import type { Lesson, LessonStatus, Student, Task, TaskType } from '@/domain/typ
 import { useDataStore } from '@/stores/data'
 import { lessonAt, NOW } from '@/test/helpers'
 import LessonChangeActions from './LessonChangeActions.vue'
-import { durationOptions, useLessonChange } from './useLessonChange'
+import { durationChoices, useLessonChange } from './useLessonChange'
 
 let pinia: ReturnType<typeof createPinia>
 beforeEach(() => {
@@ -54,7 +54,7 @@ describe('alteração', () => {
     ['só a data', { date: TUESDAY }, `${TUESDAY} 09:00 60`],
     ['só o horário, em qualquer minuto', { time: '11:07' }, `${MONDAY} 11:07 60`],
     ['só a duração', { durationMinutes: 90 }, `${MONDAY} 09:00 90`],
-    ['tudo junto', { date: TUESDAY, time: '07:43', durationMinutes: 480 }, `${TUESDAY} 07:43 480`],
+    ['tudo junto', { date: TUESDAY, time: '07:43', durationMinutes: 120 }, `${TUESDAY} 07:43 120`],
   ])('%s', async (_, over, expected) => {
     const data = await setup()
     const lesson = nextMonday()
@@ -72,8 +72,8 @@ describe('alteração', () => {
   it.each<[string, Partial<LessonChangeInput>, string]>([
     ['data inexistente', { date: '2027-02-30' }, 'invalid_date'],
     ['horário vazio', { time: '' }, 'invalid_time'],
-    ['15 min', { durationMinutes: 15 }, 'invalid_duration'],
-    ['45 min', { durationMinutes: 45 }, 'invalid_duration'],
+    ['50 min', { durationMinutes: 50 }, 'invalid_duration'],
+    ['135 min', { durationMinutes: 135 }, 'invalid_duration'],
     ['510 min', { durationMinutes: 510 }, 'invalid_duration'],
     ['nada mudou', { date: MONDAY, time: '09:00' }, 'unchanged'],
   ])('recusa %s sem alterar nada', async (_, over, error) => {
@@ -83,8 +83,8 @@ describe('alteração', () => {
     expect(snapshot()).toBe(before)
   })
 
-  it('oferece de 30 a 480 minutos, de 30 em 30', () => {
-    expect([durationOptions[0]!.value, durationOptions.at(-1)!.value, durationOptions.length]).toEqual(['30', '480', 16])
+  it('oferece de 15 a 120 minutos, de 15 em 15', () => {
+    expect(durationChoices().map((o) => Number(o.value))).toEqual([15, 30, 45, 60, 75, 90, 105, 120])
   })
 
   it('uma aula agendada que já passou só ganha um novo início no futuro', async () => {
@@ -276,7 +276,7 @@ describe('tarefas, notificações e telas', () => {
     data.changeLesson(id, move)
     const [plan, ...rest] = data.allTasks
     expect(plan).toMatchObject({ id: `prepare_plan:${id}`, lessonId: id, status: 'pending', createdAt: NOW })
-    expect(plan!.dueAt.getTime()).toBe(spDate(2026, 11, 26, 16, 30).getTime())
+    expect(plan!.dueAt.getTime()).toBe(spDate(2026, 11, 29, 16, 30).getTime())
     expect(plan!.description).toContain('29 de dezembro às 16:30')
     rest.forEach((t, i) => expect(t).toBe(kept[i]))
     expect(data.allNotifications).toBe(notifications)

@@ -42,7 +42,7 @@ function blockModel(l: Lesson, continued = false) {
   const status = statusInfo[l.status].label
   return {
     id: l.id, key: continued ? `${l.id}:cont` : l.id, continued, startSlot: p.startSlot, name, hours, status: l.status, makeup: l.kind === 'makeup',
-    compact: p.spanSlots < 1.5, cancelled: l.status === 'cancelled',
+    compact: p.spanSlots < 1.5, tiny: p.spanSlots < 1, cancelled: l.status === 'cancelled',
     style: { top: `calc(var(--slot-h) * ${p.startSlot})`, height: `calc(var(--slot-h) * ${p.spanSlots} - 2px)`, background: c.soft, borderLeftColor: c.strong },
     label: `${continued ? 'Continuação da véspera: ' : ''}${name}, ${format(toSP(l.start), "EEEE, d 'de' MMMM", { locale: ptBR })}, ${hours}, ${l.durationMinutes} minutos, ${kindLabel(l.kind)}, ${status}`,
     title: `${name} · ${hours} · ${status}`,
@@ -114,7 +114,7 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
           <span v-if="c.key === todayKey" class="nowline" :style="{ top: nowTop }" aria-hidden="true" />
           <button
             v-for="b in c.blocks" :key="b.key" type="button" class="block"
-            :class="{ compact: b.compact, cancelled: b.cancelled }" :style="b.style"
+            :class="{ compact: b.compact, tiny: b.tiny, cancelled: b.cancelled }" :style="b.style"
             :aria-label="b.label" :title="b.title" @click="emit('open', b.id)">
             <span class="b-name"><RotateCcw v-if="b.makeup" :size="13" aria-hidden="true" class="mk" />{{ b.name }}</span>
             <span class="b-time tabular">{{ b.continued ? `continuação · ${b.hours}` : b.hours }}</span>
@@ -179,6 +179,10 @@ const nowTop = computed(() => `calc(var(--slot-h) * ${minutesSinceMidnight(props
 .block.compact { display: flex; align-items: center; gap: var(--space-1); padding-block: 0; }
 .block.compact .b-time { display: none; }
 .block.compact .b-name { padding-right: 18px; }
+/* 15 min: o bloco tem meia linha da grade; o texto precisa caber sem avançar sobre o horário seguinte. */
+.block.tiny { font-size: 11px; line-height: 1; border-radius: 4px; }
+.block.tiny .b-name { font-size: 11px; line-height: 12px; }
+.block.tiny .st { display: none; }
 .block.cancelled { background: var(--surface) !important; box-shadow: inset 0 0 0 1.5px var(--field-border); border-left-style: dashed; }
 .block.cancelled .b-name { text-decoration: line-through; }
 
