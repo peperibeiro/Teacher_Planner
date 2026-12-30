@@ -112,8 +112,9 @@ describe('excedente e complemento', () => {
     expect(compositionOf(done.value)).toEqual(priceModel === 'hourly' ? expect.stringContaining('1h ×') : null)
     expect(fin.addComplement(event, value, true).ok).toBe(false)
     expect(fin.reviews.some((r) => r.excess)).toBe(false)
-    // A origem sem cobrança ficou coberta pelo complemento: não pode ser cobrada de novo.
-    expect(fin.reviews.some((r) => r.lesson.id === 'b')).toBe(false)
+    // A origem sem cobrança continua visível, mas sua hora já está paga pelo complemento: não pode ser cobrada.
+    expect(fin.reviews.find((r) => r.lesson.id === 'b')).toMatchObject({ paidByComplement: true })
+    expect(fin.resolveReview(fin.reviews.find((r) => r.lesson.id === 'b')!.event, true)).toBe(false)
     expect(fin.addCharge({ studentId: 's1', description: 'b', amountCents: 8000, date: '2026-12-17', due: '2026-12-30' }, 'b').ok).toBe(false)
     const paid = fin.addPayment({ studentId: 's1', amountCents: value, date: '2026-12-21', method: 'pix', allocations: [{ chargeId: done.value.id, cents: value }] })
     if (!paid.ok) throw new Error(paid.error)

@@ -18,13 +18,22 @@ export type CancellationError = 'not_found' | 'already_cancelled' | 'reason_requ
 
 export type CancellationResult =
   | { ok: false; error: CancellationError }
-  | { ok: true; lessons: Lesson[]; tasks: Task[]; createdTask?: Task; reopenedTaskIds: string[] }
+  | { ok: true; lessons: Lesson[]; tasks: Task[]; createdTasks: Task[]; reopenedTaskIds: string[] }
 
 export const isCancellationCorrection = (lesson: Pick<Lesson, 'status'>): boolean => lesson.status !== 'scheduled' && lesson.status !== 'cancelled'
 
 /** Aulas originais de uma reposição; registros antigos só têm `makeupForId`. */
 export const originIds = (l: Pick<Lesson, 'makeupForId' | 'makeupForIds'>): string[] =>
   l.makeupForIds?.length ? l.makeupForIds : l.makeupForId ? [l.makeupForId] : []
+
+/** Aulas originais de um id, atravessando reposições usadas como origem, sem repetição. Id desconhecido fica como está. */
+export function rootIds(id: string, byId: ReadonlyMap<string, Lesson>, seen = new Set<string>()): string[] {
+  if (seen.has(id)) return []
+  seen.add(id)
+  const lesson = byId.get(id)
+  const parents = lesson?.kind === 'makeup' ? originIds(lesson) : []
+  return parents.length ? parents.flatMap((p) => rootIds(p, byId, seen)) : [id]
+}
 
 /** Primeira aula de uma cadeia de reposições; para uma aula normal, ela mesma. */
 export function originalLessonId(lessons: readonly Lesson[], lesson: Lesson): string {
@@ -38,11 +47,10 @@ export function originalLessonId(lessons: readonly Lesson[], lesson: Lesson): st
 }
 
 /** Reposição que ainda vale para a original: qualquer uma não cancelada (agendada, concluída ou com falta). */
-export const activeMakeup = (lessons: readonly Lesson[], originalId: string): Lesson | undefined =>
-  lessons.find((l) => l.status !== 'cancelled' && !l.agendaRemoval && originIds(l).some((id) => {
-    const parent = lessons.find((x) => x.id === id)
-    return (parent ? originalLessonId(lessons, parent) : id) === originalId
-  }))
+export const activeMakeup = (lessons: readonly Lesson[], originalId: string): Lesson | undefined => {
+  const byId = new Map(lessons.map((l) => [l.id, l]))
+  return lessons.find((l) => l.status !== 'cancelled' && !l.agendaRemoval && originIds(l).some((id) => rootIds(id, byId).includes(originalId)))
+}
 
 export function planCancellation(
   state: { lessons: Lesson[]; tasks: Task[]; students: readonly Student[] },
@@ -60,10 +68,8 @@ export function planCancellation(
   if (isCancellationCorrection(target) && !input.confirmCorrection) return { ok: false, error: 'confirmation_required' }
 
   // Reposição: a resolução pertence a cada aula original, não à reposição.
-  const linked = originIds(target).map((o) => {
-    const parent = lessons.find((l) => l.id === o)
-    return parent ? originalLessonId(lessons, parent) : o
-  })
+  const byId = new Map(lessons.map((l) => [l.id, l]))
+  const linked = [...new Set(originIds(target).flatMap((o) => rootIds(o, byId)))]
   const originals = linked.length ? linked : [target.id]
   const cancelled: Lesson = { ...target, status: 'cancelled', cancellation: { reason, by: input.by, cancelledAt: now, previousStatus: target.status } }
   if (!originals.some((o) => o !== target.id && lessons.some((l) => l.id === o && l.status === 'cancelled'))) cancelled.resolution = 'pending'
@@ -72,7 +78,7 @@ export function planCancellation(
   const obsolete = new Set<Task['type']>(['prepare_plan', 'review_lesson', 'absence_alert'])
   let nextTasks = tasks.map((t): Task => (t.lessonId === id && t.status === 'pending' && obsolete.has(t.type) ? { ...t, status: 'cancelled' } : t))
 
-  let createdTask: Task | undefined
+  const createdTasks: Task[] = []
   const reopenedTaskIds: string[] = []
   for (const originalId of originals) {
     const root = originalId === target.id ? undefined : lessons.find((l) => l.id === originalId && l.status === 'cancelled')
@@ -96,9 +102,9 @@ export function planCancellation(
         // Prazo da especificação (3.5): no momento do cancelamento.
         createdAt: now, dueAt: now, status: 'pending',
       }
-      createdTask ??= task
+      createdTasks.push(task)
       nextTasks = [...nextTasks, task]
     }
   }
-  return { ok: true, lessons: nextLessons, tasks: nextTasks, createdTask, reopenedTaskIds }
+  return { ok: true, lessons: nextLessons, tasks: nextTasks, createdTasks, reopenedTaskIds }
 }

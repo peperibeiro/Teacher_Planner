@@ -157,3 +157,6 @@
 | 2026-12-29 | 5F.4: aula reagendada mantém o preço; no preço por hora, nova duração usa o mesmo valor por hora | Preço combinado; **a confirmar pela responsável** |
 | 2026-12-29 | 5F.5: cobrança cancelada não conta como crédito nem impede nova decisão; substitui o bloqueio permanente da ocorrência e do complemento | Pedido da 5F.5 |
 | 2026-12-29 | 5F.5: se o crédito é cancelado depois da reposição concluída, ela volta à revisão, sem cobrança automática | Cancelamento posterior é ambíguo; **a confirmar pela responsável** |
+| 2026-12-29 | 5F.6: uma função única (`makeupCoverage`) define a cobertura de reposições; complemento não cobre origem | Pedido da 5F.6; cálculos divergiam |
+| 2026-12-29 | 5F.6: se o complemento já pagou a hora de uma origem sem cobrança, ela aparece na revisão sem botão de cobrar | Não contar o mesmo minuto duas vezes; **a confirmar pela responsável** |
+| 2026-12-29 | 5F.6: a confirmação de reposição menor é exigida no formulário | Pedido da 5F.6 |

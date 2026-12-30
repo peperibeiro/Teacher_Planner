@@ -7,12 +7,14 @@ import BaseSelect from '@/components/BaseSelect.vue'
 import type { Lesson, Task } from '@/domain/types'
 import { durationLabel, resolutionLabel, timeRange } from '@/features/calendar/labels'
 import { durationChoices } from '@/features/calendar/useLessonChange'
+import { durationLabel as spanLabel } from '@/domain/price'
 import { shortDateTime } from '@/utils/format'
 import { useCancellationResolution } from './useCancellationResolution'
 
 const props = defineProps<{ task: Task; originalId: string }>()
 const r = useCancellationResolution(() => props.originalId)
 const fin = useFinanceStore()
+const minutes = (value: number) => (value ? spanLabel(value) : '0 min')
 const billed = (id: string) => fin.charges.some((c) => c.occurrenceKey === id && !c.cancelledAt)
 const summary = (l: Lesson) => `${shortDateTime(l.start).slice(0, -5)}${timeRange(l)} · ${durationLabel(l.durationMinutes)}`
 
@@ -42,7 +44,7 @@ async function run(action: () => void) {
       <form v-else-if="r.step.value === 'makeup'" class="form" novalidate @submit.prevent="run(r.confirmMakeup)">
         <BaseField v-model="r.form.date" type="date" label="Data da reposição" :min="r.today.value" :error="r.error.value === 'invalid_date' ? r.message.value : undefined" />
         <BaseField v-model="r.form.time" type="time" label="Horário inicial" :error="r.error.value === 'invalid_time' ? r.message.value : undefined" />
-        <BaseSelect v-model="r.form.duration" label="Duração" placeholder="Escolha" :options="durationChoices()" :error="r.error.value === 'invalid_duration' ? r.message.value : undefined" />
+        <BaseSelect v-model="r.form.duration" label="Duração" placeholder="Escolha" :options="durationChoices()" :error="r.error.value === 'invalid_duration' ? r.message.value : undefined" @update:model-value="r.chooseDuration" />
         <fieldset v-if="r.candidates.value.length" class="origins">
           <legend class="small">Incluir outras aulas canceladas nesta reposição (opcional)</legend>
           <label v-for="l in r.candidates.value" :key="l.id" class="check small">
@@ -51,6 +53,20 @@ async function run(action: () => void) {
           </label>
         </fieldset>
         <p v-if="r.candidate.value" class="small tabular"><strong>Reposição:</strong> {{ summary(r.candidate.value) }}</p>
+        <div v-if="r.summary.value" class="totals small tabular" aria-live="polite">
+          <dl>
+            <div><dt>Aulas originais</dt><dd>{{ minutes(r.summary.value.total) }}</dd></div>
+            <div><dt>Reposição</dt><dd>{{ r.summary.value.duration ? minutes(r.summary.value.duration) : 'escolha a duração' }}</dd></div>
+            <div><dt>Coberto por cobranças válidas</dt><dd>{{ minutes(r.summary.value.billed) }}</dd></div>
+          </dl>
+          <p v-if="r.summary.value.excess && r.summary.value.billed">Excedente de {{ minutes(r.summary.value.excess) }}: poderá exigir revisão ou complemento.</p>
+          <p v-else-if="r.summary.value.excess">Sem cobertura: poderá exigir revisão ou cobrança, conforme a política de reposição.</p>
+          <template v-if="r.summary.value.unused">
+            <p><strong>Tempo não aproveitado: {{ minutes(r.summary.value.unused) }}.</strong> Ele não vira crédito para outra reposição.</p>
+            <label class="check"><input v-model="r.form.confirmUnused" type="checkbox" /><span>Confirmo a reposição menor que as aulas originais</span></label>
+            <p v-if="r.needsConfirmation.value && !r.form.confirmUnused" role="alert"><strong>Confirme o tempo não aproveitado para continuar.</strong></p>
+          </template>
+        </div>
         <p class="small">O que já foi cobrado nas aulas originais não é cobrado de novo, e o excedente vai para revisão. Sem cobrança nelas, vale a política de reposição. A programação semanal do aluno continua como está.</p>
         <div v-if="r.error.value && !r.error.value.startsWith('invalid_')" role="alert">
           <strong>{{ r.message.value }}</strong>
@@ -86,6 +102,10 @@ async function run(action: () => void) {
 .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .origins { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; min-width: 0; }
 .check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.totals { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface); }
+.totals dl { display: grid; gap: var(--space-1); margin: 0; }
+.totals dl div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.totals dd { margin: 0; font-weight: 600; text-align: right; }
 .note, .feedback:not(:empty) { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-muted); }
 .feedback:not(:empty) { font-weight: 600; }
 ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); }

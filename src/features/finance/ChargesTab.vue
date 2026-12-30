@@ -105,11 +105,12 @@ function resolve(event: string, charge: boolean) {
         <li v-for="r in fin.reviews.filter((x) => !props.studentId || x.lesson.studentId === props.studentId)" :key="r.event">
           <div class="fin-head"><span>{{ nameOf(r.lesson.studentId) }} · {{ formatKeyBr(dayKey(r.lesson.start)) }}</span><span v-if="!r.excess" class="tabular">{{ formatCents(amountOf(r).priceCents) }}</span></div>
           <span v-if="!r.excess && amountOf(r).hourly" class="small muted">{{ composition(amountOf(r).hourly!.rateCents, amountOf(r).hourly!.minutes) }}</span>
-          <span v-if="r.excess" class="small">Reposição de {{ durationLabel(r.lesson.durationMinutes) }}; já cobrado nas aulas originais: {{ r.excess.billedMinutes ? durationLabel(r.excess.billedMinutes) : 'nada' }}. Excedente de {{ durationLabel(r.excess.minutes) }}, sem cobrança automática.</span>
+          <span v-if="r.excess" class="small">Reposição de {{ durationLabel(r.lesson.durationMinutes) }}; já cobrado nas aulas originais: {{ r.excess.billedMinutes ? durationLabel(r.excess.billedMinutes) : 'nada' }}<template v-if="r.excess.complementMinutes">; em complemento: {{ durationLabel(r.excess.complementMinutes) }}</template>. Excedente de {{ durationLabel(r.excess.minutes) }}, sem cobrança automática.</span>
           <span v-else class="small">{{ r.situation === 'unknown' ? 'Situação ou origem não identificada' : situationLabel[r.situation] }}</span>
+          <span v-if="r.paidByComplement" class="small">A hora desta aula já está paga por um complemento de reposição. Para cobrá-la, cancele o complemento antes.</span>
           <ComplementForm v-if="r.excess" :item="r" />
           <div class="fin-actions">
-            <BaseButton v-if="!r.excess" variant="secondary" @click="resolve(r.event, true)">Cobrar</BaseButton>
+            <BaseButton v-if="!r.excess && !r.paidByComplement" variant="secondary" @click="resolve(r.event, true)">Cobrar</BaseButton>
             <BaseButton variant="ghost" @click="resolve(r.event, false)">{{ r.excess ? 'Sem cobrança adicional' : 'Não cobrar' }}</BaseButton>
           </div>
         </li>

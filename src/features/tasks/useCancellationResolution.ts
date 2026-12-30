@@ -1,6 +1,8 @@
 import { DURATION_ERROR, isValidDuration } from '@/domain/schedule'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { clock, dayKey } from '@/domain/calendar'
+import { makeupCoverage } from '@/domain/finance'
+import { useFinanceStore } from '@/stores/finance'
 import { resolutionBlock, type MakeupError, type MakeupInput } from '@/domain/makeup'
 import { conflictLines } from '@/features/calendar/useLessonChange'
 import { useDataStore } from '@/stores/data'
@@ -31,7 +33,12 @@ export function useCancellationResolution(originalId: () => string) {
   const tried = ref(false)
   const feedback = ref('')
   const failure = ref<MakeupError | null>(null)
-  const form = reactive({ date: '', time: '', duration: '', others: [] as string[] })
+  const fin = useFinanceStore()
+  const form = reactive({ date: '', time: '', duration: '', others: [] as string[], confirmUnused: false })
+  /** Duração sugerida pela aula original; só vale enquanto ela for a única origem e a professora não escolher outra. */
+  let suggested = ''
+  let untouched = true
+  const chooseDuration = () => { untouched = false }
   const input = (): MakeupInput => ({ date: form.date, time: form.time, durationMinutes: Number(form.duration), otherOriginIds: [...form.others] })
 
   const original = computed(() => data.lessons.find((l) => l.id === originalId()))
@@ -51,17 +58,44 @@ export function useCancellationResolution(originalId: () => string) {
   const candidates = computed(() => data.allLessons.filter((l) => l.id !== originalId() && l.studentId === original.value?.studentId
     && resolutionBlock(data.allLessons, l.id) === null))
 
+  /** Resumo das origens escolhidas, pela mesma cobertura usada no financeiro. */
+  const summary = computed(() => {
+    const lesson = original.value
+    if (step.value !== 'makeup' || !lesson) return null
+    const ids = [originalId(), ...form.others]
+    const duration = Number(form.duration) || 0
+    const draft = { ...lesson, id: 'preview:makeup', kind: 'makeup' as const, status: 'scheduled' as const, makeupForId: ids[0], makeupForIds: ids, durationMinutes: duration }
+    const cover = makeupCoverage(draft, new Map(data.allLessons.map((l) => [l.id, l])), fin.charges)
+    const total = cover.origins.reduce((sum, o) => sum + o.minutes, 0)
+    return {
+      total, duration, billed: cover.billedMinutes,
+      excess: duration ? Math.max(0, duration - cover.billedMinutes) : 0,
+      unused: duration ? Math.max(0, total - duration) : 0,
+    }
+  })
+  watch(() => form.others.length, (count, before) => {
+    if (!untouched) return
+    if (count && !before) form.duration = ''
+    else if (!count && before) form.duration = suggested
+  }, { flush: 'sync' })
+  // A confirmação vale só para o resumo que foi lido.
+  watch(() => `${summary.value?.total}:${summary.value?.duration}`, () => { form.confirmUnused = false }, { flush: 'sync' })
+  const needsConfirmation = ref(false)
+
   function reset(next: 'choose' | 'makeup' | 'lost') {
     step.value = next
     tried.value = false
     failure.value = null
+    needsConfirmation.value = false
     feedback.value = ''
   }
   function startMakeup() {
     const lesson = original.value
     if (!lesson) return
-    Object.assign(form, { others: [], date: '', time: clock(lesson.start), duration: isValidDuration(lesson.durationMinutes) ? String(lesson.durationMinutes) : '' })
+    suggested = isValidDuration(lesson.durationMinutes) ? String(lesson.durationMinutes) : ''
     reset('makeup')
+    Object.assign(form, { others: [], date: '', time: clock(lesson.start), duration: suggested, confirmUnused: false })
+    untouched = true
   }
   const startLost = () => reset('lost')
   const back = () => reset('choose')
@@ -69,6 +103,8 @@ export function useCancellationResolution(originalId: () => string) {
     if (step.value !== 'makeup') return // impede envio duplo
     tried.value = true
     failure.value = null
+    needsConfirmation.value = !!summary.value?.unused && !form.confirmUnused
+    if (needsConfirmation.value) return
     const result = data.scheduleMakeup(originalId(), input())
     if (!result.ok) return // a prévia mostra o motivo
     reset('choose')
@@ -82,5 +118,5 @@ export function useCancellationResolution(originalId: () => string) {
     feedback.value = 'Aula marcada como perdida. Tarefa concluída.'
   }
 
-  return { step, form, original, block, candidate, candidates, error, message, conflicts, today, feedback, startMakeup, startLost, back, confirmMakeup, confirmLost }
+  return { step, form, original, block, candidate, candidates, summary, needsConfirmation, chooseDuration, error, message, conflicts, today, feedback, startMakeup, startLost, back, confirmMakeup, confirmLost }
 }

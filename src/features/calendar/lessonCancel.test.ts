@@ -199,7 +199,7 @@ describe('reposições', () => {
     const data = await setup(original, makeup)
     data.allTasks = [...data.allTasks, task('resolve_cancellation', 'orig', status)]
     const result = data.cancelLesson('mk', input)
-    expect(result).toMatchObject({ ok: true, createdTask: undefined })
+    expect(result).toMatchObject({ ok: true, createdTasks: [] })
     expect(resolveTasks('orig')).toEqual([expect.objectContaining({ id: 'resolve_cancellation:orig', status: 'pending' })])
     expect(resolveTasks('mk')).toEqual([])
     expect(get('mk').makeupForId).toBe('orig')

@@ -182,7 +182,7 @@ describe('cancelamento da reposição', () => {
     const createdAt = resolveTasks()[0]!.createdAt
     const notifications = data.allNotifications.length
     const result = data.cancelLesson(made.id, cancel)
-    expect(result).toMatchObject({ ok: true, createdTask: undefined, reopenedTaskIds: [TASK] })
+    expect(result).toMatchObject({ ok: true, createdTasks: [], reopenedTaskIds: [TASK] })
     expect(get(made.id)).toMatchObject({ status: 'cancelled', kind: 'makeup', makeupForId: 'orig', priceCents: 0 })
     expect(get(made.id).resolution).toBeUndefined()
     expect(get('orig')).toMatchObject({ status: 'cancelled', resolution: 'pending', cancellation: { reason: 'Viagem' } })
